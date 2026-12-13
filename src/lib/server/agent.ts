@@ -22,6 +22,7 @@ import { createLlmPlanner } from "@/lib/agent/llm-planner";
 import {
   checkAndReserveCredits,
   deductCredits,
+  refundCredits,
   DailyCreditCapExceededError,
   InsufficientCreditsError,
 } from "@/lib/server/credits";
@@ -165,7 +166,14 @@ function buildDeps(userId: string, runId: string): AgentDeps {
         .where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId)));
       return true;
     },
-    // shortcut: a planner call that fails is still charged (no refund path in credits yet).
+    // A planner call that errors or times out is not billed: give the step's credits back.
+    async refund() {
+      await refundCredits({ userId, cost, reason: "agent_step_refund" });
+      await db
+        .update(agentRun)
+        .set({ creditsUsed: sql`${agentRun.creditsUsed} - ${cost}` })
+        .where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId)));
+    },
   };
 }
 

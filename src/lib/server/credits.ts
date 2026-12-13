@@ -248,6 +248,40 @@ export async function deductCredits(params: {
   });
 }
 
+/** Gives back credits for a charge whose work failed (e.g. an agent planner call
+ * that errored or timed out). Writes a positive ledger row; unlimited plans have
+ * no stored balance to restore, so only the ledger row is written. */
+export async function refundCredits(params: { userId: string; cost: number; reason: string }): Promise<void> {
+  const account = await getOrInitCreditAccount(params.userId);
+  if (PLANS[account.planId as PlanId]?.unlimited) {
+    await db.insert(creditLedger).values({
+      id: crypto.randomUUID(),
+      userId: params.userId,
+      delta: params.cost,
+      reason: params.reason,
+      generationId: null,
+      balanceAfter: account.balance,
+    });
+    return;
+  }
+  await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(userCredits)
+      .set({ balance: sql`${userCredits.balance} + ${params.cost}`, updatedAt: new Date() })
+      .where(eq(userCredits.userId, params.userId))
+      .returning();
+    if (!updated) return;
+    await tx.insert(creditLedger).values({
+      id: crypto.randomUUID(),
+      userId: params.userId,
+      delta: params.cost,
+      reason: params.reason,
+      generationId: null,
+      balanceAfter: updated.balance,
+    });
+  });
+}
+
 // Conservative 25% headroom under the researched ~2,000/day Cloudflare
 // Workers AI free-tier estimate for this app's image sizes -- see the
 // billing/credits plan for the full capacity research. Env-overridable
