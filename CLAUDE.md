@@ -18,7 +18,7 @@ Branch: `main` — this is now the real, deployed production branch (see `docs/B
 
 The nav (`src/lib/navigation.ts`) intentionally **excludes**: Video Studio, Repurpose, Templates, Brand Kit, Automation, Analytics, standalone Notifications page, standalone Upcoming page. Do not propose re-adding these based on README/AGENTS text — those docs are stale.
 
-**Scope change (owner-approved 2026-12-13):** AI Memory, Knowledge Base (RAG over the user's files) and Agents are now IN scope. Their server layer exists (`src/lib/server/knowledge.ts`, `src/lib/server/agent.ts`, pure logic in `src/lib/{rag,agent}/`) and needs migration `drizzle/0011_ai_memory_rag_agents.sql`. Their UI is NOT built yet and they are not in the nav. Agents run synchronously inside one request (bounded steps/timeouts) — no job queue exists.
+**Scope change (owner-approved 2026-12-13):** AI Memory, Knowledge Base (RAG over the user's files) and Agents are now IN scope. Their server layer exists (`src/lib/server/knowledge.ts`, `src/lib/server/agent.ts`, pure logic in `src/lib/{rag,agent}/`) and use the tables from migration `drizzle/0011_ai_memory_rag_agents.sql` (applied). Their UI is NOT built yet and they are not in the nav. Agents run synchronously inside one request (bounded steps/timeouts) — no job queue exists.
 
 - Billing **is** a valid Account-group sidebar destination (Free/Pro/Scale tiers, not README's Free/Creator/Studio/Scale).
 - Notifications live only as a topbar dropdown, not a page.
@@ -86,7 +86,7 @@ Fallback path is real and runtime-tested (not simulated): a concurrency test leg
 - **Production hardening**: CSP + security headers, audit logging (`audit_log`), AI idempotency guard, provider timeout + per-isolate circuit breaker, transaction-wrapped credit ledger, `/api/health`, CI (`tsc` + build), `docs/OPERATIONS.md` runbook, sitemap/robots/JSON-LD structured data/GSC verification, in-app feedback + `/help`.
 
 ### DB migrations applied (Neon, all additive)
-`0002` theme · `0003` files · `0005` planner cover image · `0006` credits system · `0007` polar subscriptions · `0008` rate limit · `0009` two factor · `0010` generation cost micros. No `drizzle/` migration history exists for the pre-provisioned base tables — see Database Rules.
+`0002` theme · `0003` files · `0005` planner cover image · `0006` credits system · `0007` polar subscriptions · `0008` rate limit · `0009` two factor · `0010` generation cost micros · `0011` ai memory / document chunks / agent runs (applied 2026-12-14). No `drizzle/` migration history exists for the pre-provisioned base tables — see Database Rules.
 
 ### Polar webhook re-registration
 Webhook runs against a session-tied `cloudflared` quick tunnel to local dev — full restart/re-register steps are in `docs/BUILD-HISTORY.md` → "Polar.sh Payment Integration".
