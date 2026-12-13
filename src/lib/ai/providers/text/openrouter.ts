@@ -1,5 +1,6 @@
 import { ProviderHttpError, type TextProvider, type TextProviderRequest, type TextProviderResult } from "../types";
 import type { ChatMessage, TokenUsage } from "../../types";
+import { streamChatCompletion } from "./openai-stream";
 
 /**
  * Only this file may read OPENROUTER_API_KEY or call the OpenRouter API.
@@ -107,7 +108,7 @@ async function callOpenRouter(
   };
 }
 
-async function runChat(request: TextProviderRequest): Promise<TextProviderResult> {
+function buildChatMessages(request: TextProviderRequest): OpenRouterMessage[] {
   const messages = request.messages ?? [];
   const tone =
     typeof request.metadata?.["tone"] === "string" ? (request.metadata["tone"] as string) : undefined;
@@ -118,14 +119,18 @@ async function runChat(request: TextProviderRequest): Promise<TextProviderResult
     toSystemInstruction(messages),
   ].filter((part): part is string => Boolean(part));
 
-  const orMessages: OpenRouterMessage[] = [
+  return [
     { role: "system", content: systemParts.join("\n\n") },
     ...messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: m.content })),
   ];
+}
 
+type RawUsage = { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+
+async function runChat(request: TextProviderRequest): Promise<TextProviderResult> {
   const { content, finishReason, usage } = await callOpenRouter(
     request.model,
-    orMessages,
+    buildChatMessages(request),
     CHAT_MAX_TOKENS,
     request.signal,
   );
@@ -133,8 +138,23 @@ async function runChat(request: TextProviderRequest): Promise<TextProviderResult
   return {
     content,
     finishReason: toFinishReason(finishReason),
-    usage: toUsage(usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }),
+    usage: toUsage(usage as RawUsage),
   };
+}
+
+async function runChatStream(
+  request: TextProviderRequest,
+  onDelta: (text: string) => void,
+): Promise<TextProviderResult> {
+  const { content, finishReason, usage } = await streamChatCompletion({
+    url: OPENROUTER_URL,
+    apiKey: getApiKey(),
+    label: "OpenRouter",
+    body: { model: request.model, messages: buildChatMessages(request), max_tokens: CHAT_MAX_TOKENS },
+    signal: request.signal,
+    onDelta,
+  });
+  return { content, finishReason: toFinishReason(finishReason), usage: toUsage(usage) };
 }
 
 async function runScriptGenerate(request: TextProviderRequest): Promise<TextProviderResult> {
@@ -213,6 +233,13 @@ async function runScriptRewrite(request: TextProviderRequest): Promise<TextProvi
 export const openrouterTextProvider: TextProvider = {
   id: "openrouter",
   label: "OpenRouter",
+
+  async generateStream(request: TextProviderRequest, onDelta: (text: string) => void): Promise<TextProviderResult> {
+    if (request.operation !== "chat") {
+      throw new Error(`OpenRouter text provider does not stream operation "${request.operation}".`);
+    }
+    return runChatStream(request, onDelta);
+  },
 
   async generate(request: TextProviderRequest): Promise<TextProviderResult> {
     switch (request.operation) {

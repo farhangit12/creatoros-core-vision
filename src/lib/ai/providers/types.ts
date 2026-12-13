@@ -36,6 +36,12 @@ export interface TextProvider {
   id: string;
   label: string;
   generate(request: TextProviderRequest): Promise<TextProviderResult>;
+  /**
+   * Optional: same contract as generate() but calls onDelta with each text
+   * chunk as it arrives (chat only). The router falls back to generate() for
+   * providers that don't implement it.
+   */
+  generateStream?(request: TextProviderRequest, onDelta: (text: string) => void): Promise<TextProviderResult>;
 }
 
 /**

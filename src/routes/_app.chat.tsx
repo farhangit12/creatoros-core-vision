@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ChatStreamUnavailableError, streamChatMessage } from "@/lib/chat-stream-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -184,6 +185,8 @@ function savePinnedIds(ids: Set<string>) {
   }
 }
 
+const STREAMING_ID = "local-streaming-reply";
+
 export default function ChatPage() {
   return <ChatPageImpl />;
 }
@@ -211,6 +214,7 @@ function ChatPageImpl() {
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [visuallyStopped, setVisuallyStopped] = useState(false);
+  const stoppedRef = useRef(false);
   const [toneValue, setToneValue] = useState<string>(tones[0]!);
 
   const { data: settings } = useQuery({
@@ -316,7 +320,21 @@ function ChatPageImpl() {
       conversationId?: string;
       tone?: string;
       attachments?: MessageAttachment[];
-    }) => sendMessageFn({ data: vars }),
+    }) => {
+      // Streams the reply into a live assistant bubble; falls back to the
+      // plain server call only if the stream endpoint doesn't exist.
+      stoppedRef.current = false;
+      return streamChatMessage(vars, (text) => {
+        if (stoppedRef.current) return;
+        setPendingMessages((prev) => [
+          ...prev.filter((m) => m.id !== STREAMING_ID),
+          { id: STREAMING_ID, role: "assistant", content: text },
+        ]);
+      }).catch((error) => {
+        if (error instanceof ChatStreamUnavailableError) return sendMessageFn({ data: vars });
+        throw error;
+      });
+    },
     onSuccess: async (result) => {
       const wasNew = !activeId;
       await queryClient.fetchQuery({
@@ -425,6 +443,8 @@ function ChatPageImpl() {
   }
 
   function stopGeneration() {
+    stoppedRef.current = true;
+    setPendingMessages((prev) => prev.filter((m) => m.id !== STREAMING_ID));
     setVisuallyStopped(true);
   }
 
@@ -746,7 +766,7 @@ function ChatPageImpl() {
               );
             })
           )}
-          {isGenerating ? (
+          {isGenerating && !messages.some((m) => m.id === STREAMING_ID) ? (
             <div className="max-w-[85%] space-y-2">
               <GeneratingState label="CreatorOS is thinking" />
               <div className="space-y-1.5">

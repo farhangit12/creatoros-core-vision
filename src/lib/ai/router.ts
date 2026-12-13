@@ -64,11 +64,18 @@ export async function generateWithTimeout(
   request: TextProviderRequest,
   ms: number,
   label: string,
+  onDelta?: (text: string) => void,
 ): Promise<TextProviderResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    return await provider.generate({ ...request, signal: controller.signal });
+    const signed = { ...request, signal: controller.signal };
+    if (!onDelta) return await provider.generate(signed);
+    if (provider.generateStream) return await provider.generateStream(signed, onDelta);
+    // Provider can't stream: deliver the whole reply as a single delta.
+    const result = await provider.generate(signed);
+    if (result.content) onDelta(result.content);
+    return result;
   } catch (error) {
     if (controller.signal.aborted) {
       throw new Error(`${label} timed out after ${ms}ms`);
@@ -157,7 +164,16 @@ export async function generateText(
   request: Omit<TextProviderRequest, "operation" | "model">,
   /** Overrides the primary model only (e.g. a caller-supplied model); the fallback always uses its configured model. */
   primaryModelOverride?: string,
+  /** Streams text chunks (chat only). Once a chunk was delivered, a failure is NOT retried on the fallback (it would duplicate text). */
+  onDelta?: (text: string) => void,
 ): Promise<RoutedTextResult> {
+  let delivered = false;
+  const trackedDelta = onDelta
+    ? (text: string) => {
+        delivered = true;
+        onDelta(text);
+      }
+    : undefined;
   const config = resolveOperation(operation);
   const primaryProvider = getTextProvider(operation);
   const primaryModel = primaryModelOverride ?? config.model;
@@ -172,6 +188,7 @@ export async function generateText(
       { ...request, operation, model: fallback.model },
       PROVIDER_TIMEOUT_MS,
       `${fallback.provider}/${operation}`,
+      trackedDelta,
     );
     recordCircuitOutcome(fallback.provider, operation, true);
     return { result, provider: fallback.provider, model: fallback.model, fellBack: true };
@@ -183,6 +200,7 @@ export async function generateText(
       { ...request, operation, model: primaryModel },
       PROVIDER_TIMEOUT_MS,
       `${config.provider}/${operation}`,
+      trackedDelta,
     );
     recordCircuitOutcome(config.provider, operation, true);
     return { result, provider: config.provider, model: primaryModel, fellBack: false };
@@ -190,7 +208,7 @@ export async function generateText(
     recordCircuitOutcome(config.provider, operation, false);
     const fallbackProvider = fallback ? getFallbackTextProvider(operation) : undefined;
 
-    if (!fallback || !fallbackProvider || !isRetryableProviderError(primaryError)) {
+    if (delivered || !fallback || !fallbackProvider || !isRetryableProviderError(primaryError)) {
       throw primaryError;
     }
     if (primaryError instanceof ProviderHttpError && primaryError.status === 404) {
@@ -207,6 +225,7 @@ export async function generateText(
         { ...request, operation, model: fallback.model },
         PROVIDER_TIMEOUT_MS,
         `${fallback.provider}/${operation}`,
+        trackedDelta,
       );
       recordCircuitOutcome(fallback.provider, operation, true);
       return { result, provider: fallback.provider, model: fallback.model, fellBack: true };

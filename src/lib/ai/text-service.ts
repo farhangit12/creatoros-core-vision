@@ -10,6 +10,8 @@ export interface ChatParams {
   conversationId?: string;
   tone?: string;
   model?: string;
+  /** When set, the reply is streamed chunk by chunk through this callback. */
+  onDelta?: (text: string) => void;
 }
 
 export interface ChatResult {
@@ -35,6 +37,7 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
       "chat",
       { messages: params.messages, metadata: { tone: params.tone } },
       params.model,
+      params.onDelta,
     );
     const message: ChatMessage = { role: "assistant", content: routed.result.content };
     const completed = usageLogger.complete(generation.id, {
