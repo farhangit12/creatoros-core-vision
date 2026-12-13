@@ -9,9 +9,11 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
+import { redirectIfSignedIn } from "@/lib/session";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
 
 export const Route = createFileRoute("/signup")({
+  beforeLoad: redirectIfSignedIn,
   head: () => ({
     meta: [
       { title: "Create your account — CreatorOS AI" },
