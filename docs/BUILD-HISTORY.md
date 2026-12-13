@@ -558,3 +558,15 @@ Also fixed in passing: `.gitignore` gained `.env*`/`.tmp-bin/`/`.claude/` somewh
 
 `.vercel/` (local Vercel CLI project link, `project.json` — only holds a `projectId`/`orgId`, no secrets) is still not in `.gitignore` — low-risk, flagged not fixed, since it was untracked and harmless either way.
 
+
+## AI hardening + RAG/Memory/Agents (2026-12-13, branch `claude/core-vision-ai-upgrade`, NOT merged to `main`)
+
+**Verified:** `tsc` clean, `npm test` (50 tests) passing, `npm run build` succeeds. **Not verified:** anything touching the new tables (migration `0011` not applied), live behaviour, any UI.
+
+- Vitest + CI test step; baseline tests for credits, router fallback, rate limiter/LRU/top-k, guardrails, RAG eval, agent loop, SSRF guard.
+- Per-user in-memory rate limit on chat/script/image/thumbnail generation (per serverless instance only).
+- Chat: 6,000-token history window, attachments wrapped as untrusted with a system rule, injection attempts logged (rule names only), output sanitised.
+- **Security fix:** chat attachment URLs were fetched server-side with no host check (SSRF). Now restricted to this app's own Cloudinary (parsed https + exact host + cloud-name path), 15s timeout, no redirects. `isOwnCloudinaryUrl` was also tightened (was a substring match).
+- RAG: chunker, embedder interface with a lexical hashing fake (`isMock`; no real embedding model/key yet), versioned prompts, userId-filtered retrieval, labelled eval set (hit@3 / MRR floors).
+- Agents: allow-listed tools (`search_knowledge`, `save_memory` needing approval), LLM planner through the existing Groq→OpenRouter router, untrusted planner output schema-checked, persisted traces, 2 credits per planner call.
+- Known limits: chat drops old turns instead of summarising; failed planner calls are still charged; retrieval loads up to 2,000 chunks per query and ranks in app code (fine for small libraries, needs pgvector at scale).
