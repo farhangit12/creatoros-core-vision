@@ -1,4 +1,5 @@
 import { extractText } from "unpdf";
+import { isOwnCloudinaryUrl } from "@/lib/server/files-storage";
 
 // Only .txt and .pdf get real content extraction -- both are genuinely
 // parseable server-side without a heavyweight/native dependency. Images and
@@ -15,7 +16,12 @@ export interface ChatAttachmentInput {
 }
 
 async function fetchBytes(url: string): Promise<Buffer> {
-  const response = await fetch(url);
+  // The URL comes from the client: only fetch files hosted on OUR Cloudinary
+  // account (SSRF guard), with a timeout and no redirects to elsewhere.
+  if (!isOwnCloudinaryUrl(url)) {
+    throw new Error("Attachment URL is not an allowed file location.");
+  }
+  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
   if (!response.ok) {
     throw new Error(`Failed to fetch attachment (status ${response.status}).`);
   }

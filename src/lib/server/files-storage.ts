@@ -56,7 +56,18 @@ export function createUploadSignature(userId: string, folderOverride?: string): 
  * Cloudinary destroy endpoint. */
 export function isOwnCloudinaryUrl(url: string): boolean {
   const cloudName = process.env["CLOUDINARY_CLOUD_NAME"];
-  return Boolean(cloudName) && url.includes(`res.cloudinary.com/${cloudName}/`);
+  if (!cloudName) return false;
+  // Parse, don't substring-match: "https://evil.com/res.cloudinary.com/<cloud>/" must fail.
+  try {
+    const parsed = new URL(url);
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname === "res.cloudinary.com" &&
+      parsed.pathname.startsWith(`/${cloudName}/`)
+    );
+  } catch {
+    return false;
+  }
 }
 
 // Cloudinary secure_urls from this uploader always look like
