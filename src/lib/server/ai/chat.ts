@@ -14,9 +14,16 @@ import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@
 import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
+import { fitToBudget } from "@/lib/ai/context";
+import { UNTRUSTED_RULE, detectInjection, sanitizeOutput, wrapUntrusted } from "@/lib/ai/guardrails";
+import { logger } from "@/lib/server/logger";
 
 export type ConversationRecord = typeof aiConversations.$inferSelect;
 export type MessageRecord = typeof aiMessages.$inferSelect;
+
+// Input-token budget for the conversation window sent to the model per turn.
+const CHAT_CONTEXT_BUDGET_TOKENS = 6000;
+const MAX_ASSISTANT_CHARS = 20_000;
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -233,13 +240,25 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       ? await buildAttachmentContext(data.attachments)
       : "";
     const augmentedContent = attachmentContext
-      ? `${attachmentContext}\n\n${data.content}`.trim()
+      ? `${wrapUntrusted(attachmentContext)}\n\n${data.content}`.trim()
       : data.content;
 
-    const history: ChatMessage[] = [
-      ...priorMessages.map((m) => ({ role: m.role as ChatRole, content: m.content })),
-      { role: "user", content: augmentedContent },
-    ];
+    // Log only the matched rule names, never the text (no PII in logs).
+    const injection = detectInjection(`${data.content}\n${attachmentContext}`);
+    if (injection.flagged) {
+      logger.warn("possible prompt injection in chat input", { userId, reasons: injection.reasons });
+    }
+
+    const windowed = fitToBudget(
+      [
+        ...priorMessages.map((m) => ({ role: m.role as ChatRole, content: m.content })),
+        { role: "user" as const, content: augmentedContent },
+      ],
+      CHAT_CONTEXT_BUDGET_TOKENS,
+    );
+    const history: ChatMessage[] = attachmentContext
+      ? [{ role: "system", content: UNTRUSTED_RULE }, ...windowed]
+      : windowed;
 
     try {
       const result = await chat({
@@ -256,7 +275,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
           conversationId: conversation.id,
           userId,
           role: "assistant",
-          content: result.message.content,
+          content: sanitizeOutput(result.message.content, MAX_ASSISTANT_CHARS),
         })
         .returning();
 
