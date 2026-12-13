@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { auth } from "@/lib/auth";
@@ -177,3 +177,14 @@ export const deleteMemory = createServerFn({ method: "POST" })
     if (updated.length === 0) throw new Error("Memory not found.");
     return { ok: true };
   });
+
+/** Per-file chunk counts for this user's indexed files. */
+export const listIndexedFiles = createServerFn({ method: "GET" }).handler(async () => {
+  const userId = await requireUserId();
+  return db
+    .select({ fileId: documentChunk.fileId, chunks: sql<number>`count(*)::int` })
+    .from(documentChunk)
+    .where(eq(documentChunk.userId, userId))
+    .groupBy(documentChunk.fileId)
+    .limit(1000);
+});

@@ -12,6 +12,9 @@ import {
   Gauge,
   CreditCard,
   Settings,
+  Brain,
+  Database,
+  Bot,
   type LucideIcon,
 } from "lucide-react";
 
@@ -47,32 +50,28 @@ export const navigation: NavGroup[] = [
         to: "/chat",
         icon: MessagesSquare,
         status: "live",
-        description:
-          "A conversational workspace for ideation, rewriting and research.",
+        description: "A conversational workspace for ideation, rewriting and research.",
       },
       {
         label: "Script Studio",
         to: "/script-studio",
         icon: FileText,
         status: "live",
-        description:
-          "Draft, structure and refine long-form scripts with AI assistance.",
+        description: "Draft, structure and refine long-form scripts with AI assistance.",
       },
       {
         label: "Image Studio",
         to: "/image-studio",
         icon: Sparkles,
         status: "live",
-        description:
-          "Generate and iterate on brand-consistent imagery and assets.",
+        description: "Generate and iterate on brand-consistent imagery and assets.",
       },
       {
         label: "Thumbnail Studio",
         to: "/thumbnail-studio",
         icon: ImageIcon,
         status: "live",
-        description:
-          "Compose click-worthy thumbnails from layout presets and prompts.",
+        description: "Compose click-worthy thumbnails from layout presets and prompts.",
       },
     ],
   },
@@ -84,8 +83,7 @@ export const navigation: NavGroup[] = [
         to: "/projects",
         icon: FolderKanban,
         status: "live",
-        description:
-          "Every deliverable, client and campaign in one operating surface.",
+        description: "Every deliverable, client and campaign in one operating surface.",
       },
       {
         label: "Files",
@@ -107,6 +105,32 @@ export const navigation: NavGroup[] = [
         icon: History,
         status: "live",
         description: "Every script, image, thumbnail and chat you've created.",
+      },
+    ],
+  },
+  {
+    label: "Intelligence",
+    items: [
+      {
+        label: "AI Memory",
+        to: "/ai-memory",
+        icon: Brain,
+        status: "live",
+        description: "Notes the AI remembers about you.",
+      },
+      {
+        label: "Knowledge Base",
+        to: "/knowledge-base",
+        icon: Database,
+        status: "live",
+        description: "Index your files so the AI can search them.",
+      },
+      {
+        label: "Agents",
+        to: "/agents",
+        icon: Bot,
+        status: "live",
+        description: "Give the AI a goal and see every step it takes.",
       },
     ],
   },
