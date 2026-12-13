@@ -31,6 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import { tones } from "@/lib/creator-data";
 import { getUserProfile, getUserSettings, updateUserProfile, updateUserSettings } from "@/lib/server/settings";
+import { exportMyData } from "@/lib/server/data-export";
 import { authClient, useSession } from "@/lib/auth-client";
 import { applyTheme, type ThemeSetting } from "@/lib/theme";
 
@@ -121,6 +122,39 @@ function describeUserAgent(ua: string | null | undefined): string {
 }
 
 type TwoFactorStep = "password" | "setup" | "done";
+
+function DataExportRow() {
+  const exportFn = useServerFn(exportMyData);
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const json = await exportFn();
+      const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "creatoros-data-export.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success("Your data export has downloaded.");
+    } catch {
+      toast.error("Couldn't export your data. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Row
+      title="Export your data"
+      description="Download your projects, chats, scripts, files, memories and settings as a JSON file."
+      control={
+        <Button size="sm" variant="outline" onClick={download} disabled={busy}>
+          {busy ? "Preparing…" : "Download"}
+        </Button>
+      }
+    />
+  );
+}
 
 /**
  * TOTP-based 2FA setup/disable flow. Two real API calls make this work,
@@ -761,6 +795,7 @@ function SettingsPage() {
                       />
                     }
                   />
+                  <DataExportRow />
                   <Row
                     title="Delete account"
                     description="Permanently remove your account and all data."
