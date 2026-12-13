@@ -13,6 +13,7 @@ import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import type { GenerationRecord } from "@/lib/ai/types";
 import type { TextOperation } from "@/lib/ai/operations";
+import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -114,6 +115,7 @@ export const generateScriptAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateScriptSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }
@@ -159,6 +161,7 @@ export const rewriteScriptAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => rewriteScriptSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }

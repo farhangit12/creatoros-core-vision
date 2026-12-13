@@ -1,4 +1,5 @@
 import { extractText } from "unpdf";
+import { isOwnCloudinaryUrl } from "@/lib/server/files-storage";
 
 // Only .txt and .pdf get real content extraction -- both are genuinely
 // parseable server-side without a heavyweight/native dependency. Images and
@@ -15,7 +16,12 @@ export interface ChatAttachmentInput {
 }
 
 async function fetchBytes(url: string): Promise<Buffer> {
-  const response = await fetch(url);
+  // The URL comes from the client: only fetch files hosted on OUR Cloudinary
+  // account (SSRF guard), with a timeout and no redirects to elsewhere.
+  if (!isOwnCloudinaryUrl(url)) {
+    throw new Error("Attachment URL is not an allowed file location.");
+  }
+  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(15_000) });
   if (!response.ok) {
     throw new Error(`Failed to fetch attachment (status ${response.status}).`);
   }
@@ -48,6 +54,17 @@ async function extractOne(attachment: ChatAttachmentInput): Promise<string> {
     const message = error instanceof Error ? error.message : "unknown error";
     return `[Attached file: ${attachment.name} -- couldn't be read (${message}).]`;
   }
+}
+
+/** Full plain text of an owned .txt/.pdf file (for indexing). Throws on other types. */
+export async function extractPlainText(url: string, mimeType: string, maxChars: number): Promise<string> {
+  const bytes = await fetchBytes(url);
+  if (mimeType === "text/plain") return bytes.toString("utf-8").slice(0, maxChars);
+  if (mimeType === "application/pdf") {
+    const { text } = await extractText(new Uint8Array(bytes), { mergePages: true });
+    return text.trim().slice(0, maxChars);
+  }
+  throw new Error("Only .txt and .pdf files can be indexed.");
 }
 
 /** Builds a context block to prepend to the outgoing user message sent to the AI. */

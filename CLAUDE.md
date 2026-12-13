@@ -16,12 +16,18 @@ Branch: `main` — this is now the real, deployed production branch (see `docs/B
 
 ## Locked V1 Scope (overrides README/AGENTS module lists)
 
-The nav (`src/lib/navigation.ts`) intentionally **excludes**: Video Studio, Repurpose, Templates, Knowledge Base, Brand Kit, AI Memory, Automation, Analytics, standalone Notifications page, standalone Upcoming page. Do not propose re-adding these based on README/AGENTS text — those docs are stale.
+The nav (`src/lib/navigation.ts`) intentionally **excludes**: Video Studio, Repurpose, Templates, Brand Kit, Automation, Analytics, standalone Notifications page, standalone Upcoming page. Do not propose re-adding these based on README/AGENTS text — those docs are stale.
+
+**Scope change (owner-approved 2026-12-13):** AI Memory, Knowledge Base (RAG over the user's files) and Agents are now IN scope. Their server layer exists (`src/lib/server/knowledge.ts`, `src/lib/server/agent.ts`, pure logic in `src/lib/{rag,agent}/`) and use the tables from migration `drizzle/0011_ai_memory_rag_agents.sql` (applied). Their UI is NOT built yet and they are not in the nav. Agents run synchronously inside one request (bounded steps/timeouts) — no job queue exists.
 
 - Billing **is** a valid Account-group sidebar destination (Free/Pro/Scale tiers, not README's Free/Creator/Studio/Scale).
 - Notifications live only as a topbar dropdown, not a page.
 - Dashboard has no "Upcoming content" section. AI Usage page has no "This cycle" trend stat or "Balance states" showcase.
 - `/notifications` and `/upcoming` route files may still exist on disk but are deliberately unlinked from nav — not a bug.
+
+## Testing
+
+`npm test` runs Vitest (`vitest.config.ts`, separate from `vite.config.ts`; tests live beside code as `*.test.ts`). Vitest is pinned to `^4` because better-auth's optional peer range stops at 4 (v5 breaks `npm ci`). CI runs `tsc`, tests, build. Pure logic (rate limiter, guardrails, RAG ranking + eval, agent loop) is unit-tested; DB-backed server functions are NOT yet (no test database).
 
 ## Database Rules (strict — always follow)
 
@@ -50,7 +56,7 @@ Layering: UI → `src/lib/server/ai/*.ts` (server fns, session-scoped, zod-valid
 4 DB tables: `aiConversations`, `aiMessages`, `aiGenerations` (usage/cost ledger: provider, model, status, tokens, costCents, jsonb input/output), `aiAssets` (image/thumbnail variants, FK to `aiGenerations`).
 
 **Current routing (locked):**
-- `chat` → Groq `llama-3.3-70b-versatile` (primary) → OpenRouter free `nvidia/nemotron-3-ultra-550b-a55b:free` (fallback)
+- `chat` → Groq `groq/compound-mini` (primary; see `GROQ_TEXT_MODEL` in `registry.ts`) → OpenRouter free `nvidia/nemotron-3-ultra-550b-a55b:free` (fallback)
 - `script.generate` → same Groq/OpenRouter-free pair
 - `script.rewrite` → same Groq/OpenRouter-free pair
 - `structured.generate` → still mock-only
@@ -60,7 +66,7 @@ Layering: UI → `src/lib/server/ai/*.ts` (server fns, session-scoped, zod-valid
 
 Preserved-but-unwired for a future paid upgrade: `openai/gpt-5.6-luna` and `anthropic/claude-sonnet-5` via paid OpenRouter (constants kept in `registry.ts`, not deleted). `claude-haiku-4.5` was evaluated and explicitly excluded (wraps JSON in \`\`\`json fences, breaks `text-service.ts`'s direct `JSON.parse`).
 
-**Cost/eval history:** Gemini free tier (~5 RPM/20 RPD) judged unsuitable for multi-user production → evaluated OpenRouter paid models (gpt-5.6-luna $0.10/$0.60 per M, claude-haiku-4.5 $1/$5, claude-sonnet-5 $2/$10) → OpenRouter trial balance exhausted ($0 credits) → pivoted to free tier: Groq (genuine persistent free tier, no CC) vs Cerebras (rejected — 30-day expiring $5 trial, same trap as OpenRouter) vs OpenRouter `:free` pool (kept as fallback only, shared/noisy). Groq's `gpt-oss-120b` was disqualified (8K TPM ceiling collides with our token sizing, reproduced live as a 429). `llama-3.3-70b-versatile` locked as primary.
+**Cost/eval history:** Gemini free tier (~5 RPM/20 RPD) judged unsuitable for multi-user production → evaluated OpenRouter paid models (gpt-5.6-luna $0.10/$0.60 per M, claude-haiku-4.5 $1/$5, claude-sonnet-5 $2/$10) → OpenRouter trial balance exhausted ($0 credits) → pivoted to free tier: Groq (genuine persistent free tier, no CC) vs Cerebras (rejected — 30-day expiring $5 trial, same trap as OpenRouter) vs OpenRouter `:free` pool (kept as fallback only, shared/noisy). Groq's `gpt-oss-120b` was disqualified (8K TPM ceiling collides with our token sizing, reproduced live as a 429). `llama-3.3-70b-versatile` was the original primary; the code now uses `groq/compound-mini`.
 
 Fallback path is real and runtime-tested (not simulated): a concurrency test legitimately exceeded Groq's real 30 RPM limit; failures were correctly classified as retryable and transparently fell over to OpenRouter free, all succeeding.
 
@@ -80,7 +86,7 @@ Fallback path is real and runtime-tested (not simulated): a concurrency test leg
 - **Production hardening**: CSP + security headers, audit logging (`audit_log`), AI idempotency guard, provider timeout + per-isolate circuit breaker, transaction-wrapped credit ledger, `/api/health`, CI (`tsc` + build), `docs/OPERATIONS.md` runbook, sitemap/robots/JSON-LD structured data/GSC verification, in-app feedback + `/help`.
 
 ### DB migrations applied (Neon, all additive)
-`0002` theme · `0003` files · `0005` planner cover image · `0006` credits system · `0007` polar subscriptions · `0008` rate limit · `0009` two factor · `0010` generation cost micros. No `drizzle/` migration history exists for the pre-provisioned base tables — see Database Rules.
+`0002` theme · `0003` files · `0005` planner cover image · `0006` credits system · `0007` polar subscriptions · `0008` rate limit · `0009` two factor · `0010` generation cost micros · `0011` ai memory / document chunks / agent runs (applied 2026-12-14). No `drizzle/` migration history exists for the pre-provisioned base tables — see Database Rules.
 
 ### Polar webhook re-registration
 Webhook runs against a session-tied `cloudflared` quick tunnel to local dev — full restart/re-register steps are in `docs/BUILD-HISTORY.md` → "Polar.sh Payment Integration".

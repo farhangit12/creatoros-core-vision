@@ -11,6 +11,7 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
+    "test": "vitest run",
     "format": "prettier --write .",
     "smoke-test": "node scripts/smoke-test.mjs",
     "loadtest": "node scripts/loadtest.mjs",
@@ -51,10 +52,10 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.101.1",
-    "@tanstack/react-router": "1.170.29",
-    "@tanstack/react-start": "1.168.46",
-    "@tanstack/router-plugin": "1.168.32",
-    "better-auth": "^1.6.29",
+    "@tanstack/react-router": "1.170.42",
+    "@tanstack/react-start": "1.168.61",
+    "@tanstack/router-plugin": "1.168.43",
+    "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -103,6 +104,7 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "^8.2.0",
+    "vitest": "^4.1.12",
     "wrangler": "^4.125.0"
   }
 }

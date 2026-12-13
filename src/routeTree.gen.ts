@@ -19,6 +19,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as AppAgentsRouteImport } from './routes/_app.agents'
 import { Route as AppAiMemoryRouteImport } from './routes/_app.ai-memory'
 import { Route as AppAiUsageRouteImport } from './routes/_app.ai-usage'
 import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
@@ -93,6 +94,11 @@ const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAgentsRoute = AppAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAiMemoryRoute = AppAiMemoryRouteImport.update({
   id: '/ai-memory',
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/agents': typeof AppAgentsRoute
   '/ai-memory': typeof AppAiMemoryRoute
   '/ai-usage': typeof AppAiUsageRoute
   '/analytics': typeof AppAnalyticsRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/agents': typeof AppAgentsRoute
   '/ai-memory': typeof AppAiMemoryRoute
   '/ai-usage': typeof AppAiUsageRoute
   '/analytics': typeof AppAnalyticsRoute
@@ -303,6 +311,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/terms': typeof TermsRoute
+  '/_app/agents': typeof AppAgentsRoute
   '/_app/ai-memory': typeof AppAiMemoryRoute
   '/_app/ai-usage': typeof AppAiUsageRoute
   '/_app/analytics': typeof AppAnalyticsRoute
@@ -341,6 +350,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/terms'
+    | '/agents'
     | '/ai-memory'
     | '/ai-usage'
     | '/analytics'
@@ -377,6 +387,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/terms'
+    | '/agents'
     | '/ai-memory'
     | '/ai-usage'
     | '/analytics'
@@ -413,6 +424,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/terms'
+    | '/_app/agents'
     | '/_app/ai-memory'
     | '/_app/ai-usage'
     | '/_app/analytics'
@@ -524,6 +536,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/agents': {
+      id: '/_app/agents'
+      path: '/agents'
+      fullPath: '/agents'
+      preLoaderRoute: typeof AppAgentsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/ai-memory': {
       id: '/_app/ai-memory'
@@ -718,6 +737,7 @@ const AppProjectsRouteWithChildren = AppProjectsRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppAgentsRoute: typeof AppAgentsRoute
   AppAiMemoryRoute: typeof AppAiMemoryRoute
   AppAiUsageRoute: typeof AppAiUsageRoute
   AppAnalyticsRoute: typeof AppAnalyticsRoute
@@ -744,6 +764,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAgentsRoute: AppAgentsRoute,
   AppAiMemoryRoute: AppAiMemoryRoute,
   AppAiUsageRoute: AppAiUsageRoute,
   AppAnalyticsRoute: AppAnalyticsRoute,

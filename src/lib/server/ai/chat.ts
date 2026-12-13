@@ -13,9 +13,18 @@ import { createUploadSignature, type UploadSignature } from "@/lib/server/files-
 import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
 import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
+import { enforceAiRateLimit } from "@/lib/server/rate-limit";
+import { fitToBudget } from "@/lib/ai/context";
+import { UNTRUSTED_RULE, detectInjection, sanitizeOutput, wrapUntrusted } from "@/lib/ai/guardrails";
+import { logger } from "@/lib/server/logger";
+import { buildRetrievalContext } from "@/lib/server/knowledge";
 
 export type ConversationRecord = typeof aiConversations.$inferSelect;
 export type MessageRecord = typeof aiMessages.$inferSelect;
+
+// Input-token budget for the conversation window sent to the model per turn.
+const CHAT_CONTEXT_BUDGET_TOKENS = 6000;
+const MAX_ASSISTANT_CHARS = 20_000;
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -185,6 +194,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
   .validator((input: unknown) => sendMessageSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    enforceAiRateLimit(userId);
     const account = await getOrInitCreditAccount(userId);
     if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
       throw new FeatureNotAvailableError("chat.attachments");
@@ -231,13 +241,39 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       ? await buildAttachmentContext(data.attachments)
       : "";
     const augmentedContent = attachmentContext
-      ? `${attachmentContext}\n\n${data.content}`.trim()
+      ? `${wrapUntrusted(attachmentContext)}\n\n${data.content}`.trim()
       : data.content;
 
-    const history: ChatMessage[] = [
-      ...priorMessages.map((m) => ({ role: m.role as ChatRole, content: m.content })),
-      { role: "user", content: augmentedContent },
+    // Log only the matched rule names, never the text (no PII in logs).
+    const injection = detectInjection(`${data.content}\n${attachmentContext}`);
+    if (injection.flagged) {
+      logger.warn("possible prompt injection in chat input", { userId, reasons: injection.reasons });
+    }
+
+    const windowed = fitToBudget(
+      [
+        ...priorMessages.map((m) => ({ role: m.role as ChatRole, content: m.content })),
+        { role: "user" as const, content: augmentedContent },
+      ],
+      CHAT_CONTEXT_BUDGET_TOKENS,
+    );
+    // Retrieval is best-effort: if it fails (or finds nothing) chat still works.
+    let retrievalContext: string | null = null;
+    if (data.content.trim()) {
+      try {
+        retrievalContext = await buildRetrievalContext(userId, data.content);
+      } catch (error) {
+        logger.warn("retrieval failed; continuing without context", {
+          userId,
+          error: error instanceof Error ? error.message : "unknown",
+        });
+      }
+    }
+    const systemMessages: ChatMessage[] = [
+      ...(attachmentContext || retrievalContext ? [{ role: "system" as const, content: UNTRUSTED_RULE }] : []),
+      ...(retrievalContext ? [{ role: "system" as const, content: retrievalContext }] : []),
     ];
+    const history: ChatMessage[] = [...systemMessages, ...windowed];
 
     try {
       const result = await chat({
@@ -254,7 +290,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
           conversationId: conversation.id,
           userId,
           role: "assistant",
-          content: result.message.content,
+          content: sanitizeOutput(result.message.content, MAX_ASSISTANT_CHARS),
         })
         .returning();
 
