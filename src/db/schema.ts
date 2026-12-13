@@ -1,4 +1,4 @@
-import { bigint, boolean, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, doublePrecision, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -376,4 +376,84 @@ export const creditLedger = pgTable(
     createdAt: timestamp("createdAt").notNull().defaultNow(),
   },
   (table) => [index("credit_ledger_userId_idx").on(table.userId)],
+);
+
+// Tables below are created by drizzle/0011_ai_memory_rag_agents.sql.
+export const aiMemory = pgTable(
+  "ai_memory",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    content: text("content").notNull(),
+    embedding: doublePrecision("embedding").array(),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+    deletedAt: timestamp("deletedAt"),
+  },
+  (table) => [index("ai_memory_userId_idx").on(table.userId)],
+);
+
+export const documentChunk = pgTable(
+  "document_chunk",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    fileId: text("fileId")
+      .notNull()
+      .references(() => files.id, { onDelete: "cascade" }),
+    chunkIndex: integer("chunkIndex").notNull(),
+    content: text("content").notNull(),
+    embedding: doublePrecision("embedding").array().notNull(),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (table) => [
+    index("document_chunk_userId_idx").on(table.userId),
+    index("document_chunk_fileId_idx").on(table.fileId),
+  ],
+);
+
+export const agentRun = pgTable(
+  "agent_run",
+  {
+    id: text("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    goal: text("goal").notNull(),
+    status: text("status").notNull().default("running"),
+    result: text("result"),
+    error: text("error"),
+    creditsUsed: integer("creditsUsed").notNull().default(0),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+  },
+  (table) => [index("agent_run_userId_idx").on(table.userId)],
+);
+
+export const agentStep = pgTable(
+  "agent_step",
+  {
+    id: text("id").primaryKey(),
+    runId: text("runId")
+      .notNull()
+      .references(() => agentRun.id, { onDelete: "cascade" }),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    stepIndex: integer("stepIndex").notNull(),
+    kind: text("kind").notNull(),
+    tool: text("tool"),
+    input: jsonb("input"),
+    output: jsonb("output"),
+    status: text("status").notNull().default("done"),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (table) => [
+    index("agent_step_runId_idx").on(table.runId),
+    index("agent_step_userId_idx").on(table.userId),
+  ],
 );
