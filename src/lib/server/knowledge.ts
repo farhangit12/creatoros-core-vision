@@ -1,0 +1,148 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/db";
+import { auth } from "@/lib/auth";
+import { aiMemory, documentChunk, files } from "@/db/schema";
+import { chunkText } from "@/lib/ai/chunker";
+import { getEmbedder } from "@/lib/ai/embeddings";
+import { renderPrompt } from "@/lib/ai/prompts";
+import { rankChunks, type Candidate } from "@/lib/rag/rank";
+import { extractPlainText } from "@/lib/server/ai/chat-attachments";
+import { enforceAiRateLimit } from "@/lib/server/rate-limit";
+
+// Requires drizzle/0011_ai_memory_rag_agents.sql. Every query filters by userId
+// in the query itself (retrieval is access-filtered, never post-filtered).
+
+const MAX_CHUNKS_PER_FILE = 200;
+const MAX_CANDIDATE_CHUNKS = 2000;
+const MAX_CANDIDATE_MEMORIES = 500;
+const MAX_INDEX_CHARS = 100_000;
+const MAX_MEMORIES_PER_USER = 500;
+
+async function requireUserId(): Promise<string> {
+  const session = await auth.api.getSession({ headers: getRequest().headers });
+  if (!session) throw new Error("Not authenticated.");
+  return session.user.id;
+}
+
+/** Top-k relevant excerpts (file chunks + memories) for this user only. */
+export async function retrieveContext(userId: string, query: string, k = 4) {
+  const embedder = getEmbedder();
+  const qvec = (await embedder.embed([query]))[0]!;
+
+  const [chunks, memories] = await Promise.all([
+    db
+      .select({ id: documentChunk.id, fileId: documentChunk.fileId, content: documentChunk.content, embedding: documentChunk.embedding })
+      .from(documentChunk)
+      .where(eq(documentChunk.userId, userId))
+      .limit(MAX_CANDIDATE_CHUNKS),
+    db
+      .select({ id: aiMemory.id, content: aiMemory.content, embedding: aiMemory.embedding })
+      .from(aiMemory)
+      .where(and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt), isNotNull(aiMemory.embedding)))
+      .limit(MAX_CANDIDATE_MEMORIES),
+  ]);
+
+  const candidates: Candidate[] = [
+    ...chunks.map((c) => ({ id: c.id, sourceId: c.fileId, sourceType: "document", title: null, content: c.content, embedding: c.embedding })),
+    ...memories.map((m) => ({ id: m.id, sourceId: m.id, sourceType: "memory", title: null, content: m.content, embedding: m.embedding ?? [] })),
+  ].filter((c) => c.embedding.length === qvec.length);
+
+  return rankChunks(candidates, qvec, k).map((r) => ({ sourceType: r.chunk.sourceType, content: r.chunk.content, score: r.score }));
+}
+
+/** System-prompt text for retrieved excerpts, or null when nothing relevant was found. */
+export async function buildRetrievalContext(userId: string, query: string): Promise<string | null> {
+  const hits = await retrieveContext(userId, query, 4);
+  if (hits.length === 0) return null;
+  const excerpts = hits.map((h) => `(${h.sourceType}) ${h.content}`).join("\n---\n");
+  return renderPrompt("rag.context", { excerpts }).text;
+}
+
+const fileIdSchema = z.object({ fileId: z.string().min(1).max(100) }).strict();
+
+export const indexFileAction = createServerFn({ method: "POST" })
+  .validator((input: unknown) => fileIdSchema.parse(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    enforceAiRateLimit(userId);
+    const [file] = await db
+      .select()
+      .from(files)
+      .where(and(eq(files.id, data.fileId), eq(files.userId, userId)))
+      .limit(1);
+    if (!file) throw new Error("File not found."); // same answer for "not yours" and "missing"
+
+    const text = await extractPlainText(file.url, file.mimeType, MAX_INDEX_CHARS);
+    const chunks = chunkText(text).slice(0, MAX_CHUNKS_PER_FILE);
+    const vectors = chunks.length ? await getEmbedder().embed(chunks) : [];
+
+    // Derived, regenerable index rows only: replaced atomically so edits never leave stale text.
+    await db.transaction(async (tx) => {
+      await tx.delete(documentChunk).where(and(eq(documentChunk.userId, userId), eq(documentChunk.fileId, file.id)));
+      if (chunks.length) {
+        await tx.insert(documentChunk).values(
+          chunks.map((content, i) => ({
+            id: crypto.randomUUID(),
+            userId,
+            fileId: file.id,
+            chunkIndex: i,
+            content,
+            embedding: vectors[i]!,
+          })),
+        );
+      }
+    });
+    return { indexedChunks: chunks.length };
+  });
+
+const memoryContentSchema = z.object({ content: z.string().trim().min(1).max(2000) }).strict();
+const memoryIdSchema = z.object({ id: z.string().min(1).max(100) }).strict();
+
+/** Shared by the createMemory server fn and the agent's save_memory tool. */
+export async function createMemoryForUser(userId: string, content: string) {
+  const existing = await db
+    .select({ id: aiMemory.id })
+    .from(aiMemory)
+    .where(and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
+    .limit(MAX_MEMORIES_PER_USER);
+  if (existing.length >= MAX_MEMORIES_PER_USER) throw new Error("Memory limit reached. Delete some memories first.");
+  const embedding = (await getEmbedder().embed([content]))[0]!;
+  const [row] = await db.insert(aiMemory).values({ id: crypto.randomUUID(), userId, content, embedding }).returning();
+  return row!;
+}
+
+export const listMemories = createServerFn({ method: "GET" }).handler(async () => {
+  const userId = await requireUserId();
+  const rows = await db
+    .select({ id: aiMemory.id, content: aiMemory.content, createdAt: aiMemory.createdAt })
+    .from(aiMemory)
+    .where(and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
+    .orderBy(desc(aiMemory.createdAt))
+    .limit(MAX_MEMORIES_PER_USER);
+  return rows;
+});
+
+export const createMemory = createServerFn({ method: "POST" })
+  .validator((input: unknown) => memoryContentSchema.parse(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    enforceAiRateLimit(userId);
+    const row = await createMemoryForUser(userId, data.content);
+    return { id: row.id };
+  });
+
+export const deleteMemory = createServerFn({ method: "POST" })
+  .validator((input: unknown) => memoryIdSchema.parse(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    const updated = await db
+      .update(aiMemory)
+      .set({ deletedAt: new Date() }) // soft delete
+      .where(and(eq(aiMemory.id, data.id), eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
+      .returning({ id: aiMemory.id });
+    if (updated.length === 0) throw new Error("Memory not found.");
+    return { ok: true };
+  });

@@ -50,6 +50,7 @@ export const CREDIT_COSTS = {
   scriptGenerateSingle: 7,
   scriptGenerateMulti: 18,
   perImage: 3,
+  agentStep: 2,
 } as const;
 
 const SCRIPT_REWRITE_COSTS: Record<string, number> = {

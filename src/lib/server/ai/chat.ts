@@ -17,6 +17,7 @@ import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 import { fitToBudget } from "@/lib/ai/context";
 import { UNTRUSTED_RULE, detectInjection, sanitizeOutput, wrapUntrusted } from "@/lib/ai/guardrails";
 import { logger } from "@/lib/server/logger";
+import { buildRetrievalContext } from "@/lib/server/knowledge";
 
 export type ConversationRecord = typeof aiConversations.$inferSelect;
 export type MessageRecord = typeof aiMessages.$inferSelect;
@@ -256,9 +257,23 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       ],
       CHAT_CONTEXT_BUDGET_TOKENS,
     );
-    const history: ChatMessage[] = attachmentContext
-      ? [{ role: "system", content: UNTRUSTED_RULE }, ...windowed]
-      : windowed;
+    // Retrieval is best-effort: if it fails (or finds nothing) chat still works.
+    let retrievalContext: string | null = null;
+    if (data.content.trim()) {
+      try {
+        retrievalContext = await buildRetrievalContext(userId, data.content);
+      } catch (error) {
+        logger.warn("retrieval failed; continuing without context", {
+          userId,
+          error: error instanceof Error ? error.message : "unknown",
+        });
+      }
+    }
+    const systemMessages: ChatMessage[] = [
+      ...(attachmentContext || retrievalContext ? [{ role: "system" as const, content: UNTRUSTED_RULE }] : []),
+      ...(retrievalContext ? [{ role: "system" as const, content: retrievalContext }] : []),
+    ];
+    const history: ChatMessage[] = [...systemMessages, ...windowed];
 
     try {
       const result = await chat({

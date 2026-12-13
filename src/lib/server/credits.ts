@@ -211,7 +211,9 @@ export async function checkAndReserveCredits(userId: string, cost: number): Prom
 export async function deductCredits(params: {
   userId: string;
   cost: number;
-  generationId: string;
+  /** Omit for charges not tied to a stored generation (e.g. agent steps). */
+  generationId?: string;
+  reason?: string;
 }): Promise<void> {
   const account = await getOrInitCreditAccount(params.userId);
   if (PLANS[account.planId as PlanId]?.unlimited) {
@@ -219,8 +221,8 @@ export async function deductCredits(params: {
       id: crypto.randomUUID(),
       userId: params.userId,
       delta: -params.cost,
-      reason: "ai_generation",
-      generationId: params.generationId,
+      reason: params.reason ?? "ai_generation",
+      generationId: params.generationId ?? null,
       balanceAfter: account.balance,
     });
     return;
@@ -239,8 +241,8 @@ export async function deductCredits(params: {
       id: crypto.randomUUID(),
       userId: params.userId,
       delta: -params.cost,
-      reason: "ai_generation",
-      generationId: params.generationId,
+      reason: params.reason ?? "ai_generation",
+      generationId: params.generationId ?? null,
       balanceAfter: updated.balance,
     });
   });
