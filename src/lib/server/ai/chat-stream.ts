@@ -22,6 +22,8 @@ function json(status: number, message: string): Response {
   });
 }
 
+const GENERIC_MESSAGE = "Couldn't send that message. Try again.";
+
 /** Only these carry text that is safe and useful to show the user; anything else is generic. */
 function userFacingMessage(error: unknown): string {
   if (
@@ -33,7 +35,7 @@ function userFacingMessage(error: unknown): string {
   ) {
     return error.message;
   }
-  return "Couldn't send that message. Try again.";
+  return GENERIC_MESSAGE;
 }
 
 export async function handleChatStream(request: Request, requestId: string): Promise<Response> {
@@ -76,8 +78,11 @@ export async function handleChatStream(request: Request, requestId: string): Pro
         const result = await runChatTurn(userId, parsed.data, (text) => send({ type: "delta", text }));
         send({ type: "done", conversationId: result.conversationId });
       } catch (error) {
-        logger.error("streaming chat turn failed", { requestId, userId }, error);
-        send({ type: "error", message: userFacingMessage(error) });
+        const message = userFacingMessage(error);
+        // Expected failures (credits, plan, rate limit) are not bugs: log only, don't alert.
+        if (message === GENERIC_MESSAGE) logger.error("streaming chat turn failed", { requestId, userId }, error);
+        else logger.warn("streaming chat turn rejected", { requestId, userId });
+        send({ type: "error", message });
       } finally {
         if (open) controller.close();
       }
