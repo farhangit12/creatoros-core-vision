@@ -14,6 +14,7 @@ import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature, maxImage
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import type { GenerationRecord, ImageAsset } from "@/lib/ai/types";
 import type { ImageOperation } from "@/lib/ai/operations";
+import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
 const REFERENCE_IMAGE_FOLDER = "creatoros-ai-assets/references";
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -184,6 +185,7 @@ export const generateImageAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateImageSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }
@@ -243,6 +245,7 @@ export const createImageVariationAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => createVariationSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }

@@ -13,6 +13,7 @@ import { createUploadSignature, type UploadSignature } from "@/lib/server/files-
 import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
 import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
+import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
 export type ConversationRecord = typeof aiConversations.$inferSelect;
 export type MessageRecord = typeof aiMessages.$inferSelect;
@@ -185,6 +186,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
   .validator((input: unknown) => sendMessageSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    enforceAiRateLimit(userId);
     const account = await getOrInitCreditAccount(userId);
     if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
       throw new FeatureNotAvailableError("chat.attachments");
