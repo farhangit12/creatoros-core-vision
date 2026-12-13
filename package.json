@@ -1,6 +1,6 @@
 {
   "name": "tanstack_start_ts",
-  "description": "CreatorOS — an AI content workspace for creators: script, image and thumbnail studios, AI chat, a content planner, file storage, and usage-based billing.",
+  "description": "CreatorOS \u2014 an AI content workspace for creators: script, image and thumbnail studios, AI chat, a content planner, file storage, and usage-based billing.",
   "author": "Md Farhan Akhter",
   "private": true,
   "sideEffects": false,
@@ -106,5 +106,10 @@
     "vite": "^8.2.0",
     "vitest": "^4.1.12",
     "wrangler": "^4.125.0"
+  },
+  "overrides": {
+    "env-runner": {
+      "miniflare": "^5.20261208.1"
+    }
   }
 }
