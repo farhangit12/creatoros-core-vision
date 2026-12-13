@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -558,12 +558,14 @@ function ProfilePage() {
                   Two-factor authentication
                 </span>
                 <span className="text-[13px] text-text-subtle">
-                  Not configured in this phase
+                  Set up or manage it in Settings → Security
                 </span>
               </span>
             </span>
-            <Button variant="outline" size="sm" disabled>
-              Enable
+            <Button asChild variant="outline" size="sm">
+              <Link to="/settings" search={{ section: "Security" }}>
+                Manage
+              </Link>
             </Button>
           </li>
           <li className="flex items-center justify-between gap-4 px-5 py-4">
