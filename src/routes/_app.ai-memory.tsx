@@ -60,7 +60,7 @@ function AiMemoryPage() {
       <PageHeader
         eyebrow="Intelligence"
         title="AI Memory"
-        description="Short notes the AI can look up when it chats with you or runs an agent. Only you can see them. Matching is keyword-based for now, not meaning-based."
+        description="Short notes the AI can look up when it chats with you or runs an agent. Only you can see them. If server embeddings aren't configured, matching falls back to plain keywords."
       />
 
       <form

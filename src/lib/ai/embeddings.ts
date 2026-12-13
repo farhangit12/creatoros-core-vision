@@ -1,3 +1,7 @@
+import {
+  cloudflareEmbedder,
+  cloudflareEmbeddingsConfigured,
+} from "./providers/embedding/cloudflare";
 // Embedding provider interface (Rule 24). The fake uses the hashing trick:
 // words -> hashed buckets, L2-normalized. It captures real word overlap (so
 // retrieval + evals behave sensibly offline) but NOT semantics/synonyms — a real
@@ -39,7 +43,10 @@ export const fakeEmbedder: Embedder = {
   },
 };
 
-// Single swap point: return a real embedder here once keys exist.
+// Single swap point. Real Cloudflare embeddings when the account credentials
+// are configured, otherwise the lexical fake. Vectors of different sizes are
+// never compared (retrieval skips mismatched ones), so after switching,
+// re-index files and re-save memories to make them searchable again.
 export function getEmbedder(): Embedder {
-  return fakeEmbedder;
+  return cloudflareEmbeddingsConfigured() ? cloudflareEmbedder : fakeEmbedder;
 }
