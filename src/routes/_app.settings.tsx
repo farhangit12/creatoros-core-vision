@@ -169,6 +169,11 @@ function TwoFactorSection() {
       setError(enableError?.message ?? "Couldn't start setup. Check your password and try again.");
       return;
     }
+    // better-auth >=1.7 can also return an OTP-only result; this app only supports authenticator-app (TOTP) setup.
+    if (data.method !== "totp") {
+      setError("Couldn't start authenticator setup. Please try again.");
+      return;
+    }
     setTotpURI(data.totpURI);
     setBackupCodes(data.backupCodes);
     setQrDataUrl(await QRCode.toDataURL(data.totpURI));
