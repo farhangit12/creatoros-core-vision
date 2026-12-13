@@ -32,8 +32,8 @@ async function readEvents(response: Response): Promise<Array<Record<string, unkn
   const text = await response.text();
   return text
     .split("\n")
-    .filter(Boolean)
-    .map((l) => JSON.parse(l) as Record<string, unknown>);
+    .filter((l) => l.startsWith("data:"))
+    .map((l) => JSON.parse(l.slice(5)) as Record<string, unknown>);
 }
 
 beforeEach(() => {
@@ -71,7 +71,7 @@ describe("POST /api/chat/stream", () => {
       return { conversationId: "c1" };
     });
     const res = await handleChatStream(post({ content: "hi", userId: "attacker" }), "r1");
-    expect(res.headers.get("content-type")).toContain("application/x-ndjson");
+    expect(res.headers.get("content-type")).toContain("text/event-stream");
     expect(await readEvents(res)).toEqual([
       { type: "delta", text: "Hel" },
       { type: "delta", text: "lo" },

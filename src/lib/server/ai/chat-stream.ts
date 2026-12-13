@@ -6,7 +6,8 @@ import { runChatTurn, sendMessageSchema } from "./chat";
 
 /**
  * POST /api/chat/stream -- same turn as the `sendChatMessage` server fn, but
- * the reply is streamed as newline-delimited JSON events:
+ * the reply is streamed as server-sent events (text/event-stream, which Vercel
+ * does not compress or buffer), one JSON payload per `data:` line:
  *   {"type":"delta","text":"..."} ... then {"type":"done","conversationId":"..."}
  *   or {"type":"error","message":"..."} (also if it fails before any text).
  * Deny by default: signed-in user required; the user is derived from the
@@ -64,11 +65,13 @@ export async function handleChatStream(request: Request, requestId: string): Pro
       const send = (event: Record<string, unknown>) => {
         if (!open) return;
         try {
-          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
         } catch {
           open = false;
         }
       };
+      // Opens the stream right away so proxies flush headers before the model replies.
+      controller.enqueue(encoder.encode(": connected\n\n"));
       try {
         const result = await runChatTurn(userId, parsed.data, (text) => send({ type: "delta", text }));
         send({ type: "done", conversationId: result.conversationId });
@@ -86,8 +89,8 @@ export async function handleChatStream(request: Request, requestId: string): Pro
 
   return new Response(stream, {
     headers: {
-      "content-type": "application/x-ndjson; charset=utf-8",
-      "cache-control": "no-store, no-transform",
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-cache, no-transform",
       "x-accel-buffering": "no",
     },
   });

@@ -1,6 +1,6 @@
 /**
  * Browser side of POST /api/chat/stream (see lib/server/ai/chat-stream.ts).
- * Reads newline-delimited JSON events and reports text as it arrives.
+ * Reads server-sent events (`data: {json}` lines) and reports text as it arrives.
  */
 export interface ChatStreamInput {
   content: string;
@@ -53,8 +53,8 @@ export async function streamChatMessage(
       const line = buffer.slice(0, newline).trim();
       buffer = buffer.slice(newline + 1);
       newline = buffer.indexOf("\n");
-      if (!line) continue;
-      const event = JSON.parse(line) as StreamEvent;
+      if (!line.startsWith("data:")) continue; // blank separators and ": connected" comments
+      const event = JSON.parse(line.slice(5)) as StreamEvent;
       if (event.type === "delta") {
         text += event.text;
         onText(text);
