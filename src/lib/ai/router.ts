@@ -122,6 +122,9 @@ function recordCircuitOutcome(provider: string, operation: string, succeeded: bo
 
 /**
  * Only availability-shaped failures trigger a fallback: rate limits (429),
+ * a 404 (the provider removed or no longer serves the configured model -- Groq
+ * retired groq/compound-mini on 2026-09-21; failing over beats taking all text
+ * AI down, and the caller logs it so the dead config is still noticed),
  * upstream 5xx, and transport-level failures (timeout/connection reset,
  * which surface as plain Error instances from fetch, not ProviderHttpError).
  * Anything else -- bad input, missing config, a provider explicitly
@@ -130,7 +133,7 @@ function recordCircuitOutcome(provider: string, operation: string, succeeded: bo
  */
 function isRetryableProviderError(error: unknown): boolean {
   if (error instanceof ProviderHttpError) {
-    return error.status === 429 || error.status >= 500;
+    return error.status === 429 || error.status === 404 || error.status >= 500;
   }
   if (error instanceof Error) {
     const message = error.message.toLowerCase();
@@ -188,6 +191,11 @@ export async function generateText(
 
     if (!fallback || !fallbackProvider || !isRetryableProviderError(primaryError)) {
       throw primaryError;
+    }
+    if (primaryError instanceof ProviderHttpError && primaryError.status === 404) {
+      console.error(
+        `[ai] ${config.provider} model "${primaryModel}" returned 404 (removed or no access); using fallback. Update the model in registry.ts.`,
+      );
     }
 
     try {
