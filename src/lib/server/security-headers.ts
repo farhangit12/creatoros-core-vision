@@ -23,7 +23,7 @@ const CSP = [
   // from the browser to Cloudinary's upload API via signed XHR/fetch (see
   // src/lib/files-upload-client.ts) -- connect-src must allow it or every
   // direct upload silently fails with a CSP-blocked fetch error.
-  "connect-src 'self' https://api.cloudinary.com",
+  "connect-src 'self' https://api.cloudinary.com https://*.ingest.de.sentry.io",
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",

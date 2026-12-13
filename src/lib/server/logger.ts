@@ -31,6 +31,8 @@ function redact(value: unknown, depth = 0): unknown {
   return value;
 }
 
+import { reportServerError } from "./sentry";
+
 interface LogContext {
   requestId?: string;
   [key: string]: unknown;
@@ -52,7 +54,11 @@ function write(level: "error" | "warn" | "info", message: string, context?: LogC
       : {}),
   };
   const line = JSON.stringify(payload);
-  if (level === "error") console.error(line);
+  if (level === "error") {
+    console.error(line);
+    // Only real errors (an Error was passed) go to Sentry; the requestId is the only context sent.
+    if (error !== undefined) void reportServerError(error, context?.requestId);
+  }
   else if (level === "warn") console.warn(line);
   else console.log(line);
 }

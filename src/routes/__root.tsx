@@ -8,13 +8,14 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { THEME_INIT_SCRIPT } from "../lib/theme";
 import { BUFFER_POLYFILL_SCRIPT } from "../lib/buffer-polyfill";
 import { CookieNotice } from "../components/cookie-notice";
 import { absoluteAssetUrl } from "../lib/canonical";
+import { reportClientError } from "../lib/sentry-client";
 
 function NotFoundComponent() {
   return (
@@ -40,6 +41,7 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
+  useEffect(() => reportClientError(error), [error]);
   const router = useRouter();
 
   return (
