@@ -42,6 +42,13 @@ describe("generateText routing", () => {
     expect(r).toMatchObject({ provider: "fallback", model: "m2", fellBack: true });
   });
 
+  it("falls back on a 404 (provider removed the model)", async () => {
+    h.primary.generate.mockRejectedValue(new ProviderHttpError("model does not exist", 404));
+    h.fallback.generate.mockResolvedValue(ok("b"));
+    const r = await generateText("chat", { prompt: "hi" });
+    expect(r).toMatchObject({ provider: "fallback", fellBack: true });
+  });
+
   it("does not fall back on a 400", async () => {
     h.primary.generate.mockRejectedValue(new ProviderHttpError("bad", 400));
     await expect(generateText("chat", { prompt: "hi" })).rejects.toThrow("bad");
