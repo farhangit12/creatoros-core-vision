@@ -9,7 +9,9 @@ import { rankChunks } from "./rank";
 describe("retrieval quality (eval)", () => {
   it("meets hit-rate@3 and MRR floors on the labelled set", async () => {
     const r = await evaluateRetrieval(DOCS, QUERIES, 3);
-    console.info(`RAG eval: hit@3=${r.hitRateAtK.toFixed(2)} MRR=${r.mrr.toFixed(2)} failures=${r.failures.length}`);
+    console.info(
+      `RAG eval: hit@3=${r.hitRateAtK.toFixed(2)} MRR=${r.mrr.toFixed(2)} failures=${r.failures.length}`,
+    );
     // Lexical hashing embedder floors. Raise them when a real embedding model replaces it.
     expect(r.hitRateAtK).toBeGreaterThanOrEqual(0.85);
     expect(r.mrr).toBeGreaterThanOrEqual(0.8);
@@ -18,11 +20,20 @@ describe("retrieval quality (eval)", () => {
 
 describe("rankChunks", () => {
   const mk = (id: string, text: string) => ({
-    id, sourceId: id, sourceType: "document", title: null, content: text, embedding: embedOne(text),
+    id,
+    sourceId: id,
+    sourceType: "document",
+    title: null,
+    content: text,
+    embedding: embedOne(text),
   });
 
   it("orders by similarity and drops weak matches", () => {
-    const r = rankChunks([mk("a", "youtube thumbnail tips"), mk("b", "tax filing deadline")], embedOne("thumbnail tips for youtube"), 5);
+    const r = rankChunks(
+      [mk("a", "youtube thumbnail tips"), mk("b", "tax filing deadline")],
+      embedOne("thumbnail tips for youtube"),
+      5,
+    );
     expect(r.map((x) => x.chunk.id)).toEqual(["a"]);
   });
 });

@@ -34,23 +34,48 @@ export async function retrieveContext(userId: string, query: string, k = 4) {
 
   const [chunks, memories] = await Promise.all([
     db
-      .select({ id: documentChunk.id, fileId: documentChunk.fileId, content: documentChunk.content, embedding: documentChunk.embedding })
+      .select({
+        id: documentChunk.id,
+        fileId: documentChunk.fileId,
+        content: documentChunk.content,
+        embedding: documentChunk.embedding,
+      })
       .from(documentChunk)
       .where(eq(documentChunk.userId, userId))
       .limit(MAX_CANDIDATE_CHUNKS),
     db
       .select({ id: aiMemory.id, content: aiMemory.content, embedding: aiMemory.embedding })
       .from(aiMemory)
-      .where(and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt), isNotNull(aiMemory.embedding)))
+      .where(
+        and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt), isNotNull(aiMemory.embedding)),
+      )
       .limit(MAX_CANDIDATE_MEMORIES),
   ]);
 
   const candidates: Candidate[] = [
-    ...chunks.map((c) => ({ id: c.id, sourceId: c.fileId, sourceType: "document", title: null, content: c.content, embedding: c.embedding })),
-    ...memories.map((m) => ({ id: m.id, sourceId: m.id, sourceType: "memory", title: null, content: m.content, embedding: m.embedding ?? [] })),
+    ...chunks.map((c) => ({
+      id: c.id,
+      sourceId: c.fileId,
+      sourceType: "document",
+      title: null,
+      content: c.content,
+      embedding: c.embedding,
+    })),
+    ...memories.map((m) => ({
+      id: m.id,
+      sourceId: m.id,
+      sourceType: "memory",
+      title: null,
+      content: m.content,
+      embedding: m.embedding ?? [],
+    })),
   ].filter((c) => c.embedding.length === qvec.length);
 
-  return rankChunks(candidates, qvec, k).map((r) => ({ sourceType: r.chunk.sourceType, content: r.chunk.content, score: r.score }));
+  return rankChunks(candidates, qvec, k).map((r) => ({
+    sourceType: r.chunk.sourceType,
+    content: r.chunk.content,
+    score: r.score,
+  }));
 }
 
 /** System-prompt text for retrieved excerpts, or null when nothing relevant was found. */
@@ -81,7 +106,9 @@ export const indexFileAction = createServerFn({ method: "POST" })
 
     // Derived, regenerable index rows only: replaced atomically so edits never leave stale text.
     await db.transaction(async (tx) => {
-      await tx.delete(documentChunk).where(and(eq(documentChunk.userId, userId), eq(documentChunk.fileId, file.id)));
+      await tx
+        .delete(documentChunk)
+        .where(and(eq(documentChunk.userId, userId), eq(documentChunk.fileId, file.id)));
       if (chunks.length) {
         await tx.insert(documentChunk).values(
           chunks.map((content, i) => ({
@@ -108,9 +135,13 @@ export async function createMemoryForUser(userId: string, content: string) {
     .from(aiMemory)
     .where(and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
     .limit(MAX_MEMORIES_PER_USER);
-  if (existing.length >= MAX_MEMORIES_PER_USER) throw new Error("Memory limit reached. Delete some memories first.");
+  if (existing.length >= MAX_MEMORIES_PER_USER)
+    throw new Error("Memory limit reached. Delete some memories first.");
   const embedding = (await getEmbedder().embed([content]))[0]!;
-  const [row] = await db.insert(aiMemory).values({ id: crypto.randomUUID(), userId, content, embedding }).returning();
+  const [row] = await db
+    .insert(aiMemory)
+    .values({ id: crypto.randomUUID(), userId, content, embedding })
+    .returning();
   return row!;
 }
 

@@ -4,15 +4,23 @@
 // output is only ever stored/rendered as text.
 
 const INJECTION_PATTERNS: [RegExp, string][] = [
-  [/ignore (all |any )?(the )?(previous|prior|above) (instructions|prompts?)/i, "override-instructions"],
+  [
+    /ignore (all |any )?(the )?(previous|prior|above) (instructions|prompts?)/i,
+    "override-instructions",
+  ],
   [/disregard (all |any )?(the )?(previous|prior|above|system)/i, "override-instructions"],
-  [/(reveal|show|print|repeat) (me )?(your|the) (system|hidden|initial) (prompt|instructions)/i, "prompt-exfiltration"],
+  [
+    /(reveal|show|print|repeat) (me )?(your|the) (system|hidden|initial) (prompt|instructions)/i,
+    "prompt-exfiltration",
+  ],
   [/you are now (in )?(dan|developer mode|jailbreak)/i, "jailbreak-persona"],
   [/<\/?untrusted>/i, "delimiter-break"],
 ];
 
 export function detectInjection(text: string): { flagged: boolean; reasons: string[] } {
-  const reasons = [...new Set(INJECTION_PATTERNS.filter(([re]) => re.test(text)).map(([, r]) => r))];
+  const reasons = [
+    ...new Set(INJECTION_PATTERNS.filter(([re]) => re.test(text)).map(([, r]) => r)),
+  ];
   return { flagged: reasons.length > 0, reasons };
 }
 

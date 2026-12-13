@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CREDIT_COSTS, PLANS, imageCost, isUnlimitedPlan, scriptGenerateCost, scriptRewriteCost } from "./credits";
+import {
+  CREDIT_COSTS,
+  PLANS,
+  imageCost,
+  isUnlimitedPlan,
+  scriptGenerateCost,
+  scriptRewriteCost,
+} from "./credits";
 
 describe("credits", () => {
   it("charges per-image cost linearly", () => {

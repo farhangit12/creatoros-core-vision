@@ -16,7 +16,14 @@ export async function evaluateRetrieval(docs: EvalDoc[], queries: EvalQuery[], k
     const chunks = chunkText(d.text);
     const vecs = await embedder.embed(chunks);
     chunks.forEach((content, i) =>
-      candidates.push({ id: `${d.id}#${i}`, sourceId: d.id, sourceType: "document", title: d.id, content, embedding: vecs[i]! }),
+      candidates.push({
+        id: `${d.id}#${i}`,
+        sourceId: d.id,
+        sourceType: "document",
+        title: d.id,
+        content,
+        embedding: vecs[i]!,
+      }),
     );
   }
 

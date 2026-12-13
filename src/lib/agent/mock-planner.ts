@@ -5,7 +5,8 @@ import type { Planner, StepRecord } from "./loop";
 // `Planner` interface once keys exist.
 export const mockPlanner: Planner = {
   async next({ goal, history }) {
-    const called = (name: string) => history.some((s: StepRecord) => s.kind === "tool_call" && s.tool === name);
+    const called = (name: string) =>
+      history.some((s: StepRecord) => s.kind === "tool_call" && s.tool === name);
     if (!called("search_knowledge")) {
       return { type: "tool", tool: "search_knowledge", input: { query: goal.slice(0, 500) } };
     }
@@ -16,7 +17,12 @@ export const mockPlanner: Planner = {
         input: { title: goal.slice(0, 100), content: goal.slice(0, 4000), category: "agent" },
       };
     }
-    const found = history.filter((s) => s.kind === "tool_result" && s.tool === "search_knowledge").at(-1)?.output ?? "";
-    return { type: "final", text: `[MOCK AGENT — no real model] Looked through your knowledge base: ${found.slice(0, 300) || "nothing relevant"}` };
+    const found =
+      history.filter((s) => s.kind === "tool_result" && s.tool === "search_knowledge").at(-1)
+        ?.output ?? "";
+    return {
+      type: "final",
+      text: `[MOCK AGENT — no real model] Looked through your knowledge base: ${found.slice(0, 300) || "nothing relevant"}`,
+    };
   },
 };

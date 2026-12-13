@@ -19,7 +19,12 @@ import {
   type Tool,
 } from "@/lib/agent/loop";
 import { createLlmPlanner } from "@/lib/agent/llm-planner";
-import { checkAndReserveCredits, deductCredits, DailyCreditCapExceededError, InsufficientCreditsError } from "@/lib/server/credits";
+import {
+  checkAndReserveCredits,
+  deductCredits,
+  DailyCreditCapExceededError,
+  InsufficientCreditsError,
+} from "@/lib/server/credits";
 import { createMemoryForUser, retrieveContext } from "@/lib/server/knowledge";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
@@ -46,7 +51,9 @@ const searchKnowledge: Tool = {
   risky: false,
   async run(userId, input) {
     const hits = await retrieveContext(userId, (input as { query: string }).query, 4);
-    return hits.length ? hits.map((h) => `(${h.sourceType}) ${h.content}`).join("\n---\n") : "No relevant results.";
+    return hits.length
+      ? hits.map((h) => `(${h.sourceType}) ${h.content}`).join("\n---\n")
+      : "No relevant results.";
   },
 };
 
@@ -66,7 +73,11 @@ const tools = new Map<string, Tool>([searchKnowledge, saveMemory].map((t) => [t.
 function dbStore(): AgentStore {
   return {
     async getRun(userId, runId) {
-      const [run] = await db.select().from(agentRun).where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId))).limit(1);
+      const [run] = await db
+        .select()
+        .from(agentRun)
+        .where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId)))
+        .limit(1);
       if (!run) return null;
       const steps = await db
         .select()
@@ -107,7 +118,11 @@ function dbStore(): AgentStore {
     async setRun(userId, runId, patch) {
       await db
         .update(agentRun)
-        .set({ status: patch.status, ...(patch.result !== undefined ? { result: patch.result } : {}), updatedAt: new Date() })
+        .set({
+          status: patch.status,
+          ...(patch.result !== undefined ? { result: patch.result } : {}),
+          updatedAt: new Date(),
+        })
         .where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId)));
     },
     async transition(userId, runId, from, to) {
@@ -128,14 +143,20 @@ function buildDeps(userId: string, runId: string): AgentDeps {
     tools,
     maxToolCalls: MAX_TOOL_CALLS,
     timeoutMs: STEP_TIMEOUT_MS,
-    planner: createLlmPlanner(async (messages) => (await generateText("chat", { messages })).result.content),
+    planner: createLlmPlanner(
+      async (messages) => (await generateText("chat", { messages })).result.content,
+    ),
     // Metered per planner call. Out of credits / daily cap => run stops cleanly.
     async charge() {
       try {
         await checkAndReserveCredits(userId, cost);
         await deductCredits({ userId, cost, reason: "agent_step" });
       } catch (error) {
-        if (error instanceof InsufficientCreditsError || error instanceof DailyCreditCapExceededError) return false;
+        if (
+          error instanceof InsufficientCreditsError ||
+          error instanceof DailyCreditCapExceededError
+        )
+          return false;
         throw error;
       }
       await db
@@ -155,13 +176,17 @@ type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 function serializeRun(run: RunRecord) {
   return {
     ...run,
-    steps: run.steps.map(({ input, ...rest }) => (input === undefined ? rest : { ...rest, input: input as Json })),
+    steps: run.steps.map(({ input, ...rest }) =>
+      input === undefined ? rest : { ...rest, input: input as Json },
+    ),
   };
 }
 
 const startSchema = z.object({ goal: z.string().trim().min(1).max(1000) }).strict();
 const runIdSchema = z.object({ runId: z.string().min(1).max(100) }).strict();
-const approvalSchema = z.object({ runId: z.string().min(1).max(100), approve: z.boolean() }).strict();
+const approvalSchema = z
+  .object({ runId: z.string().min(1).max(100), approve: z.boolean() })
+  .strict();
 
 export const startAgentRun = createServerFn({ method: "POST" })
   .validator((input: unknown) => startSchema.parse(input))
@@ -178,11 +203,17 @@ export const resolveAgentApproval = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     try {
-      const run = await resolveApproval(buildDeps(userId, data.runId), userId, data.runId, data.approve);
+      const run = await resolveApproval(
+        buildDeps(userId, data.runId),
+        userId,
+        data.runId,
+        data.approve,
+      );
       if (!run) throw new Error("Run not found.");
       return serializeRun(run);
     } catch (error) {
-      if (error instanceof NotAwaitingApprovalError) throw new Error("This run is not waiting for approval.");
+      if (error instanceof NotAwaitingApprovalError)
+        throw new Error("This run is not waiting for approval.");
       throw error;
     }
   });
@@ -199,7 +230,12 @@ export const getAgentRun = createServerFn({ method: "GET" })
 export const listAgentRuns = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await requireUserId();
   return db
-    .select({ id: agentRun.id, goal: agentRun.goal, status: agentRun.status, createdAt: agentRun.createdAt })
+    .select({
+      id: agentRun.id,
+      goal: agentRun.goal,
+      status: agentRun.status,
+      createdAt: agentRun.createdAt,
+    })
     .from(agentRun)
     .where(eq(agentRun.userId, userId))
     .orderBy(desc(agentRun.createdAt))

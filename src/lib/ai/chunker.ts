@@ -9,7 +9,8 @@ export function chunkText(text: string, maxChars = 800, overlap = 100): string[]
   const pieces: string[] = [];
   for (const para of clean.split(/\n{2,}/)) {
     for (const sentence of para.match(/[^.!?\n]+[.!?]*\s*/g) ?? [para]) {
-      for (let i = 0; i < sentence.length; i += maxChars) pieces.push(sentence.slice(i, i + maxChars));
+      for (let i = 0; i < sentence.length; i += maxChars)
+        pieces.push(sentence.slice(i, i + maxChars));
     }
   }
 
