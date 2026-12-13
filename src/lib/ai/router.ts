@@ -1,6 +1,7 @@
 import { getFallbackTextProvider, getTextProvider, resolveOperation } from "./registry";
 import { ProviderHttpError, type TextProvider, type TextProviderRequest, type TextProviderResult } from "./providers/types";
 import type { TextOperation } from "./operations";
+import { logger } from "@/lib/server/logger";
 
 /**
  * Server-side provider-selection layer on top of the existing TextProvider
@@ -193,9 +194,11 @@ export async function generateText(
       throw primaryError;
     }
     if (primaryError instanceof ProviderHttpError && primaryError.status === 404) {
-      console.error(
-        `[ai] ${config.provider} model "${primaryModel}" returned 404 (removed or no access); using fallback. Update the model in registry.ts.`,
-      );
+      logger.warn("AI primary model returned 404 (removed or no access); using fallback", {
+        provider: config.provider,
+        model: primaryModel,
+        operation,
+      });
     }
 
     try {

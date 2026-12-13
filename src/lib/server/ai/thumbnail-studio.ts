@@ -130,7 +130,7 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateThumbnailSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }
