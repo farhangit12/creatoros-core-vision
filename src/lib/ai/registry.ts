@@ -44,7 +44,14 @@ const OPENROUTER_SCRIPT_REWRITE_MODEL = "openai/gpt-5.6-luna";
 // our prompt shapes despite being one of Groq's tool-using "compound" systems.
 // OpenRouter's free Nemotron 3 Ultra remains the fallback for availability
 // failures only -- see router.ts.
-const GROQ_TEXT_MODEL = "groq/compound-mini";
+// 2026-12-14: Groq decommissioned groq/compound and groq/compound-mini on
+// 2026-09-21 (every request now fails with "model does not exist or you do not
+// have access"). Switched to openai/gpt-oss-120b, which Groq's own deprecation
+// table lists as a replacement. Known trade-off from the note above: it has an
+// 8K TPM ceiling on this account, so busy periods return 429 and the router
+// falls back to OpenRouter's free model. Not yet verified live against this
+// project's key -- check GET /openai/v1/models if this 404s.
+const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
 const FREE_FALLBACK_PROVIDER = openrouterTextProvider.id;
 const FREE_FALLBACK_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
 const FREE_FALLBACK = { provider: FREE_FALLBACK_PROVIDER, model: FREE_FALLBACK_MODEL };

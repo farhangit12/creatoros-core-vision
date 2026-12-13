@@ -56,7 +56,7 @@ Layering: UI → `src/lib/server/ai/*.ts` (server fns, session-scoped, zod-valid
 4 DB tables: `aiConversations`, `aiMessages`, `aiGenerations` (usage/cost ledger: provider, model, status, tokens, costCents, jsonb input/output), `aiAssets` (image/thumbnail variants, FK to `aiGenerations`).
 
 **Current routing (locked):**
-- `chat` → Groq `groq/compound-mini` (primary; see `GROQ_TEXT_MODEL` in `registry.ts`) → OpenRouter free `nvidia/nemotron-3-ultra-550b-a55b:free` (fallback)
+- `chat` → Groq `openai/gpt-oss-120b` (primary; see `GROQ_TEXT_MODEL` in `registry.ts`; `groq/compound-mini` was retired by Groq on 2026-09-21) → OpenRouter free `nvidia/nemotron-3-ultra-550b-a55b:free` (fallback)
 - `script.generate` → same Groq/OpenRouter-free pair
 - `script.rewrite` → same Groq/OpenRouter-free pair
 - `structured.generate` → still mock-only
@@ -66,7 +66,7 @@ Layering: UI → `src/lib/server/ai/*.ts` (server fns, session-scoped, zod-valid
 
 Preserved-but-unwired for a future paid upgrade: `openai/gpt-5.6-luna` and `anthropic/claude-sonnet-5` via paid OpenRouter (constants kept in `registry.ts`, not deleted). `claude-haiku-4.5` was evaluated and explicitly excluded (wraps JSON in \`\`\`json fences, breaks `text-service.ts`'s direct `JSON.parse`).
 
-**Cost/eval history:** Gemini free tier (~5 RPM/20 RPD) judged unsuitable for multi-user production → evaluated OpenRouter paid models (gpt-5.6-luna $0.10/$0.60 per M, claude-haiku-4.5 $1/$5, claude-sonnet-5 $2/$10) → OpenRouter trial balance exhausted ($0 credits) → pivoted to free tier: Groq (genuine persistent free tier, no CC) vs Cerebras (rejected — 30-day expiring $5 trial, same trap as OpenRouter) vs OpenRouter `:free` pool (kept as fallback only, shared/noisy). Groq's `gpt-oss-120b` was disqualified (8K TPM ceiling collides with our token sizing, reproduced live as a 429). `llama-3.3-70b-versatile` was the original primary; the code now uses `groq/compound-mini`.
+**Cost/eval history:** Gemini free tier (~5 RPM/20 RPD) judged unsuitable for multi-user production → evaluated OpenRouter paid models (gpt-5.6-luna $0.10/$0.60 per M, claude-haiku-4.5 $1/$5, claude-sonnet-5 $2/$10) → OpenRouter trial balance exhausted ($0 credits) → pivoted to free tier: Groq (genuine persistent free tier, no CC) vs Cerebras (rejected — 30-day expiring $5 trial, same trap as OpenRouter) vs OpenRouter `:free` pool (kept as fallback only, shared/noisy). Groq's `gpt-oss-120b` was disqualified (8K TPM ceiling collides with our token sizing, reproduced live as a 429). `llama-3.3-70b-versatile` was the original primary; the code used `groq/compound-mini` until Groq retired it (2026-09-21), and now uses `openai/gpt-oss-120b` with a 404 → OpenRouter-free fallback (its 8K TPM limit means busy periods fall back to OpenRouter).
 
 Fallback path is real and runtime-tested (not simulated): a concurrency test legitimately exceeded Groq's real 30 RPM limit; failures were correctly classified as retryable and transparently fell over to OpenRouter free, all succeeding.
 

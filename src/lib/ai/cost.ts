@@ -7,7 +7,9 @@ import type { TokenUsage } from "./types";
  * typical sub-cent per-request costs without rounding to 0).
  *
  * Pricing sourced 2026-08-23, not guessed from training data:
- * - Groq: this app's real production model is "groq/compound-mini"
+ * - Groq: (2026-12-14: the primary is now "openai/gpt-oss-120b" since compound-mini was
+ *   retired; the estimate below was written for compound-mini and is still a
+ *   conservative over-estimate for it.) This app's former production model was "groq/compound-mini"
  *   (registry.ts), which bundles server-side tool-use and does NOT publish a
  *   single flat per-token rate -- Groq's own docs describe it as passing
  *   through the cost of whichever underlying model it routes to (GPT-OSS
