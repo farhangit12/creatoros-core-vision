@@ -15,6 +15,8 @@ import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 import { fitToBudget } from "@/lib/ai/context";
+import { generateText } from "@/lib/ai/router";
+import { summarizeDropped } from "@/lib/ai/summarize";
 import { UNTRUSTED_RULE, detectInjection, sanitizeOutput, wrapUntrusted } from "@/lib/ai/guardrails";
 import { logger } from "@/lib/server/logger";
 import { buildRetrievalContext } from "@/lib/server/knowledge";
@@ -250,12 +252,16 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       logger.warn("possible prompt injection in chat input", { userId, reasons: injection.reasons });
     }
 
-    const windowed = fitToBudget(
-      [
-        ...priorMessages.map((m) => ({ role: m.role as ChatRole, content: m.content })),
-        { role: "user" as const, content: augmentedContent },
-      ],
-      CHAT_CONTEXT_BUDGET_TOKENS,
+    const fullThread: ChatMessage[] = [
+      ...priorMessages.map((m) => ({ role: m.role as ChatRole, content: m.content })),
+      { role: "user" as const, content: augmentedContent },
+    ];
+    const windowed = fitToBudget(fullThread, CHAT_CONTEXT_BUDGET_TOKENS);
+    // Turns that fell out of the window are folded into a short, best-effort summary.
+    const earlierSummary = await summarizeDropped(
+      conversation.id,
+      fullThread.slice(0, fullThread.length - windowed.length),
+      async (prompt) => (await generateText("chat", { messages: [{ role: "user", content: prompt }] })).result.content,
     );
     // Retrieval is best-effort: if it fails (or finds nothing) chat still works.
     let retrievalContext: string | null = null;
@@ -270,7 +276,12 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       }
     }
     const systemMessages: ChatMessage[] = [
-      ...(attachmentContext || retrievalContext ? [{ role: "system" as const, content: UNTRUSTED_RULE }] : []),
+      ...(attachmentContext || retrievalContext || earlierSummary
+        ? [{ role: "system" as const, content: UNTRUSTED_RULE }]
+        : []),
+      ...(earlierSummary
+        ? [{ role: "system" as const, content: wrapUntrusted(`Summary of the earlier conversation:\n${earlierSummary}`) }]
+        : []),
       ...(retrievalContext ? [{ role: "system" as const, content: retrievalContext }] : []),
     ];
     const history: ChatMessage[] = [...systemMessages, ...windowed];

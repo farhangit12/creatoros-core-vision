@@ -8,8 +8,7 @@ export const estimateTokens = (text: string): number => Math.ceil(text.length / 
  * Sliding window: keeps the newest messages that fit `budgetTokens` (always at
  * least the latest one). Without this a long conversation is resent in full on
  * every turn, growing cost and eventually exceeding the model's context.
- * shortcut: older turns are dropped, not summarized (a summary costs an extra
- * model call per turn). Add summarization if users lose context in long chats.
+ * Turns that fall out of the window are summarized separately (see summarize.ts).
  */
 export function fitToBudget(messages: ChatMessage[], budgetTokens: number): ChatMessage[] {
   let remaining = budgetTokens;
