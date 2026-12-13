@@ -14,6 +14,7 @@ import { initCreditAccountForNewUser } from "@/lib/server/credits";
 import { polarClient } from "@/lib/server/polar-client";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
 import { recordAuditEvent } from "@/lib/server/audit-log";
+import { logger } from "@/lib/server/logger";
 import { executionContextStorage } from "@/lib/server/execution-context";
 
 /** Best-effort cleanup of the user's uploaded files on Cloudinary before the
@@ -112,7 +113,7 @@ async function createPolarCustomerBestEffort(user: { id: string; email: string; 
       "Polar customer creation",
     );
   } catch (error) {
-    console.error("Polar customer creation failed (non-blocking):", error);
+    logger.error("Polar customer creation failed (non-blocking)", undefined, error);
   }
 }
 
@@ -132,7 +133,7 @@ async function updatePolarCustomerBestEffort(user: { id: string; email: string; 
       "Polar customer update",
     );
   } catch (error) {
-    console.error("Polar customer update failed (non-blocking):", error);
+    logger.error("Polar customer update failed (non-blocking)", undefined, error);
   }
 }
 
@@ -149,7 +150,7 @@ async function deletePolarCustomerBestEffort(userId: string): Promise<void> {
       "Polar customer delete",
     );
   } catch (error) {
-    console.error("Polar customer delete failed (non-blocking):", error);
+    logger.error("Polar customer delete failed (non-blocking)", undefined, error);
   }
 }
 

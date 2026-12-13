@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { logger } from "@/lib/server/logger";
 import { auditLog } from "@/db/schema";
 
 /**
@@ -24,6 +25,6 @@ export async function recordAuditEvent(params: {
       userAgent: params.request?.headers.get("user-agent") ?? null,
     });
   } catch (error) {
-    console.error("Failed to record audit event", { event: params.event, error });
+    logger.error("Failed to record audit event", { event: params.event }, error);
   }
 }
