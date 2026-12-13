@@ -155,6 +155,10 @@ async function handleRequest(request: Request, pathname: string, requestId: stri
   if (pathname === "/api/health") {
     return checkHealth();
   }
+  if (pathname === "/api/chat/stream") {
+    const { handleChatStream } = await import("./lib/server/ai/chat-stream");
+    return handleChatStream(request, requestId);
+  }
   if (pathname.startsWith("/api/auth")) {
     // A thrown/hung auth.handler() call previously left zero application-
     // level trace on Cloudflare, only the platform's own generic runtime
