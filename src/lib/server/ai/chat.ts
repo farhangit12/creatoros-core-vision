@@ -194,7 +194,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
   .validator((input: unknown) => sendMessageSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     const account = await getOrInitCreditAccount(userId);
     if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
       throw new FeatureNotAvailableError("chat.attachments");

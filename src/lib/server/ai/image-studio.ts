@@ -185,7 +185,7 @@ export const generateImageAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateImageSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }
@@ -245,7 +245,7 @@ export const createImageVariationAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => createVariationSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }

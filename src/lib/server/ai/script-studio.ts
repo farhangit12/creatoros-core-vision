@@ -115,7 +115,7 @@ export const generateScriptAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateScriptSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }
@@ -161,7 +161,7 @@ export const rewriteScriptAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => rewriteScriptSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }

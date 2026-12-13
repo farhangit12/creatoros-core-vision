@@ -200,7 +200,7 @@ export const startAgentRun = createServerFn({ method: "POST" })
   .validator((input: unknown) => startSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     const runId = crypto.randomUUID();
     await db.insert(agentRun).values({ id: runId, userId, goal: data.goal });
     return serializeRun(await advance(buildDeps(userId, runId), userId, runId));

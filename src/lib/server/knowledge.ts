@@ -92,7 +92,7 @@ export const indexFileAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => fileIdSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     const [file] = await db
       .select()
       .from(files)
@@ -160,7 +160,7 @@ export const createMemory = createServerFn({ method: "POST" })
   .validator((input: unknown) => memoryContentSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    enforceAiRateLimit(userId);
+    await enforceAiRateLimit(userId);
     const row = await createMemoryForUser(userId, data.content);
     return { id: row.id };
   });
