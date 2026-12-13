@@ -589,3 +589,5 @@ Also fixed in passing: `.gitignore` gained `.env*`/`.tmp-bin/`/`.claude/` somewh
 - Dev-only advisories remain (wrangler, cross-spawn, shell-quote, sharp via dev tooling); CI audits `--omit=dev`.
 
 **Preview check (2026-12-14), reported by the owner on the b859e6d preview:** sign-in/out works; billing page opens; the Profile page's 2FA row said "Not configured in this phase" with a disabled button. That row was a stale placeholder from before 2FA was built (it predates this branch) — real 2FA setup lives in Settings → Security. The row now says so and links there. 2FA enrolment itself (Settings → Security → Enable) and Google login are still NOT confirmed on 1.7.30.
+
+**Profile 2FA row removed (2026-12-14), at the owner's request.** Owner confirmed 2FA enrolment works on the 1.7.30 preview (Settings → Security). The Profile page's separate 2FA row (a stale disabled placeholder, later a link to Settings) was removed; 2FA lives only in Settings → Security. Google login on 1.7.30 still NOT confirmed.

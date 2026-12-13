@@ -1,10 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { AlertCircle, Check, KeyRound, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { AlertCircle, Check, KeyRound, Loader2, LogOut } from "lucide-react";
 import { PageHeader, SectionLabel } from "@/components/app/primitives";
 import { WireLine } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
@@ -549,24 +549,6 @@ function ProfilePage() {
               </span>
             </span>
             <ChangePasswordDialog />
-          </li>
-          <li className="flex items-center justify-between gap-4 px-5 py-4">
-            <span className="flex min-w-0 items-center gap-3">
-              <ShieldCheck className="size-4 shrink-0 text-text-subtle" />
-              <span className="min-w-0">
-                <span className="block text-[14px] text-foreground">
-                  Two-factor authentication
-                </span>
-                <span className="text-[13px] text-text-subtle">
-                  Set up or manage it in Settings → Security
-                </span>
-              </span>
-            </span>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/settings" search={{ section: "Security" }}>
-                Manage
-              </Link>
-            </Button>
           </li>
           <li className="flex items-center justify-between gap-4 px-5 py-4">
             <span className="flex min-w-0 items-center gap-3">
