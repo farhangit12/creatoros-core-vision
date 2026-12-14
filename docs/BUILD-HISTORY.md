@@ -640,3 +640,7 @@ Reviewed: live response headers, committed-secret scan, raw-HTML/eval/raw-SQL pa
 Changed: CSP gains `object-src 'none'`; new `Cross-Origin-Opener-Policy: same-origin-allow-popups`; CI workflow gets `permissions: contents: read`. Test added for the headers.
 
 Not changed / not verifiable from here: GitHub branch protection, secret scanning + push protection, Dependabot alerts (API returns 403 to this session -- check in repo Settings > Security); `/api/feedback` has no per-user rate limit (signed-in only, 4000-char cap); `script-src 'unsafe-inline'` stays (TanStack Start hydration needs it); 7 moderate npm advisories remain.
+
+## 2026-12-14 -- Repo cleanup (owner-approved deletions)
+
+Removed (all recoverable from git history): `scripts/migrations-archive/` (12 already-applied one-off migration runners + README) and `scripts/_check-cloudflare-ai-token.mjs`; Cloudflare-Workers deploy leftovers `wrangler.jsonc`, `scripts/{deploy,tail,wrangler}.mjs`, their three `npm` scripts and the `wrangler` devDependency (production is Vercel; the Workers target lives on the frozen `feature/v1-functional` branch). `docs/OPERATIONS.md` deploy/rollback/triage sections rewritten for Vercel. Kept `scripts/_phase-rag-agents-apply-migration.mjs` as the reference runner CLAUDE.md's Database Rules point to. Verified: clean `npm ci`, `npm audit` 0, tsc, 81 tests, build.
