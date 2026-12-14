@@ -7,6 +7,7 @@
 @theme {
   --font-sans:
     "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", ui-serif, "Iowan Old Style", Georgia, serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
 
   --ease-os: cubic-bezier(0.22, 1, 0.36, 1);
@@ -248,4 +249,139 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/*
+ * Public worlds (design phase 1): "Nightfall" (dark) and "Daybreak" (light).
+ * Applied to the root only while a `.world` element is on the page (landing,
+ * sign-in and sign-up screens), so the signed-in app keeps its current
+ * tokens until phase 2. Derived tokens (--primary, --card, ...) follow
+ * automatically because they are var() references resolved on :root.
+ */
+:root:has(.world) {
+  --background: oklch(0.14 0.014 18);
+  --surface: oklch(0.185 0.02 18);
+  --surface-2: oklch(0.23 0.026 18);
+  --surface-3: oklch(0.28 0.032 18);
+  --foreground: oklch(0.97 0.01 60);
+  --text-muted: oklch(0.78 0.025 40);
+  --text-subtle: oklch(0.67 0.03 30);
+  --border: oklch(1 0 0 / 11%);
+  --border-subtle: oklch(1 0 0 / 6%);
+  --input: oklch(1 0 0 / 15%);
+  --accent-brand: oklch(0.76 0.14 25);
+  --accent-hover: oklch(0.81 0.13 28);
+  --accent-tint: oklch(0.76 0.14 25 / 14%);
+  --ring: oklch(0.76 0.14 25 / 70%);
+  --primary-foreground: oklch(0.2 0.05 18);
+  --popover: oklch(0.2 0.022 18);
+  --glow-a: oklch(0.52 0.2 15);
+  --glow-b: oklch(0.8 0.14 72);
+  --glow-c: oklch(0.46 0.17 350);
+  --wash-a: 58%;
+  --wash-b: 16%;
+  --wash-c: 34%;
+  --m-rose: oklch(0.74 0.15 20);
+  --m-amber: oklch(0.82 0.13 78);
+  --m-plum: oklch(0.64 0.17 340);
+  --m-ink: oklch(0.2 0.05 18);
+  --scene-ground: oklch(0.1 0.025 18);
+}
+:root.light:has(.world) {
+  --background: oklch(0.968 0.024 12);
+  --surface: oklch(0.99 0.011 14);
+  --surface-2: oklch(0.945 0.03 12);
+  --surface-3: oklch(0.915 0.04 12);
+  --foreground: oklch(0.24 0.045 12);
+  --text-muted: oklch(0.45 0.04 12);
+  --text-subtle: oklch(0.5 0.04 12);
+  --border: oklch(0.35 0.06 12 / 14%);
+  --border-subtle: oklch(0.35 0.06 12 / 8%);
+  --input: oklch(0.35 0.06 12 / 20%);
+  --accent-brand: oklch(0.54 0.2 12);
+  --accent-hover: oklch(0.48 0.2 12);
+  --accent-tint: oklch(0.54 0.2 12 / 10%);
+  --ring: oklch(0.54 0.2 12 / 55%);
+  --primary-foreground: oklch(0.99 0.008 14);
+  --popover: oklch(0.995 0.006 14);
+  --glow-a: oklch(0.82 0.11 10);
+  --glow-b: oklch(0.89 0.1 60);
+  --glow-c: oklch(0.85 0.09 345);
+  --wash-a: 60%;
+  --wash-b: 55%;
+  --wash-c: 40%;
+  --m-rose: oklch(0.72 0.15 15);
+  --m-amber: oklch(0.83 0.12 72);
+  --m-plum: oklch(0.62 0.16 340);
+  --m-ink: oklch(0.24 0.05 12);
+  --scene-ground: oklch(0.42 0.1 8);
+}
+
+/* Soft atmosphere: CSS gradients plus one small SVG of thin light lines. */
+.atmosphere {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: min(100svh, 900px);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(60% 55% at 80% 6%, color-mix(in oklab, var(--glow-a) var(--wash-a), transparent), transparent 70%),
+    radial-gradient(50% 50% at 8% 0%, color-mix(in oklab, var(--glow-b) var(--wash-b), transparent), transparent 70%),
+    radial-gradient(45% 45% at 52% 38%, color-mix(in oklab, var(--glow-c) var(--wash-c), transparent), transparent 72%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.atmosphere svg {
+  position: absolute;
+  right: -10%;
+  top: 4%;
+  width: min(125%, 1200px);
+  height: auto;
+  opacity: 0.6;
+}
+.ribbon { fill: none; stroke-linecap: round; }
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent 8%, #000 52%), linear-gradient(to bottom, #000 72%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 8%, #000 52%), linear-gradient(to bottom, #000 72%, transparent);
+  mask-composite: intersect;
+}
+.atmosphere .hero-scene { right: 0; top: 0; width: 100%; height: min(100%, 690px); opacity: 1; }
+:root.light .dark-only, :root:not(.light) .light-only { display: none; }
+
+/* Motion: one shared easing, everything stops for reduced motion or low-power. */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-2%, 2.5%, 0); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes breathe { from { transform: scale(1); opacity: 0.85; } to { transform: scale(1.06); opacity: 1; } }
+@keyframes float { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-in > * { animation: rise 0.7s var(--ease-os) both; }
+  .hero-in > *:nth-child(2) { animation-delay: 0.08s; }
+  .hero-in > *:nth-child(3) { animation-delay: 0.16s; }
+  .atmosphere svg { animation: drift 26s ease-in-out infinite alternate; }
+  .float { animation: float 6s ease-in-out infinite alternate; }
+  .float-b { animation-delay: -2s; }
+  .float-c { animation-delay: -4s; }
+  [data-reveal] { transition: opacity 0.6s var(--ease-os), transform 0.6s var(--ease-os); }
+  [data-reveal="pre"] { opacity: 0; transform: translateY(14px); }
+  [data-reveal="in"] { opacity: 1; transform: none; }
+  .orbit { animation: spin 48s linear infinite; }
+  .orbit-rev { animation: spin 48s linear infinite reverse; }
+  .orbit-slow { animation-duration: 90s; }
+  .orb-glow { animation: breathe 7s ease-in-out infinite alternate; }
+  .ribbon { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.6s var(--ease-os) 0.2s forwards; }
+  [data-reveal] [data-stagger] { transition: opacity 0.6s var(--ease-os), transform 0.6s var(--ease-os); transition-delay: calc(var(--i, 0) * 90ms); }
+  [data-reveal="pre"] [data-stagger] { opacity: 0; transform: translateY(16px); }
+  [data-reveal="in"] [data-stagger] { opacity: 1; transform: none; }
+  html[data-lite] .atmosphere svg, html[data-lite] .float, html[data-lite] .orbit,
+  html[data-lite] .orbit-rev, html[data-lite] .orb-glow { animation: none; }
+  html[data-lite] .ribbon { animation: none; stroke-dashoffset: 0; }
 }

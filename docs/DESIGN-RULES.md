@@ -69,6 +69,14 @@ Both worlds share layout, type scale, spacing, motion and components. Only the t
 - One main character, a soft blob friend with a small spark, as one inline SVG under 3 KB, with moods: idle, thinking, done.
 - Used in: the home greeting, empty states, loading, errors, login and sign-up. Never in dense tables, forms or toolbars, and never on every screen.
 - Decorative for assistive tech (hidden), with the state also in text.
+- No name. Used only where it helps (see above), never as decoration.
+
+## 7a. AI Memory as a "second brain"
+
+- The AI Memory screen shows what the AI knows as a living tree: a central trunk, branches for topics (for example brand voice, audience, past scripts, preferences) and small leaves for each stored memory or document.
+- It grows and shrinks with real data: add a memory or document and a leaf grows on its branch; delete one and it fades away; branch size follows how much is stored. No fake or decorative nodes.
+- Tap or focus a branch or leaf to see the memory and edit or delete it. A plain list view stays available (screen readers, keyboard, very low-end devices), and the tree is drawn with one lightweight SVG, laid out by a simple fixed algorithm, never a physics engine.
+- Large memory sets collapse into grouped branches with counts so the view stays readable.
 
 ## 8. Performance budget (low-end devices are a requirement)
 
@@ -98,9 +106,18 @@ Default purple gradients; emoji as icons; identical icon-heading-text card grids
 2. Each phase: build from tokens only, then check desktop and phone, light and dark, keyboard, reduced motion, and a throttled performance run. Screenshots and numbers go in the PR.
 3. No merge without the owner saying so. Existing behaviour and sign-in logic must not change; this is visual and interaction work.
 
-## 13. Decisions still open
+## 12a. Nothing gets lost
+
+- Redesign is visual and interaction work only. Every existing page, section, feature, setting, link and piece of copy that exists today must still exist afterwards, unless the owner explicitly approves removing it.
+- Before each phase I list what exists today on those screens (the parity checklist) and tick it off in the PR. Anything I can't keep goes to the owner first.
+
+## 13. Decisions settled by the owner
+
+- Rules approved. Small animation library allowed when CSS can't do the job (still under the budget in section 8).
+- No named mascot, used only where needed.
+- Fonts: the editorial look of the owner's "boardroom" reference: a tall, tight serif headline with one italic accent phrase in colour, over a clean sans for text. Palette and everything else from these rules, not from the reference.
+
+## 14. Decisions still open
 
 - Final palette values for Daybreak and Nightfall (proposed on build, approved by owner on the first screenshots).
-- Final serif for public headlines.
-- Whether to add a small animation library or stay CSS-only.
-- Mascot name, if any.
+- Final choice of the serif (to be shown on the first screenshots).

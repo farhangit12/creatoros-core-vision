@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
+import { Atmosphere } from "@/components/brand/atmosphere";
+import { HeroScene } from "@/components/brand/hero-scene";
+import { Mascot } from "@/components/brand/mascot";
+import { Reveal } from "@/components/brand/reveal";
 import { Button } from "@/components/ui/button";
 import { canonicalLinks, ogUrlMeta, absoluteUrl } from "@/lib/canonical";
 import { PLANS } from "@/lib/credits";
@@ -41,7 +45,7 @@ function structuredData() {
       url: siteUrl,
       description:
         "AI-powered workspace for content creators: script writing, AI chat, image and thumbnail generation, content planning and file organisation in one place.",
-      offers: (Object.values(PLANS)).map((plan) => ({
+      offers: Object.values(PLANS).map((plan) => ({
         "@type": "Offer",
         name: `${plan.name} plan`,
         price: String(plan.monthlyPriceUsd),
@@ -66,8 +70,7 @@ export const Route = createFileRoute("/")({
         content: string;
       }>),
       {
-        title:
-          "CreatorOS AI — AI Content Creation & Planning Workspace for Creators",
+        title: "CreatorOS AI — AI Content Creation & Planning Workspace for Creators",
       },
       {
         name: "description",
@@ -129,134 +132,184 @@ const valueProps = [
   "Organised projects & assets",
 ];
 
+/* The three tools as friends floating over the scene. */
+function HeroArt() {
+  const trio = [
+    { kind: "scribe", label: "Scripts", pos: "left-[4%] top-[6%]", f: "float" },
+    { kind: "lens", label: "Images", pos: "right-[0%] top-[38%]", f: "float float-b" },
+    { kind: "planner", label: "Plan", pos: "left-[-4%] top-[50%]", f: "float float-c" },
+  ] as const;
+  return (
+    <div
+      aria-hidden="true"
+      className="relative mx-auto aspect-[4/5] w-full max-w-[360px] lg:aspect-square"
+    >
+      {trio.map((t) => (
+        <div key={t.kind} className={`${t.f} absolute flex flex-col items-center gap-1.5 ${t.pos}`}>
+          <Mascot kind={t.kind} className="size-[76px] sm:size-24" />
+          <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-text-muted shadow-floating">
+            {t.label}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Landing() {
   return (
-    <div className="min-h-screen brand-wash">
-      <PublicNav />
+    <div className="world relative min-h-screen overflow-x-clip bg-background">
+      <Atmosphere>
+        <HeroScene />
+      </Atmosphere>
+      <div className="relative z-10">
+        <PublicNav />
 
-      <main className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        {/* Hero */}
-        <section className="border-b border-border-subtle py-24 sm:py-32">
-          <h1 className="max-w-3xl text-display text-foreground">
-            Everything you create.
-            <br />
-            One workspace.
-          </h1>
-          <p className="mt-7 max-w-xl text-[16px] leading-relaxed text-text-muted">
-            CreatorOS is where you plan your content, write scripts and chat
-            with AI, generate images and thumbnails, and keep every file and
-            project together — one workspace instead of five separate tools.
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-6">
-            <Button asChild className="h-10">
-              <Link to="/signup">
-                Get Started <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-            <a
-              href="#how-it-works"
-              className="text-[13px] text-text-muted transition-colors hover:text-foreground"
-            >
-              See how it works
-            </a>
-          </div>
-        </section>
-
-        {/* What is CreatorOS */}
-        <section id="about" className="border-b border-border-subtle py-20 sm:py-24">
-          <p className="label-eyebrow">About</p>
-          <p className="mt-5 max-w-2xl text-[20px] leading-relaxed tracking-[-0.01em] text-foreground">
-            CreatorOS is a workspace built for people who make content for a
-            living — planning what to publish, writing and generating it with
-            AI, and keeping every file and project organised, without
-            stitching together a dozen separate apps.
-          </p>
-        </section>
-
-        {/* How it works */}
-        <section id="how-it-works" className="border-b border-border-subtle py-20 sm:py-24">
-          <p className="label-eyebrow">How it works</p>
-          <ol className="mt-8 flex flex-col gap-6 sm:mt-10 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-            {steps.map((step, i) => (
-              <li key={step.label} className="flex items-start gap-4 sm:flex-1 sm:flex-col sm:gap-3">
-                <div className="flex items-center gap-2.5 sm:gap-2">
-                  <span className="font-mono text-[11px] tracking-[0.1em] text-text-subtle">
-                    0{i + 1}
-                  </span>
-                  <step.icon className="size-4 text-accent-brand" aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="text-[14px] font-medium tracking-[-0.01em] text-foreground">
-                    {step.label}
-                  </h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                    {step.body}
-                  </p>
-                </div>
-                {i < steps.length - 1 ? (
-                  <ArrowRight
-                    className="mt-0.5 size-3.5 shrink-0 text-text-subtle sm:hidden"
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {/* Core AI capabilities */}
-        <section className="border-b border-border-subtle py-20 sm:py-24">
-          <p className="label-eyebrow">Core AI capabilities</p>
-          <div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-border-subtle bg-border sm:grid-cols-2">
-            {capabilities.map((c) => (
-              <div key={c.title} className="bg-background p-8 md:p-10">
-                <c.icon className="size-4 text-accent-brand" />
-                <h2 className="mt-6 text-[17px] font-medium tracking-[-0.02em] text-foreground">
-                  {c.title}
-                </h2>
-                <p className="mt-3 text-[14px] leading-relaxed text-text-muted">
-                  {c.body}
-                </p>
+        <main className="mx-auto w-full max-w-[1120px] px-5 sm:px-8">
+          {/* Hero */}
+          <section className="grid items-center gap-14 pb-24 pt-12 sm:pt-20 lg:grid-cols-[1.35fr_0.65fr] lg:pb-32 lg:pt-24">
+            <div className="hero-in">
+              <h1 className="font-display text-[clamp(2.75rem,5.6vw,4.75rem)] leading-[1] tracking-[-0.015em] text-foreground text-balance">
+                Everything you create.
+                <br />
+                <em className="text-accent-brand">One workspace.</em>
+              </h1>
+              <p className="mt-7 max-w-xl text-[17px] leading-relaxed text-text-muted">
+                CreatorOS is where you plan your content, write scripts and chat with AI, generate
+                images and thumbnails, and keep every file and project together — one workspace
+                instead of five separate tools.
+              </p>
+              <div className="mt-10 flex flex-wrap items-center gap-5">
+                <Button asChild size="lg" className="h-11 rounded-full px-7 text-[15px]">
+                  <Link to="/signup">
+                    Get Started <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+                <a
+                  href="#how-it-works"
+                  className="text-[14px] text-text-muted transition-colors hover:text-foreground"
+                >
+                  See how it works
+                </a>
               </div>
-            ))}
-          </div>
-        </section>
+            </div>
+            <HeroArt />
+          </section>
 
-        {/* Value proposition */}
-        <section className="border-b border-border-subtle py-20 sm:py-24">
-          <p className="label-eyebrow">Why one workspace</p>
-          <p className="mt-5 max-w-2xl text-[20px] leading-relaxed tracking-[-0.01em] text-foreground">
-            Switching tools breaks momentum. CreatorOS keeps planning, AI
-            generation and your files in the same place, so a script you
-            draft in the morning is right there when you build the thumbnail
-            for it in the afternoon.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-text-muted">
-            {valueProps.map((v, i) => (
-              <span key={v} className="flex items-center gap-3">
-                {i > 0 ? <span className="text-text-subtle" aria-hidden="true">·</span> : null}
-                {v}
-              </span>
-            ))}
-          </div>
-        </section>
+          {/* What is CreatorOS */}
+          <section id="about" className="border-t border-border-subtle py-20 sm:py-28">
+            <h2 className="sr-only">About</h2>
+            <Reveal>
+              <p className="max-w-3xl text-[clamp(1.375rem,2.6vw,1.875rem)] leading-[1.4] tracking-[-0.01em] text-foreground text-pretty">
+                CreatorOS is a workspace built for people who make content for a living — planning
+                what to publish, writing and generating it with AI, and keeping every file and
+                project organised, without stitching together a dozen separate apps.
+              </p>
+            </Reveal>
+          </section>
 
-        {/* Final CTA */}
-        <section className="py-20 text-center sm:py-24">
-          <h2 className="text-[28px] font-medium tracking-[-0.02em] text-foreground">
-            Create your next piece of content in one workspace.
-          </h2>
-          <div className="mt-7 flex justify-center">
-            <Button asChild className="h-10">
-              <Link to="/signup">
-                Get Started <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-          </div>
-        </section>
-      </main>
+          {/* How it works */}
+          <section id="how-it-works" className="border-t border-border-subtle py-20 sm:py-28">
+            <Reveal>
+              <h2 className="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] tracking-[-0.01em] text-foreground">
+                How it works
+              </h2>
+              <ol className="mt-12 grid gap-8 sm:grid-cols-5 sm:gap-4">
+                {steps.map((step, i) => (
+                  <li
+                    key={step.label}
+                    data-stagger=""
+                    style={{ "--i": i } as React.CSSProperties}
+                    className="relative pl-14 before:absolute before:left-5 before:top-11 before:h-[calc(100%+0.5rem)] before:w-px before:bg-border last:before:hidden sm:pl-0 sm:pt-14 sm:before:left-12 sm:before:top-5 sm:before:h-px sm:before:w-[calc(100%-2rem)]"
+                  >
+                    <span className="absolute left-0 top-0 grid size-10 place-items-center rounded-full border border-border bg-surface">
+                      <step.icon className="size-4 text-accent-brand" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-[15px] font-medium tracking-[-0.01em] text-foreground">
+                      {step.label}
+                    </h3>
+                    <p className="mt-1 text-[14px] leading-relaxed text-text-muted">{step.body}</p>
+                  </li>
+                ))}
+              </ol>
+            </Reveal>
+          </section>
 
-      <PublicFooter />
+          {/* Core AI capabilities */}
+          <section className="border-t border-border-subtle py-20 sm:py-28">
+            <Reveal className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+              <h2 className="self-start font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] tracking-[-0.01em] text-foreground text-balance lg:sticky lg:top-24">
+                Core AI capabilities
+              </h2>
+              <ul className="divide-y divide-border-subtle border-y border-border-subtle">
+                {capabilities.map((c, i) => (
+                  <li
+                    key={c.title}
+                    data-stagger=""
+                    style={{ "--i": i } as React.CSSProperties}
+                    className="flex gap-5 py-7"
+                  >
+                    <c.icon className="mt-1 size-5 shrink-0 text-accent-brand" aria-hidden="true" />
+                    <div>
+                      <h3 className="text-[18px] font-medium tracking-[-0.015em] text-foreground">
+                        {c.title}
+                      </h3>
+                      <p className="mt-1.5 max-w-md text-[15px] leading-relaxed text-text-muted">
+                        {c.body}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </section>
+
+          {/* Value proposition */}
+          <section className="border-t border-border-subtle py-20 sm:py-28">
+            <Reveal>
+              <h2 className="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] tracking-[-0.01em] text-foreground">
+                Why one workspace
+              </h2>
+              <p className="mt-6 max-w-2xl text-[18px] leading-relaxed text-text-muted">
+                Switching tools breaks momentum. CreatorOS keeps planning, AI generation and your
+                files in the same place, so a script you draft in the morning is right there when
+                you build the thumbnail for it in the afternoon.
+              </p>
+              <ul className="mt-8 flex flex-wrap gap-2.5">
+                {valueProps.map((v, i) => (
+                  <li
+                    key={v}
+                    data-stagger=""
+                    style={{ "--i": i } as React.CSSProperties}
+                    className="rounded-full border border-border bg-surface px-4 py-2 text-[13px] text-text-muted"
+                  >
+                    {v}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </section>
+
+          {/* Final CTA */}
+          <section className="border-t border-border-subtle py-24 text-center sm:py-32">
+            <Reveal>
+              <h2 className="mx-auto max-w-2xl font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.04] tracking-[-0.015em] text-foreground text-balance">
+                Create your next piece of content in{" "}
+                <em className="text-accent-brand">one workspace.</em>
+              </h2>
+              <div className="mt-9 flex justify-center">
+                <Button asChild size="lg" className="h-11 rounded-full px-7 text-[15px]">
+                  <Link to="/signup">
+                    Get Started <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              </div>
+            </Reveal>
+          </section>
+        </main>
+
+        <PublicFooter />
+      </div>
     </div>
   );
 }

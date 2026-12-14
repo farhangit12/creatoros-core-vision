@@ -43,4 +43,4 @@ export function applyTheme(setting: ThemeSetting) {
  * actually accepted; otherwise it defaults to dark, matching applyTheme's
  * refusal to persist without consent.
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var consent=localStorage.getItem("creatoros-cookie-consent");var s=consent==="accepted"?(localStorage.getItem("creatoros-theme")||"dark"):"dark";var r=s;if(s==="system"){r=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}if(r==="light"){document.documentElement.classList.add("light");}}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var consent=localStorage.getItem("creatoros-cookie-consent");var d=/^\\/(login|signup|forgot-password|reset-password)?\\/?$/.test(location.pathname)?"system":"dark";var s=consent==="accepted"?(localStorage.getItem("creatoros-theme")||d):d;var r=s;if(s==="system"){r=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}if(r==="light"){document.documentElement.classList.add("light");}}catch(e){}})();`;
