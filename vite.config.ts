@@ -7,6 +7,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import type { Plugin } from "vite";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 
 /**
  * Redirects `pg` to a harmless stub, but only for client (non-SSR)
@@ -30,6 +31,26 @@ function stubPgForClientOnly(): Plugin {
       return null;
     },
   };
+}
+
+/**
+ * Uploads source maps to Sentry so production stack traces are readable. Only
+ * active when SENTRY_AUTH_TOKEN is set at build time (Vercel); without it the
+ * build is exactly as before. Source maps are never published (`delete: true`),
+ * and an upload failure only warns -- monitoring must never break a deploy.
+ */
+function sentrySourceMaps(): Plugin[] {
+  const authToken = process.env["SENTRY_AUTH_TOKEN"];
+  if (!authToken) return [];
+  return sentryVitePlugin({
+    org: "creatoros-ai",
+    project: "creatoros-core-vision",
+    url: "https://de.sentry.io",
+    authToken,
+    telemetry: false,
+    sourcemaps: { delete: true },
+    errorHandler: (error) => console.warn(`[sentry] source map upload skipped: ${error.message}`),
+  }) as Plugin[];
 }
 
 export default defineConfig({
@@ -76,7 +97,8 @@ export default defineConfig({
   // approach below is verified live both ways: the browser no longer
   // crashes loading this chunk, AND a real signup through the actual server
   // still persists to Neon correctly.
-  plugins: [stubPgForClientOnly()],
+  // sentrySourceMaps() must stay last.
+  plugins: [stubPgForClientOnly(), ...sentrySourceMaps()],
   vite: {
     optimizeDeps: {
       exclude: ["pg"],
