@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { auth } from "@/lib/auth";
 import { aiConversations, aiGenerations, aiMessages } from "@/db/schema";
 import { chat } from "@/lib/ai/text-service";
+import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import { resolveOperation } from "@/lib/ai/registry";
 import type { ChatMessage, ChatRole, GenerationRecord } from "@/lib/ai/types";
 import { buildAttachmentContext } from "@/lib/server/ai/chat-attachments";
@@ -199,7 +200,12 @@ export type SendMessageInput = z.infer<typeof sendMessageSchema>;
  * model call. Shared by the non-streaming server fn below and the streaming
  * endpoint (chat-stream.ts) so both enforce exactly the same rules.
  */
-export async function runChatTurn(userId: string, data: SendMessageInput, onDelta?: (text: string) => void) {
+export async function runChatTurn(
+  userId: string,
+  data: SendMessageInput,
+  onDelta?: (text: string) => void,
+  signal?: AbortSignal,
+) {
   await enforceAiRateLimit(userId);
   const account = await getOrInitCreditAccount(userId);
   if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
@@ -297,7 +303,10 @@ export async function runChatTurn(userId: string, data: SendMessageInput, onDelt
       conversationId: conversation.id,
       ...(data.tone !== undefined ? { tone: data.tone } : {}),
       ...(onDelta ? { onDelta } : {}),
+      ...(signal ? { signal } : {}),
     });
+    // Stopped just as the model finished: treat as stopped -- nothing saved, nothing charged.
+    if (signal?.aborted) throw new GenerationCancelledError();
 
     const [assistantRow] = await db
       .insert(aiMessages)

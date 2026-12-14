@@ -20,12 +20,14 @@ export class ChatStreamUnavailableError extends Error {}
 export async function streamChatMessage(
   input: ChatStreamInput,
   onText: (fullTextSoFar: string) => void,
+  signal?: AbortSignal,
 ): Promise<{ conversationId: string }> {
   const response = await fetch("/api/chat/stream", {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(input),
+    signal: signal ?? null,
   });
   if (response.status === 404 || response.status === 405) throw new ChatStreamUnavailableError();
   if (!response.ok || !response.body) {

@@ -18,6 +18,7 @@ vi.mock("./chat", () => ({
   sendMessageSchema: z.object({ content: z.string().min(1).max(8000) }),
 }));
 
+import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import { handleChatStream } from "./chat-stream";
 
 function post(body: unknown, headers: Record<string, string> = {}): Request {
@@ -88,5 +89,21 @@ describe("POST /api/chat/stream", () => {
     h.runChatTurn.mockRejectedValueOnce(new Error('relation "ai_messages" does not exist (SELECT secret)'));
     const [event] = await readEvents(await handleChatStream(post({ content: "hi" }), "r"));
     expect(event).toEqual({ type: "error", message: "Couldn't send that message. Try again." });
+  });
+
+  it("aborts the model call when the browser disconnects (Stop) and sends no result", async () => {
+    let seenSignal: AbortSignal | undefined;
+    h.runChatTurn.mockImplementation(
+      (_u: string, _d: unknown, _onDelta: unknown, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          seenSignal = signal;
+          signal.addEventListener("abort", () => reject(new GenerationCancelledError()));
+        }),
+    );
+    const res = await handleChatStream(post({ content: "hi" }), "r1");
+    const reader = res.body!.getReader();
+    await reader.read(); // ": connected"
+    await reader.cancel();
+    await vi.waitFor(() => expect(seenSignal?.aborted).toBe(true));
   });
 });

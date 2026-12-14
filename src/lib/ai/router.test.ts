@@ -112,3 +112,36 @@ describe("generateText streaming", () => {
     expect(h.fallback.generate).not.toHaveBeenCalled();
   });
 });
+
+describe("generateText stop (user cancel)", () => {
+  beforeEach(() => {
+    h.primary.generate.mockReset();
+    h.fallback.generate.mockReset();
+    delete (h.primary as { generateStream?: unknown }).generateStream;
+    vi.resetModules();
+  });
+
+  it("aborts the provider call, does not fall back, and rejects as cancelled", async () => {
+    const { generateText: generate } = await import("./router");
+    const { GenerationCancelledError } = await import("./providers/types");
+    const outer = new AbortController();
+    h.primary.generate.mockImplementation(
+      (req: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          req.signal.addEventListener("abort", () => reject(new Error("aborted by fetch")));
+        }),
+    );
+    const pending = generate("chat", { prompt: "hi", signal: outer.signal });
+    outer.abort();
+    await expect(pending).rejects.toBeInstanceOf(GenerationCancelledError);
+    expect(h.fallback.generate).not.toHaveBeenCalled();
+  });
+
+  it("refuses to start when already stopped", async () => {
+    const { generateText: generate } = await import("./router");
+    const outer = new AbortController();
+    outer.abort();
+    await expect(generate("chat", { prompt: "hi", signal: outer.signal })).rejects.toThrow("Generation stopped.");
+    expect(h.primary.generate).not.toHaveBeenCalled();
+  });
+});

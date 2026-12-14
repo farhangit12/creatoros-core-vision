@@ -12,6 +12,8 @@ export interface ChatParams {
   model?: string;
   /** When set, the reply is streamed chunk by chunk through this callback. */
   onDelta?: (text: string) => void;
+  /** Aborting it cancels the model call (see GenerationCancelledError). */
+  signal?: AbortSignal;
 }
 
 export interface ChatResult {
@@ -35,7 +37,7 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
   try {
     const routed = await generateText(
       "chat",
-      { messages: params.messages, metadata: { tone: params.tone } },
+      { messages: params.messages, metadata: { tone: params.tone }, ...(params.signal ? { signal: params.signal } : {}) },
       params.model,
       params.onDelta,
     );
