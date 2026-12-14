@@ -73,7 +73,15 @@ export function HeroScene() {
       </g>
       <g className="dark-only" fill="var(--foreground)">
         {STARS.map(([x, y, r], i) => (
-          <circle key={i} cx={x} cy={y} r={r} opacity={0.35 + (i % 4) * 0.12} />
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r={r}
+            className="twinkle"
+            opacity={0.35 + (i % 4) * 0.12}
+            style={i % 3 === 0 ? { fill: "var(--glow-b)" } : undefined}
+          />
         ))}
       </g>
 
