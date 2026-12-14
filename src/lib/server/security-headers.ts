@@ -27,6 +27,7 @@ const CSP = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",
+  "object-src 'none'",
 ].join("; ");
 
 /**
@@ -42,6 +43,9 @@ export async function applySecurityHeaders(response: Response): Promise<Response
   headers.set("X-Frame-Options", "DENY");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // allow-popups variant: Google sign-in may open a popup/redirect; a strict
+  // same-origin COOP could sever it.
+  headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
