@@ -43,7 +43,3 @@ export function applyImageEdits(url: string, opts: ImageEditOptions): string {
   if (segments.length === 0) return url;
   return url.replace(UPLOAD_MARKER, `${UPLOAD_MARKER}${segments.join("/")}/`);
 }
-
-export function hasImageEdits(opts: ImageEditOptions): boolean {
-  return opts.shadows > 0 || opts.highlights !== 0 || opts.upscale || opts.removeBackground;
-}

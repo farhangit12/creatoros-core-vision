@@ -182,15 +182,9 @@ function ScriptStudioPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.reedit]);
 
-  // NOTE: ignores `id` and reads the current render's `platform` (restored
-  // unchanged from before the dead-code cleanup; see BUILD-HISTORY).
-  function platforms_lookup(_id: string) {
-    return { contentTypes: platform.contentTypes, durations: platform.durations };
-  }
-
   const handlePlatformChange = (id: typeof platformId) => {
     setPlatformId(id);
-    const next = platforms_lookup(id);
+    const next = platforms.find((p) => p.id === id) ?? platform;
     setContentType(next.contentTypes[0] ?? "");
     setDuration(next.durations[0] ?? "");
   };
