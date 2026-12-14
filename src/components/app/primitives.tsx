@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 export function PhaseBadge({ className }: { className?: string }) {
   return (
@@ -91,85 +90,4 @@ export function EmptyState({
       {action ? <div className="mt-6">{action}</div> : null}
     </div>
   );
-}
-
-/** Visual destination for a module that is not implemented in this phase. */
-export function ModulePlaceholder({
-  icon: Icon,
-  title,
-  eyebrow,
-  description,
-  capabilities,
-  preview,
-}: {
-  icon: LucideIcon;
-  title: string;
-  eyebrow: string;
-  description: string;
-  capabilities: { title: string; body: string }[];
-  preview?: ReactNode;
-}) {
-  return (
-    <div className="space-y-12">
-      <header className="relative overflow-hidden rounded-2xl border border-border bg-surface">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-70"
-          style={{
-            background:
-              "radial-gradient(70% 120% at 8% 0%, var(--accent-tint), transparent 60%)",
-          }}
-        />
-        <div className="relative grid gap-8 p-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-12">
-          <div className="min-w-0 max-w-xl">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-accent-brand">
-                <Icon className="size-[18px]" />
-              </span>
-              <span className="label-eyebrow">{eyebrow}</span>
-            </div>
-            <h1 className="mt-6 text-[36px] font-medium leading-[1.05] tracking-[-0.035em] text-foreground">
-              {title}
-            </h1>
-            <p className="mt-4 text-[15px] leading-relaxed text-text-muted">
-              {description}
-            </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <PhaseBadge />
-              <Button variant="outline" size="sm" disabled>
-                Notify me when it ships
-              </Button>
-            </div>
-          </div>
-          {preview ? (
-            <div className="hidden w-[320px] shrink-0 lg:block">{preview}</div>
-          ) : null}
-        </div>
-      </header>
-
-      <section>
-        <SectionLabel>Planned surface</SectionLabel>
-        <div className="grid gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-3">
-          {capabilities.map((c) => (
-            <div key={c.title} className="bg-surface p-6">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-text-subtle">
-                {c.title}
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-text-muted">
-                {c.body}
-              </p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-xs text-text-subtle">
-          Nothing on this screen is connected to a backend. It documents the
-          intended interface language only.
-        </p>
-      </section>
-    </div>
-  );
-}
-
-export function WireBlock({ className }: { className?: string }) {
-  return <div className={cn("rounded-md bg-surface-3/60", className)} />;
 }

@@ -55,8 +55,8 @@ const INTRO_TEMPLATES: Array<(topic: string) => string> = [
 
 const BODY_TEMPLATES: Array<(topic: string) => string> = [
   (topic) => `Beat 1: the mistake creators make with "${topic}". Beat 2: the reframe. Beat 3: a concrete before/after example.`,
-  (topic) => `Beat 1: what most creators try first. Beat 2: why it underperforms. Beat 3: what to do instead.`,
-  (topic) => `Beat 1: the structure. Beat 2: why it works psychologically. Beat 3: a template viewers can copy.`,
+  () => `Beat 1: what most creators try first. Beat 2: why it underperforms. Beat 3: what to do instead.`,
+  () => `Beat 1: the structure. Beat 2: why it works psychologically. Beat 3: a template viewers can copy.`,
 ];
 
 const CTA_TEMPLATES: Array<() => string> = [

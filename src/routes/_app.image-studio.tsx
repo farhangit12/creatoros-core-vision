@@ -56,20 +56,17 @@ import {
   generateImageAction,
   uploadReferenceImageAction,
 } from "@/lib/server/ai/image-studio";
-import { applyImageEdits, hasImageEdits } from "@/lib/image-edit-transforms";
+import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { listProjects } from "@/lib/server/projects";
 import { linkAssetToProject } from "@/lib/server/project-content";
 import { getGeneration } from "@/lib/server/ai/history";
-import { getUserSettings } from "@/lib/server/settings";
 import { getCreditBalance } from "@/lib/server/credits";
 import { imageCost, isUnlimitedPlan, type PlanId } from "@/lib/credits";
 import { hasFeature, maxImageBatch } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
-import { useSession } from "@/lib/auth-client";
 import { platforms } from "@/lib/creator-data";
 
-const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -226,14 +223,8 @@ function ImageStudioPage() {
   const [removeBackground, setRemoveBackground] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
 
-  const { data: session } = useSession();
   const search = Route.useSearch();
   const getGenerationFn = useServerFn(getGeneration);
-  const getUserSettingsFn = useServerFn(getUserSettings);
-  const { data: settings } = useQuery({
-    queryKey: SETTINGS_QUERY_KEY,
-    queryFn: () => getUserSettingsFn(),
-  });
 
   const getCreditBalanceFn = useServerFn(getCreditBalance);
   const { data: creditAccount } = useQuery({

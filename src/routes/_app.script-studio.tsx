@@ -59,7 +59,6 @@ import { getCreditBalance } from "@/lib/server/credits";
 import { isUnlimitedPlan, scriptGenerateCost, scriptRewriteCost, type PlanId } from "@/lib/credits";
 import { hasFeature } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
-import { useSession } from "@/lib/auth-client";
 import { platforms } from "@/lib/creator-data";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
@@ -136,7 +135,6 @@ function ScriptStudioPage() {
   const rewriteScriptFn = useServerFn(rewriteScriptAction);
 
   const navigate = useNavigate();
-  const { data: session } = useSession();
   const search = Route.useSearch();
   const getGenerationFn = useServerFn(getGeneration);
 
@@ -184,16 +182,18 @@ function ScriptStudioPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.reedit]);
 
+  // NOTE: ignores `id` and reads the current render's `platform` (restored
+  // unchanged from before the dead-code cleanup; see BUILD-HISTORY).
+  function platforms_lookup(_id: string) {
+    return { contentTypes: platform.contentTypes, durations: platform.durations };
+  }
+
   const handlePlatformChange = (id: typeof platformId) => {
     setPlatformId(id);
     const next = platforms_lookup(id);
     setContentType(next.contentTypes[0] ?? "");
     setDuration(next.durations[0] ?? "");
   };
-
-  function platforms_lookup(id: string) {
-    return { contentTypes: platform.contentTypes, durations: platform.durations };
-  }
 
   const generateMutation = useMutation({
     mutationFn: () =>

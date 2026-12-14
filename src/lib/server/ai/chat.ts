@@ -124,10 +124,6 @@ async function recordFailedGeneration(params: {
   });
 }
 
-const createConversationSchema = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
-});
-
 const conversationIdSchema = z.object({ conversationId: z.string().min(1) });
 
 const renameConversationSchema = z.object({
@@ -181,17 +177,6 @@ export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" 
     return createUploadSignature(userId, `creatoros-chat-attachments/${userId}`);
   },
 );
-
-export const createConversation = createServerFn({ method: "POST" })
-  .validator((input: unknown) => createConversationSchema.parse(input))
-  .handler(async ({ data }) => {
-    const userId = await requireUserId();
-    const [created] = await db
-      .insert(aiConversations)
-      .values({ id: crypto.randomUUID(), userId, feature: "chat", title: data.title ?? null })
-      .returning();
-    return assertRow(created, "Failed to create conversation.");
-  });
 
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 

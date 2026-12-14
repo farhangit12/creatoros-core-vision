@@ -26,7 +26,6 @@ import {
   ChipGroup,
   PlatformPicker,
   usePlatform,
-  RecommendedBadge,
   OptionCard,
   ContextActions,
   CostHint,
@@ -50,15 +49,12 @@ import { uploadReferenceImageAction } from "@/lib/server/ai/image-studio";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
-import { getUserSettings } from "@/lib/server/settings";
 import { getCreditBalance } from "@/lib/server/credits";
 import { imageCost, isUnlimitedPlan, type PlanId } from "@/lib/credits";
 import { hasFeature, maxThumbnailBatch } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
-import { useSession } from "@/lib/auth-client";
 import { platforms } from "@/lib/creator-data";
 
-const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -246,13 +242,7 @@ function ThumbnailStudioPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.referenceImageUrl]);
 
-  const { data: session } = useSession();
   const getGenerationFn = useServerFn(getGeneration);
-  const getUserSettingsFn = useServerFn(getUserSettings);
-  const { data: settings } = useQuery({
-    queryKey: SETTINGS_QUERY_KEY,
-    queryFn: () => getUserSettingsFn(),
-  });
 
   const getCreditBalanceFn = useServerFn(getCreditBalance);
   const { data: creditAccount } = useQuery({
