@@ -1,5 +1,5 @@
 import { getFallbackTextProvider, getTextProvider, resolveOperation } from "./registry";
-import { ProviderHttpError, type TextProvider, type TextProviderRequest, type TextProviderResult } from "./providers/types";
+import { GenerationCancelledError, ProviderHttpError, type TextProvider, type TextProviderRequest, type TextProviderResult } from "./providers/types";
 import type { TextOperation } from "./operations";
 import { logger } from "@/lib/server/logger";
 
@@ -66,8 +66,13 @@ export async function generateWithTimeout(
   label: string,
   onDelta?: (text: string) => void,
 ): Promise<TextProviderResult> {
+  const outer = request.signal;
+  if (outer?.aborted) throw new GenerationCancelledError();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
+  // The caller's signal (Stop button) aborts the real provider fetch too.
+  const onOuterAbort = () => controller.abort();
+  outer?.addEventListener("abort", onOuterAbort, { once: true });
   try {
     const signed = { ...request, signal: controller.signal };
     if (!onDelta) return await provider.generate(signed);
@@ -77,12 +82,14 @@ export async function generateWithTimeout(
     if (result.content) onDelta(result.content);
     return result;
   } catch (error) {
+    if (outer?.aborted) throw new GenerationCancelledError();
     if (controller.signal.aborted) {
       throw new Error(`${label} timed out after ${ms}ms`);
     }
     throw error;
   } finally {
     clearTimeout(timer);
+    outer?.removeEventListener("abort", onOuterAbort);
   }
 }
 
@@ -205,6 +212,8 @@ export async function generateText(
     recordCircuitOutcome(config.provider, operation, true);
     return { result, provider: config.provider, model: primaryModel, fellBack: false };
   } catch (primaryError) {
+    // A user-initiated stop is not a provider failure: no fallback, no circuit penalty.
+    if (primaryError instanceof GenerationCancelledError) throw primaryError;
     recordCircuitOutcome(config.provider, operation, false);
     const fallbackProvider = fallback ? getFallbackTextProvider(operation) : undefined;
 
@@ -230,6 +239,7 @@ export async function generateText(
       recordCircuitOutcome(fallback.provider, operation, true);
       return { result, provider: fallback.provider, model: fallback.model, fellBack: true };
     } catch (fallbackError) {
+      if (fallbackError instanceof GenerationCancelledError) throw fallbackError;
       recordCircuitOutcome(fallback.provider, operation, false);
       const primaryMessage = primaryError instanceof Error ? primaryError.message : String(primaryError);
       const fallbackMessage = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);

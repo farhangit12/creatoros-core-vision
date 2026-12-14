@@ -61,6 +61,14 @@ export class ProviderHttpError extends Error {
   }
 }
 
+/** The caller stopped the request (e.g. the user pressed Stop). Never retried on a fallback provider and never charged. */
+export class GenerationCancelledError extends Error {
+  constructor() {
+    super("Generation stopped.");
+    this.name = "GenerationCancelledError";
+  }
+}
+
 export interface ImageProviderRequest {
   operation: ImageOperation;
   model: string;

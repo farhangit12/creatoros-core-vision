@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { InsufficientCreditsError, DailyCreditCapExceededError } from "@/lib/server/credits";
 import { FeatureNotAvailableError } from "@/lib/plan-features";
+import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import { logger } from "@/lib/server/logger";
 import { runChatTurn, sendMessageSchema } from "./chat";
 
@@ -12,6 +13,9 @@ import { runChatTurn, sendMessageSchema } from "./chat";
  *   or {"type":"error","message":"..."} (also if it fails before any text).
  * Deny by default: signed-in user required; the user is derived from the
  * session, never from the body.
+ * Stop: when the browser disconnects, the model call is aborted, nothing is
+ * saved for the reply and no credits are charged (credits are only taken
+ * after a completed reply is stored).
  */
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -59,11 +63,11 @@ export async function handleChatStream(request: Request, requestId: string): Pro
   if (!parsed.success) return json(400, parsed.error.issues[0]?.message ?? "Invalid request.");
 
   const encoder = new TextEncoder();
+  const abort = new AbortController();
+  let open = true;
+  request.signal.addEventListener("abort", () => abort.abort(), { once: true });
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      let open = true;
-      // After the client disconnects we stop sending but still let the turn
-      // finish, so the reply is saved and the credits spent match what's stored.
       const send = (event: Record<string, unknown>) => {
         if (!open) return;
         try {
@@ -75,9 +79,13 @@ export async function handleChatStream(request: Request, requestId: string): Pro
       // Opens the stream right away so proxies flush headers before the model replies.
       controller.enqueue(encoder.encode(": connected\n\n"));
       try {
-        const result = await runChatTurn(userId, parsed.data, (text) => send({ type: "delta", text }));
+        const result = await runChatTurn(userId, parsed.data, (text) => send({ type: "delta", text }), abort.signal);
         send({ type: "done", conversationId: result.conversationId });
       } catch (error) {
+        if (error instanceof GenerationCancelledError) {
+          logger.info("streaming chat turn stopped by user", { requestId });
+          return;
+        }
         const message = userFacingMessage(error);
         // Expected failures (credits, plan, rate limit) are not bugs: log only, don't alert.
         if (message === GENERIC_MESSAGE) logger.error("streaming chat turn failed", { requestId, userId }, error);
@@ -88,7 +96,9 @@ export async function handleChatStream(request: Request, requestId: string): Pro
       }
     },
     cancel() {
-      // Intentionally empty: see comment on `send`.
+      // Client pressed Stop / closed the tab: stop the model call.
+      open = false;
+      abort.abort();
     },
   });
 

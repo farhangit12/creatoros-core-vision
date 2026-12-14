@@ -215,6 +215,7 @@ function ChatPageImpl() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [visuallyStopped, setVisuallyStopped] = useState(false);
   const stoppedRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
   const [toneValue, setToneValue] = useState<string>(tones[0]!);
 
   const { data: settings } = useQuery({
@@ -324,13 +325,19 @@ function ChatPageImpl() {
       // Streams the reply into a live assistant bubble; falls back to the
       // plain server call only if the stream endpoint doesn't exist.
       stoppedRef.current = false;
-      return streamChatMessage(vars, (text) => {
-        if (stoppedRef.current) return;
-        setPendingMessages((prev) => [
-          ...prev.filter((m) => m.id !== STREAMING_ID),
-          { id: STREAMING_ID, role: "assistant", content: text },
-        ]);
-      }).catch((error) => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      return streamChatMessage(
+        vars,
+        (text) => {
+          if (stoppedRef.current) return;
+          setPendingMessages((prev) => [
+            ...prev.filter((m) => m.id !== STREAMING_ID),
+            { id: STREAMING_ID, role: "assistant", content: text },
+          ]);
+        },
+        controller.signal,
+      ).catch((error) => {
         if (error instanceof ChatStreamUnavailableError) return sendMessageFn({ data: vars });
         throw error;
       });
@@ -348,6 +355,15 @@ function ChatPageImpl() {
       setVisuallyStopped(false);
     },
     onError: (error) => {
+      if (error instanceof Error && error.name === "AbortError") {
+        // Stopped by the user: no error toast. The server saved your message but no reply and charged nothing.
+        queryClient.invalidateQueries({ queryKey: CHAT_CONVERSATIONS_KEY });
+        queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
+        if (activeId) queryClient.invalidateQueries({ queryKey: chatMessagesKey(activeId) });
+        setPendingMessages([]);
+        setVisuallyStopped(false);
+        return;
+      }
       toast.error(error instanceof Error ? error.message : "Couldn't send that message. Try again.");
       setPendingMessages([]);
       setVisuallyStopped(false);
@@ -444,6 +460,7 @@ function ChatPageImpl() {
 
   function stopGeneration() {
     stoppedRef.current = true;
+    abortRef.current?.abort();
     setPendingMessages((prev) => prev.filter((m) => m.id !== STREAMING_ID));
     setVisuallyStopped(true);
   }
