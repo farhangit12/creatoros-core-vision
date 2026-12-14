@@ -145,7 +145,10 @@ function HeroArt() {
       className="relative mx-auto aspect-[4/5] w-full max-w-[360px] lg:aspect-square"
     >
       {trio.map((t) => (
-        <div key={t.kind} className={`${t.f} absolute flex flex-col items-center gap-1.5 ${t.pos}`}>
+        <div
+          key={t.kind}
+          className={`${t.f} mascot-wrap absolute flex flex-col items-center gap-1.5 ${t.pos}`}
+        >
           <Mascot kind={t.kind} className="size-[76px] sm:size-24" />
           <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-text-muted shadow-floating">
             {t.label}
@@ -180,7 +183,7 @@ function Landing() {
                 instead of five separate tools.
               </p>
               <div className="mt-10 flex flex-wrap items-center gap-5">
-                <Button asChild size="lg" className="h-11 rounded-full px-7 text-[15px]">
+                <Button asChild size="lg" className="cta h-11 rounded-full px-7 text-[15px]">
                   <Link to="/signup">
                     Get Started <ArrowRight className="size-4" />
                   </Link>
@@ -293,12 +296,18 @@ function Landing() {
           {/* Final CTA */}
           <section className="border-t border-border-subtle py-24 text-center sm:py-32">
             <Reveal>
+              {/* Peak-end: the page closes on the happy trio, not on a footer. */}
+              <div aria-hidden="true" className="mb-8 flex justify-center gap-4">
+                <Mascot kind="scribe" mood="done" className="mascot-wrap size-16" />
+                <Mascot kind="lens" mood="done" className="mascot-wrap size-16" />
+                <Mascot kind="planner" mood="done" className="mascot-wrap size-16" />
+              </div>
               <h2 className="mx-auto max-w-2xl font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.04] tracking-[-0.015em] text-foreground text-balance">
                 Create your next piece of content in{" "}
                 <em className="text-accent-brand">one workspace.</em>
               </h2>
               <div className="mt-9 flex justify-center">
-                <Button asChild size="lg" className="h-11 rounded-full px-7 text-[15px]">
+                <Button asChild size="lg" className="cta h-11 rounded-full px-7 text-[15px]">
                   <Link to="/signup">
                     Get Started <ArrowRight className="size-4" />
                   </Link>

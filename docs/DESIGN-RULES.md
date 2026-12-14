@@ -56,6 +56,32 @@ Both worlds share layout, type scale, spacing, motion and components. Only the t
 - Respect reduced motion (all motion off) and low-power devices (static atmosphere when the device reports 4 cores or fewer, 4 GB memory or less, data-saver on, or reduced motion).
 - Ambient motion pauses when off-screen or when the tab is hidden.
 
+## 6b. The 19 UX and animation principles (owner-supplied list) and where each applies
+
+Used only where it helps the person; every motion respects reduced motion and low-power mode, and is interruptible (CSS transitions, never locked keyframes on controls).
+
+| # | Principle | Where | Phase |
+|---|---|---|---|
+| 1 | Rolling numbers | credit balance and usage counts change by counting, not jumping | 2 |
+| 2 | Staggering | hero lines, steps, capability rows, chips (90 ms apart) | 1 done |
+| 3 | Exaggeration | mascot hover/tap overshoot easing, used on mascots only | 1 done |
+| 4 | Shared element transition | sign-in <-> sign-up card morph (View Transitions) | 1 done |
+| 5 | Origin awareness | panels open from the control that opened them (command bar results, menus) | 2 |
+| 6 | Morph | command bar grows into its results panel; page panels reflow, not teleport | 2 |
+| 7 | Scroll snap | template and style pickers only; never on page scroll | 3 |
+| 8 | Squash and stretch | mascots squash on hover/tap, then settle | 1 done |
+| 9 | Rubber banding | bottom sheets and drawers on touch | 2 |
+| 10 | Labor illusion | AI generation shows real steps ("reading your memory", "drafting"), only steps that truly happen | 3 |
+| 11 | Doherty threshold | every action gives feedback under 400 ms (pressed state, spinner, optimistic update) | all |
+| 12 | Anticipation | buttons dip before acting; arrow leans forward | 1 done |
+| 13 | Skeleton screens | app pages and lists while data loads, shaped like the final content | 2, 3 |
+| 14 | Fitts's law | 44 px minimum targets, primary action large and near the thumb on phones | all, nav done |
+| 15 | Von Restorff effect | one accent per screen: the primary action and the italic headline phrase | all |
+| 16 | Change blindness | when the command bar rearranges the page, the moved panels are briefly outlined and an Undo shows what changed | 2 |
+| 17 | Interruptible motion | a new command or click retargets running motion instead of waiting | all |
+| 18 | Peak-end rule | landing closes on the mascot trio; finished generations end on a clear "done" moment | 1 done, 3 |
+| 19 | Fling | swipe a card/sheet away with inertia on touch | 3 |
+
 ## 6a. Command bar (the main idea)
 
 - A single input on the signed-in home page and reachable everywhere with Ctrl/Cmd+K.

@@ -19,7 +19,7 @@ function ThemeToggle() {
         applyTheme(next ? "light" : "dark");
         setLight(next);
       }}
-      className="grid size-9 cursor-pointer place-items-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="grid size-11 cursor-pointer place-items-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {light ? <Moon className="size-4" /> : <Sun className="size-4" />}
     </button>
@@ -35,7 +35,7 @@ export function PublicNav() {
       <nav className="flex items-center gap-1 sm:gap-2">
         <a
           href="/#about"
-          className="hidden h-9 items-center rounded-full px-3 text-[14px] text-text-muted transition-colors hover:text-foreground sm:flex"
+          className="hidden h-11 items-center rounded-full px-3 text-[14px] text-text-muted transition-colors hover:text-foreground sm:flex"
         >
           About
         </a>

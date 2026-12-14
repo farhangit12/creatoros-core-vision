@@ -1,7 +1,7 @@
 /*
  * Landing hero picture: an original illustrated scene drawn as one inline SVG
  * (no image download, no canvas/WebGL). Silky bands of light sweep up from a
- * hillside where a creator sits working. Colours come from the world tokens, so
+ * hillside. Colours come from the world tokens, so
  * it follows the light (Daybreak) and dark (Nightfall) themes. Decorative only.
  * The bands draw in once on load (the page's one authored motion moment);
  * reduced motion and low-power devices show it static.
@@ -60,10 +60,6 @@ export function HeroScene() {
           <stop offset="0.55" style={{ stopColor: "var(--scene-ground)", stopOpacity: 0.85 }} />
           <stop offset="1" style={{ stopColor: "var(--scene-ground)", stopOpacity: 0 }} />
         </linearGradient>
-        <radialGradient id="hs-screen">
-          <stop offset="0" style={{ stopColor: "var(--glow-b)", stopOpacity: 0.9 }} />
-          <stop offset="1" style={{ stopColor: "var(--glow-b)", stopOpacity: 0 }} />
-        </radialGradient>
         <radialGradient id="hs-cloud">
           <stop offset="0" stopColor="#fff" stopOpacity="0.75" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
@@ -96,7 +92,7 @@ export function HeroScene() {
         ))}
       </g>
 
-      {/* hillside and the creator at work */}
+      {/* hillside */}
       <g transform="translate(0 -110)">
         <path
           d="M560 820 C 800 700 1020 640 1230 646 S 1500 600 1700 640 V820 Z"
@@ -108,20 +104,6 @@ export function HeroScene() {
           style={{ stroke: "var(--glow-b)" }}
           strokeWidth="1.2"
           opacity="0.45"
-        />
-        <g
-          style={{ fill: "var(--scene-ground)", stroke: "var(--glow-b)", strokeOpacity: 0.4 }}
-          strokeWidth="1"
-        >
-          <circle cx="1196" cy="578" r="11" />
-          <path d="M1186 590 C 1184 612 1184 626 1190 640 L1224 640 C 1226 628 1220 610 1210 592 Z" />
-          <path d="M1218 612 L1252 626 L1250 636 L1214 628 Z" />
-        </g>
-        <ellipse cx="1262" cy="618" rx="46" ry="30" fill="url(#hs-screen)" />
-        <path
-          d="M1244 604 L1266 598 L1270 626 L1250 632 Z"
-          style={{ fill: "var(--glow-b)" }}
-          opacity="0.95"
         />
       </g>
     </svg>

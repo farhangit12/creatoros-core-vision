@@ -17,14 +17,14 @@ const BODY: Record<MascotKind, { d: string; fill: string; face: number }> = {
     face: 0,
   },
   lens: {
-    d: "M34 36 H86 C100 36 108 46 108 60 V88 C108 102 98 110 84 110 H36 C22 110 12 102 12 88 V60 C12 46 20 36 34 36 Z",
+    d: "M60 30 C88 30 104 52 104 76 C104 98 86 110 60 110 C34 110 16 98 16 76 C16 52 32 30 60 30 Z",
     fill: "var(--m-amber)",
     face: 0,
   },
   planner: {
-    d: "M60 24 C86 24 98 44 98 72 C98 98 84 112 60 112 C36 112 22 98 22 72 C22 44 34 24 60 24 Z",
+    d: "M60 30 C88 30 104 52 104 76 C104 98 86 110 60 110 C34 110 16 98 16 76 C16 52 32 30 60 30 Z",
     fill: "var(--m-plum)",
-    face: -2,
+    face: 0,
   },
 };
 
@@ -40,8 +40,8 @@ function Topper({ kind, thinking }: { kind: MascotKind; thinking: boolean }) {
   if (kind === "lens")
     return (
       <>
-        <rect x="42" y="24" width="36" height="14" rx="5" style={{ fill: "var(--m-rose)" }} />
-        <circle cx="60" cy="31" r="3.6" style={{ fill: "var(--m-ink)", opacity: 0.85 }} />
+        <rect x="44" y="18" width="32" height="14" rx="5" style={{ fill: "var(--m-rose)" }} />
+        <circle cx="60" cy="25" r="3.6" style={{ fill: "var(--m-ink)", opacity: 0.85 }} />
       </>
     );
   return (
@@ -53,7 +53,7 @@ function Topper({ kind, thinking }: { kind: MascotKind; thinking: boolean }) {
         strokeLinecap="round"
         opacity="0.8"
       />
-      <path d="M60 6 H80 L74 13 L80 20 H60 Z" style={{ fill: "var(--m-amber)" }} />
+      <path d="M60 10 H80 L74 17 L80 24 H60 Z" style={{ fill: "var(--m-amber)" }} />
     </>
   );
 }

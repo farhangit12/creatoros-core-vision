@@ -21,7 +21,8 @@ import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   state_mismatch: "That sign-in link expired or was already used. Please try again.",
   internal_server_error: "Something went wrong signing you in. Please try again.",
-  account_not_linked: "That Google account isn't linked yet. Try signing in with email/password first.",
+  account_not_linked:
+    "That Google account isn't linked yet. Try signing in with email/password first.",
 };
 
 export const Route = createFileRoute("/login")({
@@ -84,7 +85,11 @@ function LoginPage() {
   // refresh doesn't keep re-showing a stale error.
   useEffect(() => {
     if (!search.error) return;
-    setError(search.error_description ?? OAUTH_ERROR_MESSAGES[search.error] ?? "Sign-in failed. Please try again.");
+    setError(
+      search.error_description ??
+        OAUTH_ERROR_MESSAGES[search.error] ??
+        "Sign-in failed. Please try again.",
+    );
     navigate({ to: "/login", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.error, search.error_description]);
@@ -146,7 +151,9 @@ function LoginPage() {
     // which is fire-and-forget) propagates a real Resend delivery failure
     // as an error here -- surfaced honestly below rather than always
     // claiming success.
-    const { error: resendError } = await authClient.sendVerificationEmail({ email: unverifiedEmail });
+    const { error: resendError } = await authClient.sendVerificationEmail({
+      email: unverifiedEmail,
+    });
     setResendState(resendError ? "failed" : "sent");
   };
 
@@ -154,7 +161,11 @@ function LoginPage() {
     return (
       <AuthLayout
         title="Two-factor verification"
-        subtitle={useBackupCode ? "Enter one of your saved backup codes." : "Enter the code from your authenticator app."}
+        subtitle={
+          useBackupCode
+            ? "Enter one of your saved backup codes."
+            : "Enter the code from your authenticator app."
+        }
         footer={
           <button
             type="button"
@@ -215,7 +226,7 @@ function LoginPage() {
       footer={
         <>
           New to CreatorOS?{" "}
-          <Link to="/signup" className="text-accent-brand hover:underline">
+          <Link viewTransition to="/signup" className="text-accent-brand hover:underline">
             Create an account
           </Link>
         </>
@@ -240,8 +251,8 @@ function LoginPage() {
             <div className="flex gap-2.5">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
               <span>
-                Verify your email before signing in — we sent a link to <strong>{unverifiedEmail}</strong> when you
-                signed up.
+                Verify your email before signing in — we sent a link to{" "}
+                <strong>{unverifiedEmail}</strong> when you signed up.
               </span>
             </div>
             <button
@@ -333,7 +344,9 @@ function LoginPage() {
 
       <div className="my-5 flex items-center gap-3" aria-hidden>
         <div className="h-px flex-1 bg-border" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">or</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+          or
+        </span>
         <div className="h-px flex-1 bg-border" />
       </div>
 
