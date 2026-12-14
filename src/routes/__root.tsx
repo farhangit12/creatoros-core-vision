@@ -132,9 +132,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
-        {/* eslint-disable-next-line react/no-danger -- static, trusted script; must run before any bundled module references the bare global `Buffer` */}
         <script dangerouslySetInnerHTML={{ __html: BUFFER_POLYFILL_SCRIPT }} />
-        {/* eslint-disable-next-line react/no-danger -- static, trusted script; must run before HeadContent's stylesheet to avoid a theme flash */}
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
