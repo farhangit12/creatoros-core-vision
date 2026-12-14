@@ -3,7 +3,7 @@ import type { LinkProps } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowUpRight,
@@ -19,12 +19,12 @@ import {
   Wand2,
   PlayCircle,
 } from "lucide-react";
-import {
-  EmptyState,
-  SectionLabel,
-} from "@/components/app/primitives";
+import { EmptyState, SectionLabel } from "@/components/app/primitives";
 import { StatusPill, WireLine, type StateTone } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
+import { HomeCommandBar } from "@/components/app/home-command-bar";
+import { Mascot } from "@/components/brand/mascot";
+import { orderFor, type PanelId } from "@/lib/intent";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -169,37 +169,64 @@ function DashboardPage() {
     queryKey: ["credit-balance"],
     queryFn: () => getCreditBalanceFn(),
   });
-  const creditPlan = creditAccount ? (PLANS[creditAccount.planId as PlanId] ?? PLANS.free) : undefined;
-  const creditPlanUnlimited = creditAccount ? isUnlimitedPlan(creditAccount.planId as PlanId) : false;
+  const creditPlan = creditAccount
+    ? (PLANS[creditAccount.planId as PlanId] ?? PLANS.free)
+    : undefined;
+  const creditPlanUnlimited = creditAccount
+    ? isUnlimitedPlan(creditAccount.planId as PlanId)
+    : false;
+
+  // Home command bar: the best match brings one panel to the front (never hides data).
+  const [panelFront, setPanelFront] = useState<PanelId | undefined>(undefined);
+  const [movedId, setMovedId] = useState<PanelId | undefined>(undefined);
+  const order = orderFor(panelFront);
+  const onPanel = useCallback((p: PanelId | undefined) => {
+    setPanelFront(p);
+    setMovedId(p);
+  }, []);
+  const panelProps = (id: PanelId) => ({
+    style: { order: order.indexOf(id) },
+    moved: movedId === id ? "panel-moved" : "",
+  });
 
   const stats = [
-    { label: "Projects", value: isLoading ? "…" : String(summary?.projectsCount ?? 0), note: "total" },
-    { label: "Scheduled", value: isLoading ? "…" : String(summary?.scheduledCount ?? 0), note: "next 30 days" },
+    {
+      label: "Projects",
+      value: isLoading ? "…" : String(summary?.projectsCount ?? 0),
+      note: "total",
+    },
+    {
+      label: "Scheduled",
+      value: isLoading ? "…" : String(summary?.scheduledCount ?? 0),
+      note: "next 30 days",
+    },
   ];
 
   return (
-    <div className="space-y-14">
-      <section className="relative">
-        <p className="label-eyebrow">Workspace</p>
-        <h1 className="mt-4 text-display max-w-3xl text-foreground">
-          {firstName ? `Good to see you, ${firstName}.` : "Good to see you."}
-        </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-text-muted">
-          Your creative workspace is ready.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button asChild size="sm">
-            <Link to="/projects">
-              Start a project <ArrowUpRight className="size-3.5" />
-            </Link>
-          </Button>
-          <span className="font-mono text-[11px] text-text-subtle">
-            or press ⌘K to jump anywhere
-          </span>
+    <div className="flex flex-col gap-14">
+      <section className="relative order-first">
+        <div className="flex items-start justify-between gap-6">
+          <div className="min-w-0">
+            <h1 className="max-w-3xl font-display text-[clamp(2.5rem,5vw,4rem)] leading-[1.02] tracking-[-0.015em] text-foreground text-balance">
+              Good to see you{firstName ? ", " : "."}
+              {firstName ? <em className="text-accent-brand">{firstName}.</em> : null}
+            </h1>
+            <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-text-muted">
+              Tell CreatorOS what you want to do. Your home rearranges around it.
+            </p>
+          </div>
+          <Mascot className="float hidden size-24 shrink-0 sm:block" />
+        </div>
+        <div className="mt-8 max-w-3xl">
+          <HomeCommandBar
+            onPanel={onPanel}
+            moved={panelFront !== undefined}
+            onReset={() => onPanel(undefined)}
+          />
         </div>
       </section>
 
-      <section>
+      <section style={panelProps("quick").style} className={panelProps("quick").moved}>
         <SectionLabel>Quick actions</SectionLabel>
         <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
           <Link
@@ -222,8 +249,8 @@ function DashboardPage() {
                 Create project
               </span>
               <span className="mt-2 block max-w-sm text-sm leading-relaxed text-text-muted">
-                Open a new workspace for a client, series or campaign — briefs,
-                scripts, assets and schedule in one place.
+                Open a new workspace for a client, series or campaign — briefs, scripts, assets and
+                schedule in one place.
               </span>
               <span className="mt-5 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
                 Open projects
@@ -243,9 +270,7 @@ function DashboardPage() {
                   <a.icon className="size-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-medium text-foreground">
-                    {a.title}
-                  </span>
+                  <span className="block text-[14px] font-medium text-foreground">{a.title}</span>
                   <span className="mt-1 block text-[13px] leading-relaxed text-text-subtle">
                     {a.body}
                   </span>
@@ -256,7 +281,7 @@ function DashboardPage() {
         </div>
       </section>
 
-      <section>
+      <section style={panelProps("continue").style} className={panelProps("continue").moved}>
         <SectionLabel>Continue where you left off</SectionLabel>
         <div className="rounded-2xl border border-dashed border-border p-7">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -265,12 +290,10 @@ function DashboardPage() {
                 <PlayCircle className="size-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-[15px] font-medium text-foreground">
-                  Nothing in progress
-                </p>
+                <p className="text-[15px] font-medium text-foreground">Nothing in progress</p>
                 <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-text-muted">
-                  Drafts, unfinished generations and open studio sessions will
-                  reappear here so you can pick up mid-thought.
+                  Drafts, unfinished generations and open studio sessions will reappear here so you
+                  can pick up mid-thought.
                 </p>
               </div>
             </div>
@@ -281,7 +304,10 @@ function DashboardPage() {
         </div>
       </section>
 
-      <section className="grid gap-10 lg:grid-cols-2">
+      <section
+        style={panelProps("projects").style}
+        className={`grid gap-10 lg:grid-cols-2 ${panelProps("projects").moved}`}
+      >
         <div>
           <SectionLabel
             aside={
@@ -369,7 +395,9 @@ function DashboardPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <StatusPill tone={generationStatusTone[g.status] ?? "neutral"}>{g.status}</StatusPill>
+                      <StatusPill tone={generationStatusTone[g.status] ?? "neutral"}>
+                        {g.status}
+                      </StatusPill>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -399,7 +427,10 @@ function DashboardPage() {
         </div>
       </section>
 
-      <section className="grid gap-10 lg:grid-cols-[1.1fr_1fr]">
+      <section
+        style={panelProps("activity").style}
+        className={`grid gap-10 lg:grid-cols-[1.1fr_1fr] ${panelProps("activity").moved}`}
+      >
         <div>
           <SectionLabel>Recent activity</SectionLabel>
           {isLoadingActivity ? (
@@ -423,7 +454,8 @@ function DashboardPage() {
                       {a.detail ? <span className="text-text-subtle"> — {a.detail}</span> : null}
                     </p>
                     <p className="font-mono text-[11px] text-text-subtle">
-                      {a.projectName} · {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
+                      {a.projectName} ·{" "}
+                      {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
                     </p>
                   </div>
                 </Link>
@@ -467,7 +499,7 @@ function DashboardPage() {
         </div>
       </section>
 
-      <section>
+      <section style={panelProps("stats").style} className={panelProps("stats").moved}>
         <SectionLabel>Workspace stats</SectionLabel>
         <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2">
           {stats.map((s) => (
@@ -475,9 +507,7 @@ function DashboardPage() {
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
                 {s.label}
               </p>
-              <p className="mt-3 font-mono text-[26px] leading-none text-foreground">
-                {s.value}
-              </p>
+              <p className="mt-3 font-mono text-[26px] leading-none text-foreground">{s.value}</p>
               <p className="mt-2 text-[12px] text-text-subtle">{s.note}</p>
             </div>
           ))}
@@ -496,7 +526,9 @@ function DashboardPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deleteTarget && deleteMutation.mutate({ generationId: deleteTarget.id })}
+              onClick={() =>
+                deleteTarget && deleteMutation.mutate({ generationId: deleteTarget.id })
+              }
             >
               Delete
             </AlertDialogAction>

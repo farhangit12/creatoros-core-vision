@@ -416,3 +416,24 @@
 @media (max-width: 767px) {
   .atmosphere .hero-scene { opacity: 0.4; }
 }
+
+/*
+ * Home command bar: a sharp multi-colour edge light that only appears while the
+ * field has focus (opacity transition, no animation loop, no blur filter).
+ */
+.cmd-glow {
+  position: relative;
+  padding: 1.5px;
+  background: transparent;
+  transition: box-shadow 0.3s var(--ease-os), background 0.3s var(--ease-os);
+}
+.cmd-glow[data-focus="true"] {
+  background: linear-gradient(100deg, oklch(0.72 0.17 255), oklch(0.7 0.2 305), oklch(0.78 0.16 350), oklch(0.84 0.14 80));
+  box-shadow:
+    0 0 0 4px color-mix(in oklab, oklch(0.7 0.2 305) 16%, transparent),
+    0 10px 40px -8px color-mix(in oklab, oklch(0.7 0.2 290) 45%, transparent);
+}
+
+/* A moved dashboard panel is outlined once so the change is noticed (change blindness). */
+@keyframes moved { from { box-shadow: 0 0 0 2px var(--accent-brand); } to { box-shadow: 0 0 0 2px transparent; } }
+.panel-moved { border-radius: 20px; animation: moved 1.4s var(--ease-os) both; }

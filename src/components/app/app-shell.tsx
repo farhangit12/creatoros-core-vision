@@ -49,24 +49,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="flex min-h-screen w-full bg-background">
+      <div className="world flex min-h-screen w-full bg-background">
         <aside className="sticky top-0 hidden h-screen shrink-0 lg:block">
-          <SidebarNav
-            collapsed={collapsed}
-            onToggle={() => setCollapsed((v) => !v)}
-          />
+          <SidebarNav collapsed={collapsed} onToggle={() => setCollapsed((v) => !v)} />
         </aside>
 
         <Sheet open={mobileNav} onOpenChange={setMobileNav}>
-          <SheetContent
-            side="left"
-            className="w-[280px] border-border bg-sidebar p-0"
-          >
-            <SidebarNav
-              collapsed={false}
-              mobile
-              onNavigate={() => setMobileNav(false)}
-            />
+          <SheetContent side="left" className="w-[280px] border-border bg-sidebar p-0">
+            <SidebarNav collapsed={false} mobile onNavigate={() => setMobileNav(false)} />
           </SheetContent>
         </Sheet>
 
