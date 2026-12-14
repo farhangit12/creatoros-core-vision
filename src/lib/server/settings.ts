@@ -8,7 +8,6 @@ import { user, userSettings } from "@/db/schema";
 import { tones } from "@/lib/creator-data";
 import { createUploadSignature, deleteFromCloudinaryByUrl, isOwnCloudinaryUrl, type UploadSignature } from "@/lib/server/files-storage";
 
-export type UserProfileRecord = typeof user.$inferSelect;
 export type UserSettingsRecord = typeof userSettings.$inferSelect;
 
 function assertRow<T>(row: T | undefined, message: string): T {

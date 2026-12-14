@@ -32,7 +32,7 @@ import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_FILE_SIZE_BYTES, classifyMimeType, formatFileSize } from "@/lib/files";
+import { MAX_FILE_SIZE_BYTES, formatFileSize } from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import {
   Select,
@@ -82,7 +82,6 @@ import { getCreditBalance } from "@/lib/server/credits";
 import { CREDIT_COSTS, isUnlimitedPlan, type PlanId } from "@/lib/credits";
 import { hasFeature } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
-import { useSession } from "@/lib/auth-client";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
@@ -239,7 +238,6 @@ function ChatPageImpl() {
   }, [settings?.userId]);
 
   const navigate = useNavigate();
-  const { data: session } = useSession();
   const routeSearch = Route.useSearch();
 
   // Opens a specific past conversation when navigated here from the Library

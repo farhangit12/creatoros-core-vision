@@ -2,8 +2,6 @@ import { hasPreferencesConsent } from "@/lib/cookie-consent";
 
 export type ThemeSetting = "dark" | "light" | "system";
 
-export const THEME_OPTIONS: ThemeSetting[] = ["dark", "light", "system"];
-
 export const THEME_STORAGE_KEY = "creatoros-theme";
 
 export function resolveTheme(setting: ThemeSetting): "dark" | "light" {

@@ -44,13 +44,6 @@ export function applyImageEdits(url: string, opts: ImageEditOptions): string {
   return url.replace(UPLOAD_MARKER, `${UPLOAD_MARKER}${segments.join("/")}/`);
 }
 
-export const NO_IMAGE_EDITS: ImageEditOptions = {
-  shadows: 0,
-  highlights: 0,
-  upscale: false,
-  removeBackground: false,
-};
-
 export function hasImageEdits(opts: ImageEditOptions): boolean {
   return opts.shadows > 0 || opts.highlights !== 0 || opts.upscale || opts.removeBackground;
 }

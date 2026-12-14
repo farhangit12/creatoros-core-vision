@@ -335,8 +335,6 @@ export const userSettings = pgTable("user_settings", {
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
 
-export const planIdValues = ["free", "pro", "scale"] as const;
-
 export const userCredits = pgTable("user_credits", {
   userId: text("userId")
     .primaryKey()
@@ -352,15 +350,6 @@ export const userCredits = pgTable("user_credits", {
   polarSubscriptionId: text("polarSubscriptionId"),
   subscriptionStatus: text("subscriptionStatus"),
 });
-
-export const creditLedgerReasonValues = [
-  "signup_bonus",
-  "monthly_reset",
-  "ai_generation",
-  "admin_adjustment",
-  "subscription_granted",
-  "plan_downgraded",
-] as const;
 
 export const creditLedger = pgTable(
   "credit_ledger",

@@ -109,7 +109,6 @@ async function runChat(request: TextProviderRequest): Promise<TextProviderResult
 async function runScriptGenerate(request: TextProviderRequest): Promise<TextProviderResult> {
   const metadata = request.metadata ?? {};
   const optionCount = Number(metadata["optionCount"] ?? 3);
-  const creativity = typeof metadata["creativity"] === "number" ? (metadata["creativity"] as number) : 0.5;
   const topic = (request.prompt ?? "").trim() || "your next video";
 
   const prompt = [

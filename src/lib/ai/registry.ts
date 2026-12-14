@@ -20,13 +20,6 @@ export interface OperationConfig {
   fallback?: { provider: string; model: string };
 }
 
-// Preserved from the Phase 3H-A paid-OpenRouter routing decision (2026-08-16)
-// for a future production upgrade -- NOT currently wired into the registry
-// below. gpt-5.6-luna for chat/rewrite, claude-sonnet-5 for script generation.
-const OPENROUTER_CHAT_MODEL = "openai/gpt-5.6-luna";
-const OPENROUTER_SCRIPT_GENERATE_MODEL = "anthropic/claude-sonnet-5";
-const OPENROUTER_SCRIPT_REWRITE_MODEL = "openai/gpt-5.6-luna";
-
 // ASCEND A3 (2026-08-18): llama-3.3-70b-versatile was removed from Groq's
 // catalog entirely (confirmed via a live GET /openai/v1/models call against
 // this project's key -- it's no longer in the list at all, and every chat/
@@ -159,8 +152,4 @@ function getImageProviderById(providerId: string): ImageProvider {
 
 export function getImageProvider(operation: ImageOperation): ImageProvider {
   return getImageProviderById(resolveOperation(operation).provider);
-}
-
-export function listOperations(): OperationConfig[] {
-  return Object.values(registry);
 }

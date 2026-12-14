@@ -22,17 +22,3 @@ export const imageOperations: readonly ImageOperation[] = [
   "thumbnail.generate",
   "image.variation",
 ];
-
-export const allOperations: readonly AiOperation[] = [
-  ...textOperations,
-  ...imageOperations,
-  "generation.status",
-];
-
-export function isTextOperation(operation: AiOperation): operation is TextOperation {
-  return (textOperations as readonly string[]).includes(operation);
-}
-
-export function isImageOperation(operation: AiOperation): operation is ImageOperation {
-  return (imageOperations as readonly string[]).includes(operation);
-}

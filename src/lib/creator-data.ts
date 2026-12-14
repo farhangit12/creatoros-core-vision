@@ -123,5 +123,3 @@ export const pipelineStages = [
   "Scheduled",
   "Published",
 ] as const;
-
-export type PipelineStage = (typeof pipelineStages)[number];
