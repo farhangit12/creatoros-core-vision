@@ -14,10 +14,7 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "smoke-test": "node scripts/smoke-test.mjs",
-    "loadtest": "node scripts/loadtest.mjs",
-    "deploy": "node scripts/deploy.mjs",
-    "tail": "node scripts/tail.mjs",
-    "wrangler": "node scripts/wrangler.mjs"
+    "loadtest": "node scripts/loadtest.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.17.1",
@@ -107,8 +104,7 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "^8.2.0",
-    "vitest": "^4.1.12",
-    "wrangler": "^4.125.0"
+    "vitest": "^4.1.12"
   },
   "overrides": {
     "@esbuild-kit/core-utils": {

@@ -14,24 +14,16 @@ and "backup restore procedure documented" items.
    `.output/public`.
 3. Review `git status`/`git diff` — confirm the change is scoped to what was
    intended, no secret values in the diff.
-4. `npx wrangler deploy` — requires `CLOUDFLARE_DEPLOY_TOKEN` (deploy-scoped;
-   do **not** use `CLOUDFLARE_API_TOKEN`, which is deliberately kept
-   Workers-AI-only — see CLAUDE.md's "Cloudflare deploy-scoped API token"
-   section) set as `CLOUDFLARE_API_TOKEN` in the shell for this one command,
-   e.g. `CLOUDFLARE_API_TOKEN=$CLOUDFLARE_DEPLOY_TOKEN npx wrangler deploy`.
-   This is a live, traffic-affecting action — get explicit go-ahead before
-   running it, same posture this project has always used.
+4. Merge to `main` via PR -- Vercel builds and deploys `main` automatically
+   (Preview deployments run on every PR). Wait for the Vercel status to turn
+   green on the merge commit.
 5. Run the smoke test (below) against the real deployed URL.
-6. Watch `npx wrangler tail` for a few minutes after deploy for unexpected
-   errors.
+6. Check Sentry and the Vercel logs for a few minutes after deploy for
+   unexpected errors.
 
-**Rollback**: `npm run wrangler -- rollback <version-id> --yes` reverts to a
-previous Worker version (`npm run wrangler -- deployments list` to find
-one). **Actually exercised for real on live production on 2026-08-23**, not
-just documented: rolled back to the prior version, confirmed `/api/health`,
-`/`, and `/login` all still returned 200 on the older version, then rolled
-forward again to restore the current version — confirmed healthy
-afterward too. It only reverts *code* — it does not undo a database migration (see
+**Rollback**: in the Vercel dashboard, open Deployments, pick the previous
+good deployment and choose "Instant Rollback" (or revert the merge commit on
+`main`). It only reverts *code* -- it does not undo a database migration (see
 Migrations below).
 
 ## Production smoke test
@@ -39,7 +31,7 @@ Migrations below).
 Run `node scripts/smoke-test.mjs` with `BASE_URL` set to the target:
 
 ```
-BASE_URL=https://your-worker.workers.dev node scripts/smoke-test.mjs
+BASE_URL=https://creatoros-core-vision.vercel.app node scripts/smoke-test.mjs
 ```
 
 Checks `/`, `/login`, `/privacy`, `/api/health`, and
@@ -48,22 +40,8 @@ non-zero on any failure, so it's CI/script-friendly.
 
 ## Static asset caching
 
-Already handled automatically by the build tooling — no config needed here.
-Nitro's Cloudflare-module build step writes `.output/public/_headers` with a
-`cache-control: public, max-age=31536000, immutable` rule for every hashed
-`/assets/*` file (JS/CSS), and auto-generates the `ASSETS` binding in the
-built `wrangler.json` from `wrangler.jsonc` at build time — nothing to add to
-`wrangler.jsonc` by hand. Confirm after any build with
-`cat .output/public/_headers`, and after a deploy with
-`curl -sI https://<worker>.workers.dev/assets/<a-real-hashed-file>.js`
-(expect the header above). This app is fully SSR'd (no prerendered `.html`
-files ship in `.output/public`), so every page request falls through to the
-Worker's `fetch()` handler in `src/server.ts` regardless — that handler
-deliberately sets no `Cache-Control` of its own, so dynamic HTML responses
-are never cached at the edge. Don't add asset-cache config to
-`security-headers.ts`/`server.ts` — it wouldn't apply to hashed assets
-anyway (they never reach that code path) and risks the CSP-hydration class
-of regression documented elsewhere in this project's history.
+Handled by Vercel: hashed `/assets/*` files are served with long-lived
+immutable caching automatically -- no config needed here.
 
 ## Database migrations
 
@@ -143,10 +121,10 @@ working end-to-end, not just documented in theory.
 1. **Notice**: today, this is manual (console errors, a user report, or a
    failed smoke test) — no automated alerting exists yet (see the readiness
    audit's Monitoring section for what that would need).
-2. **Triage**: check `npx wrangler tail` for live errors; check `/api/health`;
+2. **Triage**: check Sentry and the Vercel function logs for live errors; check `/api/health`;
    check the AI Usage page for a spike in `failed` generations; check Neon's
    own dashboard for DB-side issues.
-3. **Mitigate**: for a bad deploy, `npx wrangler rollback` (see above). For a
+3. **Mitigate**: for a bad deploy, roll back in Vercel (see above). For a
    provider outage (Groq/Cloudflare AI/Cloudinary/Resend/Polar), there's
    usually nothing to do but wait — the text router already has an
    automatic fallback (Groq → OpenRouter); images/storage/email/payments do
