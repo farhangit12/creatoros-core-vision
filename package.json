@@ -94,7 +94,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
-    "autocannon": "^8.0.0",
+    "autocannon": "^9.0.0",
     "drizzle-kit": "^0.31.10",
     "eslint": "^9.32.0",
     "eslint-config-prettier": "^10.1.1",
@@ -111,6 +111,9 @@
     "wrangler": "^4.125.0"
   },
   "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.4"
+    },
     "env-runner": {
       "miniflare": "^5.20261208.1"
     }
