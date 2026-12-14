@@ -632,3 +632,11 @@ Also fixed in passing: `.gitignore` gained `.env*`/`.tmp-bin/`/`.claude/` somewh
 ## 2026-12-14 -- Remaining npm advisories fixed (7 moderate -> 0)
 
 Two dev-only chains: (1) drizzle-kit -> @esbuild-kit -> old esbuild: fixed with an `overrides` entry pinning `@esbuild-kit/core-utils`'s esbuild to ^0.25.4 (no drizzle-kit downgrade). (2) autocannon (load-test script) -> hyperid -> uuid: autocannon 8 -> 9. Checked: `npm audit` 0 vulnerabilities, clean `npm ci`, tsc, 80 tests, build, `drizzle-kit check` (loads config, read-only), autocannon loads. Not run: the load test itself, `drizzle-kit generate`/`migrate`.
+
+## 2026-12-14 -- Security hardening pass (free fixes only)
+
+Reviewed: live response headers, committed-secret scan, raw-HTML/eval/raw-SQL patterns, server-fn auth + validation, better-auth config (email verification, DB rate limit, trusted origins), attachment-fetch SSRF guard (own-Cloudinary allow-list, no redirects, timeout), Polar webhook secret, redirect targets (all hardcoded, no open redirect), CI.
+
+Changed: CSP gains `object-src 'none'`; new `Cross-Origin-Opener-Policy: same-origin-allow-popups`; CI workflow gets `permissions: contents: read`. Test added for the headers.
+
+Not changed / not verifiable from here: GitHub branch protection, secret scanning + push protection, Dependabot alerts (API returns 403 to this session -- check in repo Settings > Security); `/api/feedback` has no per-user rate limit (signed-in only, 4000-char cap); `script-src 'unsafe-inline'` stays (TanStack Start hydration needs it); 7 moderate npm advisories remain.
