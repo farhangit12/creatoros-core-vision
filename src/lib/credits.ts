@@ -21,6 +21,10 @@ export interface PlanDefinition {
 
 // The real ceiling on images is the shared free Cloudflare quota, enforced for all users together by
 // checkGlobalImageCapacity in server/credits.ts.
+/** Paid plans can't be bought while payments are in test mode: a free test card would unlock Pro or
+ * Scale and use up the AI quota everyone shares. Also removes the checkout endpoint (auth.ts). */
+export const CHECKOUT_ENABLED: boolean = false;
+
 export const PLANS: Record<PlanId, PlanDefinition> = {
   free: { id: "free", name: "Free", monthlyPriceUsd: 0, monthlyCredits: 150 },
   pro: { id: "pro", name: "Pro", monthlyPriceUsd: 29, monthlyCredits: 2000 },

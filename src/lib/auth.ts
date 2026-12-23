@@ -15,6 +15,7 @@ import {
   uploadFolder,
 } from "@/lib/server/files-storage";
 import { initCreditAccountForNewUser } from "@/lib/server/credits";
+import { CHECKOUT_ENABLED } from "@/lib/credits";
 import { polarClient } from "@/lib/server/polar-client";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
 import { recordAuditEvent } from "@/lib/server/audit-log";
@@ -350,14 +351,18 @@ export const auth = betterAuth({
       // ourselves, best-effort, from our own after-create hook instead.
       createCustomerOnSignUp: false,
       use: [
-        checkout({
-          products: [
-            { productId: process.env["POLAR_PRO_PRODUCT_ID"] as string, slug: "pro" },
-            { productId: process.env["POLAR_SCALE_PRODUCT_ID"] as string, slug: "scale" },
-          ],
-          successUrl: "/billing?checkout=success",
-        }),
         portal(),
+        ...(CHECKOUT_ENABLED
+          ? [
+              checkout({
+                products: [
+                  { productId: process.env["POLAR_PRO_PRODUCT_ID"] as string, slug: "pro" },
+                  { productId: process.env["POLAR_SCALE_PRODUCT_ID"] as string, slug: "scale" },
+                ],
+                successUrl: "/billing?checkout=success",
+              }),
+            ]
+          : []),
         // Only wired once a webhook is actually registered in Polar's
         // dashboard and POLAR_WEBHOOK_SECRET is set -- webhooks() requires a
         // real secret string, and there's nothing to receive from Polar

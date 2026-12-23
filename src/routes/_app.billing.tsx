@@ -9,7 +9,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getCreditBalance, syncPolarStateAction } from "@/lib/server/credits";
 import { authClient } from "@/lib/auth-client";
-import { PLANS, formatCredits, isUnlimitedPlan, type PlanId } from "@/lib/credits";
+import {
+  CHECKOUT_ENABLED,
+  PLANS,
+  formatCredits,
+  isUnlimitedPlan,
+  type PlanId,
+} from "@/lib/credits";
 
 export const Route = createFileRoute("/_app/billing")({
   validateSearch: (search: Record<string, unknown>): { checkout?: string } => ({
@@ -273,7 +279,7 @@ function BillingPage() {
                   size="sm"
                   variant={p.recommended ? "default" : "outline"}
                   className={cn("w-full", p.recommended && "bg-accent-brand hover:bg-accent-hover")}
-                  disabled={account?.planId === p.id}
+                  disabled={account?.planId === p.id || (p.id !== "free" && !CHECKOUT_ENABLED)}
                   onClick={
                     p.id === "pro"
                       ? () => void startCheckout("pro")
@@ -282,7 +288,11 @@ function BillingPage() {
                         : notifyUnavailable
                   }
                 >
-                  {account?.planId === p.id ? "Current plan" : p.cta}
+                  {account?.planId === p.id
+                    ? "Current plan"
+                    : p.id !== "free" && !CHECKOUT_ENABLED
+                      ? "Not available yet"
+                      : p.cta}
                 </Button>
               </div>
             </div>

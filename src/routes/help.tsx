@@ -91,14 +91,15 @@ function HelpPage() {
             </Question>
             <Question q="What happens if I run out of credits?">
               <p>
-                Generation is blocked until your balance renews next month, or you upgrade your plan
-                from Billing. You can always see your exact balance on the AI Usage page.
+                Generation is blocked until your balance renews next month. You can always see your
+                exact balance on the AI Usage page.
               </p>
             </Question>
             <Question q="How do I upgrade, downgrade or cancel?">
               <p>
-                From Billing, choose a plan to open a secure checkout, or use "Manage billing" to
-                reach your subscription, payment method and invoices at any time.
+                Paid plans aren't available yet, so everyone is on the free plan. If you already
+                have a subscription, use "Manage billing" on the Billing page to change or cancel
+                it.
               </p>
             </Question>
           </Section>

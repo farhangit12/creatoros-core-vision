@@ -103,12 +103,12 @@ function TermsPage() {
 
           <Section title="Plans and billing">
             <p>
-              CreatorOS offers a free plan and paid Pro and Scale plans. Paid plans are billed
-              monthly through Polar.sh, our Merchant of Record, who processes your payment and
-              handles applicable tax. Pricing and billing terms are always shown before you're
-              charged. You can upgrade, downgrade, or cancel a paid plan at any time from Billing —
-              cancellation stops future charges but doesn't retroactively refund the current billing
-              period unless required by law.
+              CreatorOS offers a free plan. Paid Pro and Scale plans are not on sale yet. Paid plans
+              are billed monthly through Polar.sh, our Merchant of Record, who processes your
+              payment and handles applicable tax. Pricing and billing terms are always shown before
+              you're charged. You can upgrade, downgrade, or cancel a paid plan at any time from
+              Billing — cancellation stops future charges but doesn't retroactively refund the
+              current billing period unless required by law.
             </p>
           </Section>
 
