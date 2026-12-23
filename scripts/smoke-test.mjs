@@ -1,8 +1,8 @@
 // Repeatable production smoke test -- see docs/OPERATIONS.md.
-// Usage: BASE_URL=https://your-worker.workers.dev node scripts/smoke-test.mjs
+// Usage: BASE_URL=https://creatoros-core-vision.vercel.app node scripts/smoke-test.mjs
 // (defaults to local dev if BASE_URL isn't set)
 
-const baseUrl = (process.env.BASE_URL ?? "http://localhost:8081").replace(/\/$/, "");
+const baseUrl = (process.env.BASE_URL ?? "http://localhost:8080").replace(/\/$/, "");
 
 const checks = [
   { path: "/", expect: 200 },
@@ -28,7 +28,10 @@ let failed = 0;
 for (const check of checks) {
   const url = `${baseUrl}${check.path}`;
   try {
-    const response = await fetch(url, { redirect: "manual" });
+    const response = await fetch(url, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(20_000),
+    });
     let ok = true;
     let detail = String(response.status);
     if (check.expect !== undefined) {

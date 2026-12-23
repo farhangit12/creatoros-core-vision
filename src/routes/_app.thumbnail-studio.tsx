@@ -29,6 +29,7 @@ import {
   usePlatform,
   OptionCard,
   ContextActions,
+  AiNotice,
   CostHint,
   GeneratingState,
   WireLine,
@@ -574,6 +575,7 @@ function ThumbnailStudioPage() {
                 : `Generate ${count} variation${count > 1 ? "s" : ""}`}
             </Button>
           </div>
+          <AiNotice className="mt-3" />
         </Panel>
 
         <div className="space-y-6">

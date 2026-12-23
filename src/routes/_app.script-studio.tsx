@@ -18,6 +18,7 @@ import {
 import { EmptyState, PageHeader, SectionLabel } from "@/components/app/primitives";
 import {
   ChipGroup,
+  AiNotice,
   CostHint,
   Field,
   GeneratingState,
@@ -466,6 +467,7 @@ function ScriptStudioPage() {
               </Button>
             )}
           </div>
+          <AiNotice className="mt-3" />
         </Panel>
 
         <div className="space-y-6">

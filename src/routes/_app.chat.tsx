@@ -27,7 +27,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { EmptyState } from "@/components/app/primitives";
-import { CostHint, GeneratingState } from "@/components/app/studio-kit";
+import { AiNotice, CostHint, GeneratingState } from "@/components/app/studio-kit";
 import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -143,7 +143,7 @@ const suggestedPrompts = [
   "Draft 5 hooks for my next video",
   "Turn this transcript into a script outline",
   "Rewrite my caption in a bolder tone",
-  "Summarise my last 3 uploads' comments",
+  "Summarise the comments I paste in",
 ];
 
 const CHAT_CONVERSATIONS_KEY = ["ai-chat-conversations"] as const;
@@ -941,6 +941,7 @@ function ChatPageImpl() {
               </div>
             </div>
           </div>
+          <AiNotice className="mt-2 text-center" />
         </div>
       </div>
 

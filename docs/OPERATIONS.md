@@ -17,7 +17,7 @@ and "backup restore procedure documented" items.
 4. Merge to `main` via PR -- Vercel builds and deploys `main` automatically
    (Preview deployments run on every PR). Wait for the Vercel status to turn
    green on the merge commit.
-5. Run the smoke test (below) against the real deployed URL.
+5. The smoke test (below) runs by itself after every production deploy.
 6. Check Sentry and the Vercel logs for a few minutes after deploy for
    unexpected errors.
 
@@ -37,6 +37,18 @@ BASE_URL=https://creatoros-core-vision.vercel.app node scripts/smoke-test.mjs
 Checks `/`, `/login`, `/privacy`, `/api/health`, and
 `/api/auth/get-session` each return their expected status code. Exits
 non-zero on any failure, so it's CI/script-friendly.
+
+## Uptime monitoring
+
+`.github/workflows/live-check.yml` runs the smoke test after each production deploy and hourly. If it
+fails three times in a row it opens an issue called "Live site check failed", assigned to the owner,
+which GitHub emails about. The issue closes itself when the site is back.
+
+- Hourly, not more often: every check wakes the Neon database for at least 5 minutes, about 15 of the
+  100 free compute hours a month (Neon docs, checked 2026-12-23).
+- GitHub runs scheduled jobs late or skips some when busy, so an outage can take over an hour to show.
+- GitHub turns scheduled jobs off after 60 days without repository activity. Turn it back on under
+  Actions -> Live site check.
 
 ## Static asset caching
 
@@ -118,9 +130,8 @@ working end-to-end, not just documented in theory.
 
 ## Incident response (lightweight)
 
-1. **Notice**: today, this is manual (console errors, a user report, or a
-   failed smoke test) — no automated alerting exists yet (see the readiness
-   audit's Monitoring section for what that would need).
+1. **Notice**: the "Live site check failed" issue (see Uptime monitoring), a Sentry alert, or a user
+   report.
 2. **Triage**: check Sentry and the Vercel function logs for live errors; check `/api/health`;
    check the AI Usage page for a spike in `failed` generations; check Neon's
    own dashboard for DB-side issues.
