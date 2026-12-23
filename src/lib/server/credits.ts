@@ -94,6 +94,33 @@ async function loadOrCreateAccount(userId: string): Promise<CreditAccountRecord>
   return row;
 }
 
+const RECHECK_MS = 60 * 60 * 1000;
+
+/** The paid period is over but no webhook said what happened (one can get lost). Ask Polar, at most
+ * once an hour per user, so a cancelled plan can't stay active forever. */
+async function refreshExpiredSubscription(
+  account: CreditAccountRecord,
+): Promise<CreditAccountRecord> {
+  const [claimed] = await db
+    .update(userCredits)
+    .set({ updatedAt: new Date() })
+    .where(
+      and(
+        eq(userCredits.userId, account.userId),
+        lte(userCredits.updatedAt, new Date(Date.now() - RECHECK_MS)),
+      ),
+    )
+    .returning({ userId: userCredits.userId });
+  if (!claimed) return account;
+  try {
+    await syncPolarSubscriptionState(account.userId);
+  } catch (error) {
+    logger.error("Subscription check failed", { userId: account.userId }, error);
+    return account;
+  }
+  return loadOrCreateAccount(account.userId);
+}
+
 async function applyMonthlyResetIfDue(account: CreditAccountRecord): Promise<CreditAccountRecord> {
   if (new Date() < new Date(account.renewsAt)) {
     return account;
@@ -103,7 +130,7 @@ async function applyMonthlyResetIfDue(account: CreditAccountRecord): Promise<Cre
   // via this lazy time-based guess. Free-tier accounts (no subscription)
   // are unaffected and keep resetting exactly as before.
   if (account.polarSubscriptionId) {
-    return account;
+    return refreshExpiredSubscription(account);
   }
   const plan = PLANS[account.planId as PlanId] ?? PLANS.free;
   return db.transaction(async (tx) => {

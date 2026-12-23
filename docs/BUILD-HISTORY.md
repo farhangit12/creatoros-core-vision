@@ -670,3 +670,13 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Checkout off:** `CHECKOUT_ENABLED` in `src/lib/credits.ts` is false while Polar is in test mode, so a test card can't unlock paid plans. It disables the buttons and unmounts the checkout endpoint.
 - **"AI recommended" badge** removed from images and thumbnails; it always marked the first result.
 - **Known, not fixed here:** a server killed mid-generation does not refund.
+
+## 2026-12-23 -- Phase 2a: payment webhooks (`claude/phase2-webhooks`)
+
+`syncPolarSubscriptionState` rewritten; 7 new database tests, 6 of which fail on the old code. No migration.
+
+- **Duplicates and order:** one user is synced at a time (advisory lock) and Polar is asked inside the lock. Before, three identical webhooks at once granted credits three times in the ledger, and a slow older answer could overwrite a newer one.
+- **Plan switch mid-period** (Pro to Scale or back) now applies at once, with no extra credits. Before, it waited for the next renewal.
+- **Lost webhook:** when a paid period is over and nothing arrived, the app asks Polar itself, at most once an hour per user. Before, a missed cancellation left the paid plan on for good.
+- **Deleted users** no longer make the webhook fail and retry. Polar calls time out after 6 seconds.
+- **Checked on a production build:** a correctly signed event returns 200, repeated too; forged, altered and 10-minute-old events return 400. Not tested against Polar itself.
