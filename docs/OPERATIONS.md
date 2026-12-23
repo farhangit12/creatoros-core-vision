@@ -170,6 +170,33 @@ Setup (owner): in the Cloudflare dashboard open Turnstile, add a widget (mode "M
 Production only, then redeploy. Test sign-in straight away in a private window. If it fails, delete both
 variables and redeploy; that turns the check off.
 
+## Free limits
+
+The app emails `SUPPORT_EMAIL` once when a service reaches 80% of its free allowance and once at 95%, per
+day or month (`src/lib/server/free-limits.ts`). If the email fails, the warning is still in the Vercel logs.
+
+| Service | Free allowance (checked 2026-12-23) | How it is measured | When it runs out |
+|---|---|---|---|
+| Cloudflare AI | 10,000 neurons a day, about 96 images | Image costs in our database | Image tools pause until midnight UTC, with a message |
+| Groq | Set per account and model: console.groq.com, Limits | Response headers and daily-limit errors | Next model is used, then a "try again tomorrow" message |
+| OpenRouter | 50 free requests a day | Daily-limit errors | Same |
+| Neon storage | 1 GB | Database size, at sign-in and before indexing | At 95%, no new knowledge-base files |
+| Cloudinary | 25 credits a month | Cloudinary's usage API, at sign-in and before uploads | At 95%, no new uploads or images |
+| Resend | 100 emails a day, 3,000 a month | Not measured; a refusal is logged as an error | Sign-up and reset emails do not arrive |
+| Neon compute and transfer | 100 hours, 5 GB a month | **Not measured**: check the Neon dashboard | Neon stops the database |
+| Vercel, Sentry | See their dashboards | **Not measured** | The service pauses |
+
+What to do: find what is using it (AI Usage page, provider dashboard), delete data that is not needed, or
+wait for the reset. Neon's own storage figure also counts history, so it can be higher than ours.
+
+## Checks on every change
+
+- `npm run check:size`: JavaScript and CSS budgets. Run after a build.
+- `npm run check:a11y`: opens 27 pages, dark on desktop and light on a phone, and checks WCAG 2.2 AA with
+  axe-core. Needs a local Postgres. Open dialogs, keyboard use and screen readers are not covered.
+- `src/lib/ai/prompts.eval.test.ts`: fails when a prompt changes. Read the difference, try it on the real
+  model, then accept it with `npx vitest run -u`.
+
 ## Security log retention
 
 Entries in `audit_log` older than 90 days are deleted permanently after each sign-in

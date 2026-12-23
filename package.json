@@ -1,6 +1,6 @@
 {
   "name": "tanstack_start_ts",
-  "description": "CreatorOS \u2014 an AI content workspace for creators: script, image and thumbnail studios, AI chat, a content planner, file storage, and usage-based billing.",
+  "description": "CreatorOS — an AI content workspace for creators: script, image and thumbnail studios, AI chat, a content planner, file storage, and usage-based billing.",
   "author": "Md Farhan Akhter",
   "private": true,
   "sideEffects": false,
@@ -13,6 +13,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.ts",
+    "check:size": "node scripts/check-bundle-size.mjs",
+    "check:a11y": "node scripts/check-accessibility.mjs",
     "format": "prettier --write .",
     "smoke-test": "node scripts/smoke-test.mjs",
     "loadtest": "node scripts/loadtest.mjs"
@@ -61,6 +63,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.32.0",
     "@sentry/vite-plugin": "^11.27.0",
     "@types/node": "^22.16.5",
@@ -78,6 +81,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "nitro": "3.0.260603-beta",
+    "playwright-core": "^1.63.0",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
