@@ -1,12 +1,9 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import type { Plugin } from "vite";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import react from "@vitejs/plugin-react";
+import { nitro } from "nitro/vite";
+import { defineConfig, type Plugin } from "vite";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 
 const SERVER_ONLY_MODULES = new Set(["pg", "node:crypto", "node:async_hooks"]);
@@ -50,35 +47,33 @@ function sentrySourceMaps(): Plugin[] {
   }) as Plugin[];
 }
 
-export default defineConfig({
-  // Force-pin the Vercel build target (Vercel Build Output API v3) instead of
-  // the platform default (`cloudflare-module`) — this branch (`platform/vercel`)
-  // migrates the deploy target off Cloudflare Workers. `feature/v1-functional`
-  // is unaffected since it doesn't have this override.
-  nitro: { preset: "vercel" },
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-    // The platform's default import-protection denies any client import from
-    // **/server/**. src/lib/server/*.ts only exports createServerFn RPC stubs
-    // (Phase 2B persistence layer) that route files must import client-side,
-    // so exclude that folder specifically while keeping the blanket rule
-    // for everything else.
-    importProtection: {
-      client: {
-        excludeFiles: ["**/node_modules/**", "**/lib/server/**"],
+export default defineConfig(({ command }) => ({
+  plugins: [
+    stubServerModulesForClient(),
+    tailwindcss(),
+    tanstackStart({
+      // src/server.ts wraps the default server entry with error handling and headers.
+      server: { entry: "server" },
+      // Browser code may not import **/server/** files. src/lib/server is the exception: route
+      // files import its createServerFn stubs.
+      importProtection: {
+        behavior: "error",
+        client: {
+          files: ["**/server/**"],
+          specifiers: ["server-only"],
+          excludeFiles: ["**/node_modules/**", "**/lib/server/**"],
+        },
       },
-    },
+    }),
+    ...(command === "build" ? [nitro({ preset: "vercel" })] : []),
+    react(),
+    ...sentrySourceMaps(), // must stay last
+  ],
+  css: { transformer: "lightningcss" },
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    dedupe: ["react", "react-dom", "@tanstack/react-query", "@tanstack/query-core"],
   },
-  // src/lib/server/*.ts files also import the database and auth code. Production
-  // builds drop that from the browser bundle, but dev mode does not, so those
-  // modules are stubbed there (see browser-stubs.ts).
-  // sentrySourceMaps() must stay last.
-  plugins: [stubServerModulesForClient(), ...sentrySourceMaps()],
-  vite: {
-    optimizeDeps: {
-      exclude: ["pg"],
-    },
-  },
-});
+  optimizeDeps: { exclude: ["pg"] },
+  server: { port: 8080 },
+}));
