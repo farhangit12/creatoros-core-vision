@@ -43,7 +43,7 @@ Neon is shared production data. Never apply a migration in one step: inspect →
 
 ## AI architecture (summary; detail in `src/lib/ai/` and RULES §8)
 
-UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{text,image}-service.ts` → `registry.ts` (operation → provider/model + fallback) → `providers/*` (only these read provider keys). `router.ts` falls back on 429/5xx/404. Text: Groq `openai/gpt-oss-120b` → OpenRouter free. Images: Cloudflare `flux-2-klein-4b` → Cloudinary. Embeddings: Cloudflare `bge-base-en-v1.5` (768 dims) with a lexical fake when no key. RAG, AI Memory and Agents (allow-listed tools, approval for `save_memory`, saved traces) exist. If Cloudflare returns a bare 401, run `node _check-cloudflare-ai-token.mjs` before re-diagnosing.
+UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{text,image}-service.ts` → `registry.ts` (operation → provider/model + fallback) → `providers/*` (only these read provider keys). `router.ts` falls back on 429/5xx/404. Text: Groq `openai/gpt-oss-120b` → OpenRouter free. Images: Cloudflare `flux-2-klein-4b` → Cloudinary. Embeddings: Cloudflare `bge-base-en-v1.5` (768 dims) with a lexical fake when no key. RAG, AI Memory and Agents (allow-listed tools, approval for `save_memory`, saved traces) exist. If Cloudflare returns a bare 401, check that the token is still active in the Cloudflare dashboard before re-diagnosing.
 
 ## Current state (as of 2026-12-23; from `docs/BUILD-HISTORY.md`, not re-verified end to end)
 

@@ -379,7 +379,7 @@
 .light .peak-shade {
   background:
     radial-gradient(46% 40% at 50% 34%, rgb(44 58 120 / 0.42), transparent),
-    linear-gradient(rgb(44 58 118 / 0.45), rgb(48 63 126 / 0.45) 42%, transparent 62%),
+    linear-gradient(rgb(44 58 118 / 0.45), rgb(48 63 126 / 0.55) 24rem, transparent 37rem),
     linear-gradient(transparent 90%, var(--background));
 }
 /* Drifting clouds: one small texture, tinted by each theme. */
