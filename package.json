@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:db": "vitest run --config vitest.db.config.ts",
     "format": "prettier --write .",
     "smoke-test": "node scripts/smoke-test.mjs",
     "loadtest": "node scripts/loadtest.mjs"
