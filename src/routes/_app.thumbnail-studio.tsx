@@ -435,7 +435,6 @@ function ThumbnailStudioPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Create"
         title="Thumbnail Studio"
         description="Compose click-worthy frames from layout presets, typography and generated imagery."
       />

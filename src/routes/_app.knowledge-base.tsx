@@ -49,7 +49,6 @@ function KnowledgeBasePage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Intelligence"
         title="Knowledge Base"
         description="Index your text and PDF files so the AI can look things up in them while you chat. Only .txt and .pdf files can be indexed. If server embeddings aren't configured, matching falls back to plain keywords."
       />

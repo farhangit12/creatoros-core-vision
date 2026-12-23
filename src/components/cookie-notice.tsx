@@ -41,7 +41,10 @@ export function CookieNotice() {
   }
 
   return (
-    <div className="fixed inset-x-3 bottom-3 z-50 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[420px]">
+    <div
+      data-cookie-notice=""
+      className="fixed inset-x-3 bottom-3 z-50 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[420px]"
+    >
       <div className="rounded-2xl border border-border bg-surface p-4 shadow-floating">
         <div className="flex flex-col gap-3">
           <p className="text-[13px] leading-relaxed text-text-muted">

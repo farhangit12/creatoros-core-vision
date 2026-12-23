@@ -4,6 +4,12 @@ Generated from the repo by parsing the JSX (2026-12-14). Every control listed ex
 Total items: 546.
 
 
+## Moved in the redesign (step 1)
+
+- Dashboard "Quick actions" cards: New AI chat, Generate script, Create image and Create thumbnail are the page icons; Create project and Upload file are buttons under "Continue where you left off". All six are also commands.
+- `command-palette.tsx` is now `command-bar.tsx`: same actions and pages, plus projects and files by name.
+- Sidebar links to the studios and AI Memory are the page icons. Billing and Sign out are in the profile menu. The old sidebar "Sign out" only opened the login page without signing out; the profile menu's one really signs out.
+
 ## `src/routes/__root.tsx`
 - **Links** (1): [ ] Go home
 
@@ -70,12 +76,12 @@ Total items: 546.
 - **Empty states** (3): [ ] Couldn't load the content planner; [ ] No content matches these filters; [ ] Nothing scheduled for this day
 
 ## `src/routes/_app.dashboard.tsx`
-- **Sections** (7): [ ] Quick actions; [ ] Continue where you left off; [ ] View all Recent projects; [ ] Usage Recent AI generations; [ ] Recent activity; [ ] AI credits; [ ] Workspace stats
-- **Links** (10): [ ] (Link); [ ] Start a draft; [ ] View all; [ ] Updated; [ ] Create your first project; [ ] Usage; [ ] Open AI chat; [ ] — ·; [ ] Usage breakdown; [ ] Billing
-- **Buttons** (6): [ ] Start a draft; [ ] Create your first project; [ ] (Delete … generation); [ ] Open AI chat; [ ] Usage breakdown; [ ] Billing
-- **Empty states** (3): [ ] No projects yet; [ ] No generations yet; [ ] Nothing has happened yet
-- **aria-labels** (1): [ ] Delete … generation
-- **Dialogs** (1): [ ] Delete this generation?
+- **Sections** (7): [x] Quick actions; [x] Continue where you left off; [x] View all Recent projects; [x] Usage Recent AI generations; [x] Recent activity; [x] AI credits; [x] Workspace stats
+- **Links** (10): [x] (Link); [x] Start a draft; [x] View all; [x] Updated; [x] Create your first project; [x] Usage; [x] Open AI chat; [x] — ·; [x] Usage breakdown; [x] Billing
+- **Buttons** (6): [x] Start a draft; [x] Create your first project; [x] (Delete … generation); [x] Open AI chat; [x] Usage breakdown; [x] Billing
+- **Empty states** (3): [x] No projects yet; [x] No generations yet; [x] Nothing has happened yet
+- **aria-labels** (1): [x] Delete … generation
+- **Dialogs** (1): [x] Delete this generation?
 
 ## `src/routes/_app.files.tsx`
 - **Buttons** (10): [ ] Upload; [ ] (Dismiss …); [ ] Favourites; [ ] Download; [ ] Delete; [ ] Upload files; [ ] Rename; [ ] Cancel; [ ] Saving…; [ ] (File options)
@@ -218,8 +224,8 @@ Total items: 546.
 - **Links** (2): [ ] edev351@gmail.com; [ ] Privacy Policy
 
 ## `src/routes/index.tsx`
-- **Buttons** (1): [ ] Get Started
-- **Links** (2): [ ] Get Started; [ ] See how it works
+- **Buttons** (1): [x] Get Started
+- **Links** (2): [x] Get Started; [x] See how it works
 
 ## `src/routes/login.tsx`
 - **Labels** (4): [ ] (Label); [ ] Email; [ ] Password; [ ] Keep me signed in
@@ -252,13 +258,13 @@ Total items: 546.
 - **Links** (1): [ ] edev351@gmail.com
 
 ## `src/components/app/app-sidebar.tsx`
-- **Links** (3): [ ] (CreatorOS AI — Dashboard); [ ] (Link); [ ] Sign out
-- **aria-labels** (4): [ ] CreatorOS AI — Dashboard; [ ] Primary; [ ] Expand sidebar; [ ] Collapse sidebar
+- **Links** (3): [x] (CreatorOS AI — Dashboard); [x] (Link); [x] Sign out
+- **aria-labels** (4): [x] CreatorOS AI — Dashboard; [x] Primary; [x] Expand sidebar; [x] Collapse sidebar
 
 ## `src/components/app/command-palette.tsx`
-- **Dialogs** (1): [ ] Command palette
-- **Placeholders** (1): [ ] Search projects, chats, files or jump to…
-- **Menu items** (7): [ ] Create project P; [ ] Start a new AI chat; [ ] Generate a script; [ ] Create a thumbnail; [ ] Create an image; [ ] Upload a file; [ ] later phase
+- **Dialogs** (1): [x] Command palette
+- **Placeholders** (1): [x] Search projects, chats, files or jump to…
+- **Menu items** (7): [x] Create project P; [x] Start a new AI chat; [x] Generate a script; [x] Create a thumbnail; [x] Create an image; [x] Upload a file; [x] later phase
 
 ## `src/components/app/feedback-dialog.tsx`
 - **Buttons** (2): [ ] (Send feedback); [ ] (Button)
@@ -278,9 +284,9 @@ Total items: 546.
 - **Labels** (1): [ ] (Label)
 
 ## `src/components/app/topbar.tsx`
-- **aria-labels** (5): [ ] Open navigation; [ ] Breadcrumb; [ ] Search; [ ] Notifications; [ ] Account menu
-- **Links** (4): [ ] Notification preferences →; [ ] Profile; [ ] Settings; [ ] Help &amp; FAQ
-- **Menu items** (4): [ ] Profile; [ ] Settings; [ ] Help &amp; FAQ; [ ] Sign out
+- **aria-labels** (5): [x] Open navigation; [x] Breadcrumb; [x] Search; [x] Notifications; [x] Account menu
+- **Links** (4): [x] Notification preferences →; [x] Profile; [x] Settings; [x] Help &amp; FAQ
+- **Menu items** (4): [x] Profile; [x] Settings; [x] Help &amp; FAQ; [x] Sign out
 
 ## `src/components/cookie-notice.tsx`
 - **Links** (1): [ ] Privacy Policy

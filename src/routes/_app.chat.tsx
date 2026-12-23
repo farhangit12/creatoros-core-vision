@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChatStreamUnavailableError, streamChatMessage } from "@/lib/chat-stream-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -262,6 +262,15 @@ function ChatPageImpl() {
     void navigate({ to: "/chat", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeSearch.conversationId]);
+
+  // Words typed in the command bar: filled in here, sent only by the user.
+  const chatDraft = useRouterState({ select: (s) => s.location.state.chatDraft });
+  useEffect(() => {
+    if (!chatDraft) return;
+    setDraft(chatDraft);
+    void navigate({ to: "/chat", search: {}, replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatDraft]);
 
   const [renameTarget, setRenameTarget] = useState<ConversationRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -537,7 +546,7 @@ function ChatPageImpl() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] min-h-[600px] gap-4">
+    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[560px] gap-4">
       {/* Left rail */}
       <div
         className={cn(
@@ -722,6 +731,7 @@ function ChatPageImpl() {
             <EmptyState
               icon={MessagesSquare}
               title="Start a new conversation"
+              className="px-2 py-2 sm:py-12"
               description="Ask for hooks, rewrites, outlines or research — CreatorOS keeps your brand voice in context."
             />
           ) : (

@@ -5,8 +5,8 @@ Written 2026-12-23 so a new session (cloud or local) can continue without the ch
 ## 1. Where things stand
 
 - Branch `claude/frontend-phase1` (not merged, no PR). Done: landing + auth restyle, two themes (`.world` scope, rose-white light / indigo "aurora" dark), three mascots (one shared blob shape, no names, used only where needed), dashboard command bar (`src/lib/intent.ts`, `home-command-bar.tsx`), UI parity ledger.
-- Not done: app shell, floating panel, launcher, docked command bar, per-studio panels, AI Memory tree, every other page, final palette, hero imagery.
-- The owner is **not satisfied with the current palette and visuals**. Do not guess new palettes; take colours from real hero images once the owner supplies them (free generators; Higgsfield has 0 credits and paid generation is not allowed).
+- Step 1 of the "Glass Peak" redesign is built (see `docs/DESIGN-RULES.md` 3 and 6a). Not done: per-studio panels, AI Memory tree, every other page.
+- The palette and hero pictures are the owner's Glass Peak choice. Do not change them without asking.
 
 ## 2. Owner's sketch brief (interpreted; owner said "just my gist, not fixed — add or change what suits, place things in the right places")
 

@@ -711,3 +711,11 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Page size:** new CI budget. Chat, Files and Projects now load on demand; the JavaScript every page loads went from 269 KB to 183 KB compressed.
 - **Prompt tests:** exact prompt text, prompt-injection boundaries and reply formats, all with fake models. Groq and OpenRouter share one implementation and one copy of each prompt.
 - **Bugs fixed:** a closed idle database connection could stop the server process; malformed or empty AI replies were saved and charged.
+
+## 2026-12-23 -- Redesign step 1: the Glass Peak shell (`claude/frontend-phase1`, not merged)
+
+- **Colours:** one token set per theme for the whole product, replacing the rose and indigo palettes.
+- **App shell:** floating left panel, page icons (dashboard launcher, dock, phone sheet), one command bar. See `docs/DESIGN-RULES.md` 6a.
+- **Dashboard:** one starting point (greeting, icons, command bar), then the latest real project and AI result. Every older section is kept below; the repeated shortcut cards became the icons.
+- **Landing hero:** the mountain with a day-to-night theme switch, drifting clouds and a row of tool links. All text and sections kept.
+- **Budget:** CSS limit raised from 14 to 17 KB for two themes and the hero. JavaScript limits unchanged.

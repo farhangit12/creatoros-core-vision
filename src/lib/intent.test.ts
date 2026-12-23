@@ -1,32 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ORDER, orderFor, rankTargets } from "./intent";
+import { matchCommand, matchNames, TARGETS } from "./intent";
 
-describe("rankTargets", () => {
+const best = (q: string) => matchCommand(q).targets[0]?.id;
+
+describe("matchCommand", () => {
   it("returns nothing for an empty query", () => {
-    expect(rankTargets("   ")).toEqual([]);
+    expect(matchCommand("   ")).toEqual({ targets: [], sure: true });
   });
-  it("finds the script studio for a script command", () => {
-    expect(rankTargets("write a script about cats")[0]?.id).toBe("script");
+  it.each([
+    ["script studio", "script"],
+    ["write a script about cats", "script"],
+    ["make a thumbnail", "thumbnail"],
+    ["thumb", "thumbnail"],
+    ["create an image", "image"],
+    ["create project", "create-project"],
+    ["how many credits", "credits"],
+    ["plan my week", "planner"],
+    ["upgrade plan", "billing"],
+    ["knowledge", "knowledge"],
+    ["home", "dashboard"],
+  ])("%s opens %s, and is sure of it", (query, id) => {
+    expect(best(query)).toBe(id);
+    expect(matchCommand(query).sure).toBe(true);
   });
-  it("matches credits and billing words", () => {
-    expect(rankTargets("how many credits")[0]?.id).toBe("credits");
+  it("is unsure about a question it cannot answer", () => {
+    expect(matchCommand("what is a good title for cats").sure).toBe(false);
+    expect(matchCommand("zzzz")).toEqual({ targets: [], sure: false });
   });
-  it("matches by prefix while typing", () => {
-    expect(rankTargets("thumb")[0]?.id).toBe("thumbnail");
+  it("caps the list", () => {
+    expect(matchCommand("open", 3).targets).toHaveLength(3);
   });
-  it("returns nothing for unrelated text and caps the list", () => {
-    expect(rankTargets("zzzz")).toEqual([]);
-    expect(rankTargets("a ai", 3).length).toBeLessThanOrEqual(3);
+  it("has unique ids and only opens pages", () => {
+    expect(new Set(TARGETS.map((t) => t.id)).size).toBe(TARGETS.length);
+    expect(TARGETS.every((t) => /^\/[a-z-]+$/.test(t.to))).toBe(true);
   });
 });
 
-describe("orderFor", () => {
-  it("keeps the default order with no panel", () => {
-    expect(orderFor(undefined)).toEqual([...DEFAULT_ORDER]);
+describe("matchNames", () => {
+  const items = [{ name: "Summer Series" }, { name: "summary.pdf" }, { name: "Winter" }];
+  it("finds names without caring about case", () => {
+    expect(matchNames(items, "SUMM").map((i) => i.name)).toEqual(["Summer Series", "summary.pdf"]);
   });
-  it("moves one panel to the front without losing any", () => {
-    const o = orderFor("activity");
-    expect(o[0]).toBe("activity");
-    expect([...o].sort()).toEqual([...DEFAULT_ORDER].sort());
+  it("needs two letters and respects the limit", () => {
+    expect(matchNames(items, "s")).toEqual([]);
+    expect(matchNames(items, "summ", 1)).toHaveLength(1);
   });
 });

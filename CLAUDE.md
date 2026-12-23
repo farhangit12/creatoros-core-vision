@@ -49,9 +49,9 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 
 - **Working:** landing, auth (email/password, Google, email verification, TOTP 2FA), dashboard, Chat (streaming, real Stop), Script / Image / Thumbnail Studio, Library, Files, Content Planner, Projects, AI Memory, Knowledge Base, Agents, AI Usage, Billing (credit ledger, Polar), Settings (incl. data export), Profile, feedback + `/help`, CSP/security headers, audit log, structured logger + Sentry, DB-backed rate limits, `/api/health`.
 - **"Not available yet" placeholders:** Analytics, Video Studio, Templates, Repurpose, Brand Kit, Automation, Upcoming, Notifications page.
-- **Tests:** 88 unit tests on the redesign branch; DB-backed server functions have no tests (no test database).
+- **Tests:** unit tests (`npm test`), database tests (`npm run test:db`), page-size and accessibility checks. All run in CI.
 - **Not confirmed live:** real embeddings, streaming on Vercel, data export, shared rate limit, agent runs, Google login on better-auth 1.7.30.
-- **Frontend redesign:** phase 1 (landing, auth, themes, mascots) and the dashboard command bar are done. The app shell (floating left panel, workspace, icon launcher, docked command bar, per-studio panels), AI Memory brain-tree and all other pages are NOT built. Plan, placement table and sketch notes are in `docs/FRONTEND-HANDOFF.md`.
+- **Frontend redesign ("Glass Peak"):** step 1 is built on `claude/frontend-phase1`, not merged: colours, left panel, page icons, command bar, dashboard, landing hero. Per-studio panels, the AI Memory tree and the other pages are not built. Rules: `docs/DESIGN-RULES.md`; placement: `docs/FRONTEND-HANDOFF.md`.
 
 ## Open items
 

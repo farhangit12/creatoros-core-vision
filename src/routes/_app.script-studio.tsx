@@ -333,7 +333,6 @@ function ScriptStudioPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Create"
         title="Script Studio"
         description="Draft, structure and refine long-form scripts with an editor built for spoken words."
         actions={

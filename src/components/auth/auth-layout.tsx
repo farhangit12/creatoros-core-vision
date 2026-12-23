@@ -16,7 +16,7 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="world relative min-h-screen overflow-hidden bg-background">
+    <div className="relative min-h-screen overflow-hidden bg-background">
       <Atmosphere />
       <div className="relative z-10 grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
         <aside className="hidden flex-col justify-between px-12 py-12 lg:flex xl:px-20">
@@ -29,10 +29,10 @@ export function AuthLayout({
               <Mascot kind="lens" className="float float-b size-16" />
               <Mascot kind="planner" className="float float-c size-16" />
             </div>
-            <p className="mt-10 font-display text-[clamp(3rem,4.6vw,4.5rem)] leading-[0.98] tracking-[-0.015em] text-foreground text-balance">
+            <p className="mt-10 text-[clamp(2.75rem,4.4vw,4.25rem)] font-medium leading-[1] tracking-[-0.038em] text-foreground text-balance">
               Everything you create.
               <br />
-              <em className="text-accent-brand">One workspace.</em>
+              <em className="font-display text-[1.1em] tracking-[-0.01em]">One workspace.</em>
             </p>
             <p className="mt-6 max-w-md text-[16px] leading-relaxed text-text-muted">
               Plan your content, write scripts and chat with AI, generate images and thumbnails, and
@@ -49,7 +49,7 @@ export function AuthLayout({
             </Link>
 
             <div className="rounded-3xl border border-border bg-surface p-7 shadow-floating sm:p-9">
-              <h1 className="font-display text-[34px] leading-[1.05] tracking-[-0.01em] text-foreground">
+              <h1 className="text-[28px] font-medium leading-[1.1] tracking-[-0.03em] text-foreground">
                 {title}
               </h1>
               <p className="mt-2.5 text-[14px] leading-relaxed text-text-muted">{subtitle}</p>

@@ -185,7 +185,6 @@ function BillingPage() {
   return (
     <div className="space-y-12">
       <PageHeader
-        eyebrow="Account"
         title="Billing & Plans"
         description="Manage your plan, credit allowance and invoice history."
       />

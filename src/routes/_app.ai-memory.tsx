@@ -58,7 +58,6 @@ function AiMemoryPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Intelligence"
         title="AI Memory"
         description="Short notes the AI can look up when it chats with you or runs an agent. Only you can see them. If server embeddings aren't configured, matching falls back to plain keywords."
       />

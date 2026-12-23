@@ -458,7 +458,6 @@ function ImageStudioPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Create"
         title="Image Studio"
         description="Generate and iterate on brand-consistent imagery, covers and social assets."
       />

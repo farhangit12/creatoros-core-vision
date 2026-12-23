@@ -346,7 +346,6 @@ function ProfilePage() {
   return (
     <div className="space-y-12">
       <PageHeader
-        eyebrow="Account"
         title="Profile"
         description="How you appear across CreatorOS."
         actions={

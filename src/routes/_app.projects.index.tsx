@@ -285,7 +285,6 @@ function ProjectsPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Organize"
         title="Projects"
         description="Every deliverable, client and campaign in one operating surface — with search, filters and status."
         actions={

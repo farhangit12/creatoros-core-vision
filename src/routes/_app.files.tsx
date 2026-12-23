@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -155,6 +155,10 @@ function FilesPage() {
   );
 
   const [search, setSearch] = useState("");
+  const fileSearch = useRouterState({ select: (s) => s.location.state.fileSearch });
+  useEffect(() => {
+    if (fileSearch) setSearch(fileSearch);
+  }, [fileSearch]);
   const [typeFilter, setTypeFilter] = useState("all");
   const [sort, setSort] = useState("modified");
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -301,7 +305,6 @@ function FilesPage() {
     <div className="space-y-8">
       <header className="border-b border-border-subtle pb-8 sm:flex sm:items-end sm:justify-between">
         <div>
-          <p className="label-eyebrow">Organize</p>
           <h1 className="mt-2 text-[30px] font-medium leading-tight tracking-[-0.03em] text-foreground">
             Files
           </h1>

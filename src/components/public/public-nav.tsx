@@ -5,6 +5,23 @@ import { BrandLockup } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { applyTheme } from "@/lib/theme";
 
+/**
+ * On the landing page both hero pictures must be ready before the theme
+ * changes, or the mountain would blink out instead of turning day to night.
+ */
+async function loadBothPeaks() {
+  const root = document.documentElement;
+  if (!document.querySelector(".peak") || "peakBoth" in root.dataset) return;
+  root.dataset["peakBoth"] = "";
+  const layers = [...document.querySelectorAll(".peak-sky i")];
+  const ready = layers.map((el) => {
+    const image = new Image();
+    image.src = /url\("([^"]+)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? "";
+    return image.decode().catch(() => undefined);
+  });
+  await Promise.race([Promise.all(ready), new Promise((done) => setTimeout(done, 1500))]);
+}
+
 function ThemeToggle() {
   const [light, setLight] = useState<boolean | null>(null);
   useEffect(() => {
@@ -14,8 +31,10 @@ function ThemeToggle() {
     <button
       type="button"
       aria-label={light ? "Switch to dark theme" : "Switch to light theme"}
-      onClick={() => {
+      onPointerEnter={() => void loadBothPeaks()}
+      onClick={async () => {
         const next = !light;
+        await loadBothPeaks();
         applyTheme(next ? "light" : "dark");
         setLight(next);
       }}
@@ -28,25 +47,32 @@ function ThemeToggle() {
 
 export function PublicNav() {
   return (
-    <header className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between px-5 sm:px-8">
-      <Link to="/" className="flex items-center">
-        <BrandLockup />
-      </Link>
-      <nav className="flex items-center gap-1 sm:gap-2">
-        <a
-          href="/#about"
-          className="hidden h-11 items-center rounded-full px-3 text-[14px] text-text-muted transition-colors hover:text-foreground sm:flex"
-        >
-          About
-        </a>
-        <ThemeToggle />
-        <Button asChild variant="ghost" size="sm" className="rounded-full text-[14px]">
-          <Link to="/login">Sign in</Link>
-        </Button>
-        <Button asChild size="sm" className="rounded-full text-[14px]">
-          <Link to="/signup">Get Started</Link>
-        </Button>
-      </nav>
+    <header className="mx-auto w-full max-w-[1120px] px-3 pt-3 sm:px-8 sm:pt-5">
+      <div className="flex h-[60px] items-center justify-between rounded-full bg-surface pl-3 pr-2 sm:pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
+        <Link to="/" className="flex items-center">
+          <BrandLockup />
+        </Link>
+        <nav className="flex items-center sm:gap-1">
+          <a
+            href="/#about"
+            className="hidden h-11 items-center rounded-full px-4 text-[14px] text-foreground transition-colors hover:bg-surface-2 sm:flex"
+          >
+            About
+          </a>
+          <ThemeToggle />
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="h-11 text-foreground hover:bg-surface-2 hover:text-foreground rounded-full px-3 text-[14px] sm:px-5"
+          >
+            <Link to="/login">Sign in</Link>
+          </Button>
+          <Button asChild size="sm" className="h-11 rounded-full px-3 text-[14px] sm:px-5">
+            <Link to="/signup">Get Started</Link>
+          </Button>
+        </nav>
+      </div>
     </header>
   );
 }

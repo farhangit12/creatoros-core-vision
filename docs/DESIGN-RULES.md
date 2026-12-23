@@ -1,6 +1,6 @@
 # CreatorOS design rules
 
-Status: proposed, awaiting owner approval. Nothing here is built yet. Every frontend change follows these rules; if a rule has to bend, say so in the PR.
+Status: approved by the owner in the "Glass Peak" brief (2026-12-23). Every frontend change follows these rules; if a rule has to bend, say so in the PR.
 
 Priority when rules conflict: accessibility and performance on low-end devices > clarity > calm > delight.
 
@@ -20,21 +20,30 @@ Priority when rules conflict: accessibility and performance on low-end devices >
 5. Every state is designed: loading (skeleton), empty, error, success, offline.
 6. Content first. Chrome (bars, borders, badges) is quiet.
 
-## 3. Two worlds, one system
+## 3. The Glass Peak: two times of day, one system
 
-Both worlds share layout, type scale, spacing, motion and components. Only the tokens change.
+One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching theme turns day into night while the mountain stays still. Both share layout, type, spacing, motion and components. Only the tokens change.
 
-- **Light, "Daybreak":** near-white soft surfaces on a pale sky wash (peach, lilac and aqua, very low saturation). Accent is a calm blue-violet. Text is deep ink, never pure black.
-- **Dark, "Nightfall":** deep ink-blue (not pure black) with soft surfaces one step lighter. Accent is a luminous periwinkle with a warm amber as the second accent. Light comes from a few thin glowing lines, not particle clouds.
-- The ambient atmosphere is drawn with CSS gradients and one small SVG, never photos, video, WebGL or canvas particles.
-- Colours are named roles (background, surface, surface-raised, text, text-muted, accent, accent-text, success, warning, danger, border-subtle). No raw hex in components. Palette values are finalised at build time and contrast-checked in both themes.
-- No gradient text. Emphasis is a weight, size or a single accent colour.
-- The theme follows the device by default, with a manual switch that is remembered.
+| Role (token) | Light | Dark |
+|---|---|---|
+| background | #F6F7FB | #080D16 |
+| surface | #FFFFFF | #101826 |
+| surface-2 (raised) | #ECEFF7 | #172133 |
+| foreground | #1A2036 | #EDF1FA |
+| text-muted | #535C78 | #A3AEC6 |
+| accent-brand | #4656A6 | #8FA9F0 |
+| accent-warm | #A84A37 | #F0A48C |
+| primary (main button) | #1A2036 | #EDF1FA |
+
+- About 90% neutral, 8% accent, 2% warm. One accent focus per screen.
+- The full picture is used on the landing page only (`public/hero`, under 200 KB each, one theme's picture at a time). Inside the app only its colours appear, on clean surfaces. No video, WebGL, canvas or parallax.
+- Colours are named tokens (`src/styles.css`). No raw hex in components.
+- No gradient text, neon or purple gradients. No small label above a heading.
+- The theme follows the saved setting, with a manual switch on public pages and in the profile menu.
 
 ## 4. Typography
 
-- Two families at most. Public pages (landing, login, sign-up): an editorial serif for display headlines plus the clean sans for text. Signed-in app: the clean sans only, for speed and density.
-- One serif phrase in an accent colour per page is allowed, never repeated.
+- Geist everywhere. One phrase in Instrument Serif italic in each public page's headline, never inside the app.
 - Self-host variable fonts as WOFF2 subsets, `font-display: swap`, 90 KB total budget.
 - Fixed scale (rem): 12, 14, 16, 18, 22, 28, 36, 48, 64. Body 16 (14 in dense app tables). Line height 1.5 for text, 1.1 to 1.2 for headlines. Text lines 65 to 75 characters.
 - Balanced headlines (`text-wrap: balance`). Numbers use tabular figures.
@@ -77,18 +86,19 @@ Used only where it helps the person; every motion respects reduced motion and lo
 | 13 | Skeleton screens | app pages and lists while data loads, shaped like the final content | 2, 3 |
 | 14 | Fitts's law | 44 px minimum targets, primary action large and near the thumb on phones | all, nav done |
 | 15 | Von Restorff effect | one accent per screen: the primary action and the italic headline phrase | all |
-| 16 | Change blindness | when the command bar rearranges the page, the moved panels are briefly outlined and an Undo shows what changed | 2 |
+| 16 | Change blindness | after a command, a short note says what opened and offers Undo | 2 done |
 | 17 | Interruptible motion | a new command or click retargets running motion instead of waiting | all |
 | 18 | Peak-end rule | landing closes on the mascot trio; finished generations end on a clear "done" moment | 1 done, 3 |
 | 19 | Fling | swipe a card/sheet away with inertia on touch | 3 |
 
-## 6a. Command bar (the main idea)
+## 6a. App shell and command bar (the main idea)
 
-- A single input on the signed-in home page and reachable everywhere with Ctrl/Cmd+K.
-- Order of work: (1) match what you typed against known actions locally and instantly ("write a script", "plan my week", "open Projects"); (2) only if unclear, ask the AI to interpret it, which uses credits, and say so before spending;
-- "The page rearranges" means: the home view shows, hides and reorders its panels (for example Script panel, Calendar panel, Recent files) with a short smooth transition. It never deletes data, always has an Undo, and the layout is never a surprise: you can reset to the default.
-- Soft moving light on the bar: two CSS gradients, shown on focus and hover only, static under reduced motion.
-- Fully keyboard operable, announced to screen readers as a combobox, with visible focus.
+- **Left panel:** where work is kept (Projects, Files, Content Planner, Library, Knowledge Base, Agents), with AI usage, Settings and the account at the bottom. It can be closed; the choice is remembered with "Preferences" consent. On phones it is a bottom sheet.
+- **Page icons:** where work is made. Large and labelled on the dashboard, a slim dock at the top of other pages, a grid in the phone sheet.
+- **One command box** floats at the bottom of every signed-in page. In AI Chat it is a small button. Ctrl/Cmd+K and the top search button open the same box. On phones the open box moves to the top, clear of the keyboard.
+- It matches known commands, projects and files on the device: instant and free. AI is offered only when nothing fits, with its credit cost shown; the words are filled into AI Chat and the person presses Send.
+- It only opens places. It never changes or deletes anything. Undo returns to the previous page.
+- Its soft light shows only while it has focus.
 
 ## 7. Mascot
 

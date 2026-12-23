@@ -156,7 +156,12 @@ function AssetCard({
   const cover = row.assets[0]?.url;
   return (
     <div className="group relative overflow-hidden rounded-xl border border-border bg-surface">
-      <button type="button" onClick={onOpen} className="block aspect-square w-full bg-surface-2">
+      <button
+        type="button"
+        aria-label={`Open ${title}`}
+        onClick={onOpen}
+        className="block aspect-square w-full bg-surface-2"
+      >
         {cover ? (
           <img src={cover} alt="" className="size-full object-cover" />
         ) : (
@@ -384,7 +389,6 @@ function LibraryPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Organize"
         title="Library"
         description="Every script, image, thumbnail and chat you've created — open, re-edit or remove."
       />

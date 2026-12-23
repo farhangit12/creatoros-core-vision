@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  GalleryThumbnails,
   FileText,
   FolderKanban,
   Image as ImageIcon,
@@ -12,8 +13,6 @@ import {
 } from "lucide-react";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
-import { Atmosphere } from "@/components/brand/atmosphere";
-import { HeroScene } from "@/components/brand/hero-scene";
 import { Mascot } from "@/components/brand/mascot";
 import { Reveal } from "@/components/brand/reveal";
 import { Button } from "@/components/ui/button";
@@ -132,75 +131,70 @@ const valueProps = [
   "Organised projects & assets",
 ];
 
-/* The three tools as friends floating over the scene. */
-function HeroArt() {
-  const trio = [
-    { kind: "scribe", label: "Scripts", pos: "left-[4%] top-[6%]", f: "float" },
-    { kind: "lens", label: "Images", pos: "right-[0%] top-[38%]", f: "float float-b" },
-    { kind: "planner", label: "Plan", pos: "left-[-4%] top-[50%]", f: "float float-c" },
-  ] as const;
-  return (
-    <div
-      aria-hidden="true"
-      className="relative mx-auto aspect-[4/5] w-full max-w-[360px] lg:aspect-square"
-    >
-      {trio.map((t) => (
-        <div
-          key={t.kind}
-          className={`${t.f} mascot-wrap absolute flex flex-col items-center gap-1.5 ${t.pos}`}
-        >
-          <Mascot kind={t.kind} className="size-[76px] sm:size-24" />
-          <span className="rounded-full border border-border bg-surface px-2.5 py-1 text-[11px] text-text-muted shadow-floating">
-            {t.label}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
+const tools = [
+  { label: "AI Chat", to: "/chat", icon: MessagesSquare },
+  { label: "Script Studio", to: "/script-studio", icon: FileText },
+  { label: "Image Studio", to: "/image-studio", icon: ImageIcon },
+  { label: "Thumbnail Studio", to: "/thumbnail-studio", icon: GalleryThumbnails },
+] as const;
 
 function Landing() {
   return (
-    <div className="world relative min-h-screen overflow-x-clip bg-background">
-      <Atmosphere>
-        <HeroScene />
-      </Atmosphere>
-      <div className="relative z-10">
+    <div className="min-h-screen overflow-x-clip bg-background">
+      <div className="peak">
+        <div className="peak-sky" aria-hidden="true">
+          <i className="peak-night" />
+          <i className="peak-day" />
+        </div>
+        <div className="peak-shade" aria-hidden="true" />
+        <div className="peak-cloud peak-cloud-a" aria-hidden="true" />
+        <div className="peak-cloud peak-cloud-b" aria-hidden="true" />
         <PublicNav />
-
+        <section className="peak-copy mx-auto flex max-w-[900px] flex-col items-center px-5 pt-[clamp(1.75rem,8svh,6rem)] text-center">
+          <h1 className="text-[min(2.25rem,9.3vw)] font-medium leading-[1.02] tracking-[-0.038em] text-foreground md:text-[clamp(2.6rem,min(5.4vw,9.5svh),4.9rem)]">
+            Everything you create.
+            <br />
+            <em className="font-display text-[1.1em] tracking-[-0.015em]">One workspace.</em>
+          </h1>
+          <p className="mt-5 max-w-[600px] text-[15px] leading-relaxed text-text-muted text-pretty sm:text-[17px]">
+            CreatorOS is where you plan your content, write scripts and chat with AI, generate
+            images and thumbnails, and keep every file and project together — one workspace instead
+            of five separate tools.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-2.5">
+            <Button asChild size="lg" className="cta h-12 rounded-full px-7 text-[15px]">
+              <Link to="/signup">
+                Get Started <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+            <a
+              href="#how-it-works"
+              className="flex h-12 items-center rounded-full bg-surface px-6 text-[15px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2"
+            >
+              See how it works
+            </a>
+          </div>
+        </section>
+        <nav
+          aria-label="Tools"
+          className="mt-auto grid grid-cols-2 gap-2 px-4 pb-8 pt-10 sm:flex sm:justify-center"
+        >
+          {tools.map((t) => (
+            <Link
+              key={t.to}
+              to={t.to}
+              className="flex h-11 items-center justify-center gap-2 rounded-full bg-surface px-4 text-[14px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-2 sm:px-5"
+            >
+              <t.icon className="size-4" aria-hidden="true" />
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <div>
         <main className="mx-auto w-full max-w-[1120px] px-5 sm:px-8">
-          {/* Hero */}
-          <section className="grid items-center gap-14 pb-24 pt-12 sm:pt-20 lg:grid-cols-[1.35fr_0.65fr] lg:pb-32 lg:pt-24">
-            <div className="hero-in">
-              <h1 className="font-display text-[clamp(2.75rem,5.6vw,4.75rem)] leading-[1] tracking-[-0.015em] text-foreground text-balance">
-                Everything you create.
-                <br />
-                <em className="text-accent-brand">One workspace.</em>
-              </h1>
-              <p className="mt-7 max-w-xl text-[17px] leading-relaxed text-text-muted">
-                CreatorOS is where you plan your content, write scripts and chat with AI, generate
-                images and thumbnails, and keep every file and project together — one workspace
-                instead of five separate tools.
-              </p>
-              <div className="mt-10 flex flex-wrap items-center gap-5">
-                <Button asChild size="lg" className="cta h-11 rounded-full px-7 text-[15px]">
-                  <Link to="/signup">
-                    Get Started <ArrowRight className="size-4" />
-                  </Link>
-                </Button>
-                <a
-                  href="#how-it-works"
-                  className="text-[14px] text-text-muted transition-colors hover:text-foreground"
-                >
-                  See how it works
-                </a>
-              </div>
-            </div>
-            <HeroArt />
-          </section>
-
           {/* What is CreatorOS */}
-          <section id="about" className="border-t border-border-subtle py-20 sm:py-28">
+          <section id="about" className="py-20 sm:py-28">
             <h2 className="sr-only">About</h2>
             <Reveal>
               <p className="max-w-3xl text-[clamp(1.375rem,2.6vw,1.875rem)] leading-[1.4] tracking-[-0.01em] text-foreground text-pretty">
@@ -212,9 +206,9 @@ function Landing() {
           </section>
 
           {/* How it works */}
-          <section id="how-it-works" className="border-t border-border-subtle py-20 sm:py-28">
+          <section id="how-it-works" className="py-20 sm:py-28">
             <Reveal>
-              <h2 className="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] tracking-[-0.01em] text-foreground">
+              <h2 className="text-[clamp(1.75rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.032em] text-foreground">
                 How it works
               </h2>
               <ol className="mt-12 grid gap-8 sm:grid-cols-5 sm:gap-4">
@@ -239,9 +233,9 @@ function Landing() {
           </section>
 
           {/* Core AI capabilities */}
-          <section className="border-t border-border-subtle py-20 sm:py-28">
+          <section className="py-20 sm:py-28">
             <Reveal className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-              <h2 className="self-start font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] tracking-[-0.01em] text-foreground text-balance lg:sticky lg:top-24">
+              <h2 className="self-start text-[clamp(1.75rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.032em] text-foreground text-balance lg:sticky lg:top-24">
                 Core AI capabilities
               </h2>
               <ul className="divide-y divide-border-subtle border-y border-border-subtle">
@@ -268,9 +262,9 @@ function Landing() {
           </section>
 
           {/* Value proposition */}
-          <section className="border-t border-border-subtle py-20 sm:py-28">
+          <section className="py-20 sm:py-28">
             <Reveal>
-              <h2 className="font-display text-[clamp(2rem,4vw,3rem)] leading-[1.05] tracking-[-0.01em] text-foreground">
+              <h2 className="text-[clamp(1.75rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.032em] text-foreground">
                 Why one workspace
               </h2>
               <p className="mt-6 max-w-2xl text-[18px] leading-relaxed text-text-muted">
@@ -294,7 +288,7 @@ function Landing() {
           </section>
 
           {/* Final CTA */}
-          <section className="border-t border-border-subtle py-24 text-center sm:py-32">
+          <section className="py-24 text-center sm:py-32">
             <Reveal>
               {/* Peak-end: the page closes on the happy trio, not on a footer. */}
               <div aria-hidden="true" className="mb-8 flex justify-center gap-4">
@@ -302,9 +296,9 @@ function Landing() {
                 <Mascot kind="lens" mood="done" className="mascot-wrap size-16" />
                 <Mascot kind="planner" mood="done" className="mascot-wrap size-16" />
               </div>
-              <h2 className="mx-auto max-w-2xl font-display text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.04] tracking-[-0.015em] text-foreground text-balance">
+              <h2 className="mx-auto max-w-2xl text-[clamp(2rem,4.6vw,3.4rem)] font-medium leading-[1.06] tracking-[-0.035em] text-foreground text-balance">
                 Create your next piece of content in{" "}
-                <em className="text-accent-brand">one workspace.</em>
+                <em className="font-display text-[1.1em] tracking-[-0.015em]">one workspace.</em>
               </h2>
               <div className="mt-9 flex justify-center">
                 <Button asChild size="lg" className="cta h-11 rounded-full px-7 text-[15px]">

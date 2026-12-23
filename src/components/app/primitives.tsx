@@ -5,19 +5,16 @@ import { cn } from "@/lib/utils";
 export function PageHeader({
   title,
   description,
-  eyebrow,
   actions,
 }: {
   title: string;
   description?: string;
-  eyebrow?: string;
   actions?: ReactNode;
 }) {
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 border-b border-border-subtle pb-8 sm:flex sm:justify-between">
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 pb-2 sm:flex sm:justify-between">
       <div className="min-w-0 max-w-2xl">
-        {eyebrow ? <p className="label-eyebrow">{eyebrow}</p> : null}
-        <h1 className="mt-2 text-[30px] font-medium leading-tight tracking-[-0.03em] text-foreground">
+        <h1 className="text-[28px] sm:text-[32px] font-medium leading-tight tracking-[-0.03em] text-foreground">
           {title}
         </h1>
         {description ? (
@@ -31,8 +28,8 @@ export function PageHeader({
 
 export function SectionLabel({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="mb-5 flex items-center justify-between gap-4">
-      <h2 className="label-eyebrow">{children}</h2>
+    <div className="mb-4 flex min-h-8 items-center justify-between gap-4">
+      <h2 className="text-[16px] font-medium tracking-[-0.01em] text-foreground">{children}</h2>
       {aside}
     </div>
   );
@@ -54,15 +51,15 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-8 py-16 text-center",
+        "flex flex-col items-center justify-center rounded-3xl bg-surface px-6 py-12 text-center",
         className,
       )}
     >
-      <span className="mb-5 grid size-11 place-items-center rounded-lg border border-border bg-surface-2 text-text-muted">
+      <span className="mb-4 grid size-11 place-items-center rounded-2xl bg-accent-tint text-accent-brand">
         <Icon className="size-[18px]" />
       </span>
       <p className="text-[15px] font-medium text-foreground">{title}</p>
-      <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-subtle">{description}</p>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">{description}</p>
       {action ? <div className="mt-6">{action}</div> : null}
     </div>
   );

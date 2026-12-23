@@ -83,7 +83,6 @@ function AgentsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Intelligence"
         title="Agents"
         description="Describe a goal. The agent can search your files and memories, and asks before it saves anything. Each planning step costs 2 credits, and a run stops after a few steps."
       />

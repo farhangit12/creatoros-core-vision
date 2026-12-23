@@ -781,11 +781,7 @@ function SettingsPage() {
 
   return (
     <div className="space-y-10">
-      <PageHeader
-        eyebrow="Account"
-        title="Settings"
-        description="Preferences apply to this workspace."
-      />
+      <PageHeader title="Settings" description="Preferences apply to this workspace." />
 
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="lg:sticky lg:top-20 lg:self-start">

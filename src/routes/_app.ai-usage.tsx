@@ -186,7 +186,6 @@ function AiUsagePage() {
   return (
     <div className="space-y-12">
       <PageHeader
-        eyebrow="Workspace"
         title="AI Usage & Credits"
         description="Track how your workspace uses AI across Chat, Script Studio, Image Studio and Thumbnail Studio."
         actions={

@@ -632,7 +632,6 @@ function ContentPlannerPage() {
   return (
     <div className="space-y-12">
       <PageHeader
-        eyebrow="Organize"
         title="Content Planner"
         description="Plan publishing across channels on a calendar and timeline that understands production time."
         actions={
