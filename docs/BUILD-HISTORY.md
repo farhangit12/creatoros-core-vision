@@ -687,3 +687,10 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Privacy policy** (`claude/phase2-legal`) now matches what the app does: names Vercel, Sentry and Google, says that files, memories and agent text go to AI providers, that free OpenRouter models may keep and train on prompts, and that the security log outlives a deleted account.
 - **AI notice** ("AI can make mistakes. Check results before you use them.") in chat, the three studios and Agents.
 - **Made-up claims removed:** three platform tips presented invented performance facts as advice; one suggested chat prompt asked for upload comments, which the app cannot read.
+
+## 2026-12-23 -- Phase 2d: protection (`claude/phase2-protection`)
+
+- **AI backups that don't keep prompts:** Groq `gpt-oss-20b`, then OpenRouter's free router with `data_collection: "deny"`. Replaces a free model whose provider logs prompts. The router now walks a list of backups. Not yet run against the real providers.
+- **Sign-up limit:** 5 per hour per IP address. **Turnstile** bot check on sign-up, sign-in and password reset, off until its keys are set.
+- **Security log:** entries older than 90 days are deleted after each sign-in.
+- **Backup workflow** for a private repository (`docs/backup/backup.yml`), which test-restores every backup. Not running until the owner sets it up.

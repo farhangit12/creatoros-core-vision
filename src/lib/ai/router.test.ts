@@ -4,6 +4,7 @@ import { ProviderHttpError } from "./providers/types";
 const h = vi.hoisted(() => ({
   primary: { id: "primary", generate: vi.fn() },
   fallback: { id: "fallback", generate: vi.fn() },
+  last: { id: "last", generate: vi.fn() },
 }));
 
 vi.mock("./registry", () => ({
@@ -12,10 +13,12 @@ vi.mock("./registry", () => ({
     feature: "chat",
     provider: "primary",
     model: "m1",
-    fallback: { provider: "fallback", model: "m2" },
+    fallbacks: [
+      { provider: "fallback", model: "m2" },
+      { provider: "last", model: "m3" },
+    ],
   }),
-  getTextProvider: () => h.primary,
-  getFallbackTextProvider: () => h.fallback,
+  getTextProviderById: (id: "primary" | "fallback" | "last") => h[id],
 }));
 
 import { generateText } from "./router";
@@ -47,6 +50,36 @@ describe("generateText routing", () => {
     h.fallback.generate.mockResolvedValue(ok("b"));
     const r = await generateText("chat", { prompt: "hi" });
     expect(r).toMatchObject({ provider: "fallback", fellBack: true });
+  });
+
+  it("tries the next backup when the first one also fails, and reports all failures", async () => {
+    vi.resetModules();
+    const { generateText: generate } = await import("./router");
+    const { ProviderHttpError: FreshError } = await import("./providers/types");
+    h.primary.generate.mockRejectedValue(new FreshError("limited", 429));
+    h.fallback.generate.mockRejectedValue(new FreshError("also limited", 429));
+    h.last.generate.mockResolvedValueOnce(ok("c"));
+    expect(await generate("chat", { prompt: "hi" })).toMatchObject({
+      provider: "last",
+      model: "m3",
+      fellBack: true,
+    });
+
+    h.last.generate.mockRejectedValueOnce(new FreshError("none free", 404));
+    await expect(generate("chat", { prompt: "hi" })).rejects.toThrow(
+      /limited.*also limited.*none free/,
+    );
+  });
+
+  it("skips a model that keeps failing", async () => {
+    vi.resetModules();
+    const { generateText: generate } = await import("./router");
+    const { ProviderHttpError: FreshError } = await import("./providers/types");
+    h.primary.generate.mockRejectedValue(new FreshError("down", 503));
+    h.fallback.generate.mockResolvedValue(ok("b"));
+    for (let i = 0; i < 4; i++) await generate("chat", { prompt: "hi" });
+    expect(h.primary.generate).toHaveBeenCalledTimes(3);
+    expect(h.fallback.generate).toHaveBeenCalledTimes(4);
   });
 
   it("does not fall back on a 400", async () => {

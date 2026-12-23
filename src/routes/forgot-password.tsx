@@ -5,6 +5,7 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCaptcha } from "@/components/auth/use-captcha";
 import { authClient } from "@/lib/auth-client";
 import { canonicalLinks } from "@/lib/canonical";
 
@@ -33,6 +34,8 @@ function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const emailInvalid = email.length > 0 && !email.includes("@");
 
+  const { captcha, captchaPending, captchaOptions, resetCaptcha } = useCaptcha();
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -40,11 +43,17 @@ function ForgotPasswordPage() {
       setError("Enter a valid email address to continue.");
       return;
     }
+    if (captchaPending) {
+      setError("Wait for the security check to finish, then try again.");
+      return;
+    }
     setState("loading");
     const { error: requestError } = await authClient.requestPasswordReset({
       email,
       redirectTo: "/reset-password",
+      fetchOptions: captchaOptions,
     });
+    resetCaptcha();
     if (requestError) {
       setState("idle");
       setError(requestError.message ?? "Couldn't send the reset link. Try again.");
@@ -101,6 +110,7 @@ function ForgotPasswordPage() {
               <p className="text-xs text-danger">Enter a valid email address.</p>
             ) : null}
           </div>
+          {captcha}
           <Button type="submit" className="h-10 w-full" disabled={state === "loading"}>
             {state === "loading" ? (
               <>

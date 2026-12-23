@@ -56,9 +56,9 @@ Layering: UI → `src/lib/server/ai/*.ts` (server fns, session-scoped, zod-valid
 4 DB tables: `aiConversations`, `aiMessages`, `aiGenerations` (usage/cost ledger: provider, model, status, tokens, costCents, jsonb input/output), `aiAssets` (image/thumbnail variants, FK to `aiGenerations`).
 
 **Current routing (locked):**
-- `chat` → Groq `openai/gpt-oss-120b` (primary; see `GROQ_TEXT_MODEL` in `registry.ts`; `groq/compound-mini` was retired by Groq on 2026-09-21) → OpenRouter free `nvidia/nemotron-3-ultra-550b-a55b:free` (fallback)
-- `script.generate` → same Groq/OpenRouter-free pair
-- `script.rewrite` → same Groq/OpenRouter-free pair
+- `chat` → Groq `openai/gpt-oss-120b` (primary; see `GROQ_TEXT_MODEL` in `registry.ts`; `groq/compound-mini` was retired by Groq on 2026-09-21) → Groq `openai/gpt-oss-20b` → `openrouter/free` limited to providers that do not collect prompts (`TEXT_FALLBACKS`)
+- `script.generate` → same chain
+- `script.rewrite` → same chain
 - `structured.generate` → still mock-only
 - `image.generate` / `thumbnail.generate` / `image.variation` → **real**, Cloudflare Workers AI, model `@cf/black-forest-labs/flux-2-klein-4b` (`src/lib/ai/providers/image/cloudflare.ts`, picked over SDXL/flux-1-schnell/flux-2-klein-9b — see that file for why), with generated images uploaded to Cloudinary for storage/CDN delivery (`src/lib/ai/providers/image/cloudinary-upload.ts`). This was Phase 3H-B, committed in `d27f69e` alongside the free-text router — Image Studio, Thumbnail Studio, and image variations all generate and render real images end-to-end, with real Cloudinary URLs persisted on `aiAssets`. (An earlier memory snapshot incorrectly described image/thumbnail generation as still mocked and blocked on a Gemini image-quota error — that was stale; Gemini image was an abandoned attempt superseded by this Cloudflare/Cloudinary implementation. Do not investigate Gemini image, billing, or alternative image providers based on old notes — this is live and working.)
 
