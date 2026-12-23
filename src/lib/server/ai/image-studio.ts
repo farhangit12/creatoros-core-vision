@@ -64,7 +64,7 @@ async function persistImageAssets(
       variantIndex: asset.variantIndex,
       width: asset.width,
       height: asset.height,
-      metadata: { recommended: asset.recommended, ...metadata },
+      metadata: metadata ?? {},
     })),
   );
 }

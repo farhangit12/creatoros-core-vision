@@ -44,7 +44,6 @@ async function persistThumbnailAssets(
       height: variation.asset.height,
       metadata: {
         label: variation.label,
-        recommended: variation.recommended,
         rationale: variation.rationale,
       },
     })),

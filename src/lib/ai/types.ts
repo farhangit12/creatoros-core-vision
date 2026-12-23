@@ -61,13 +61,11 @@ export interface ImageAsset {
   width: number;
   height: number;
   variantIndex: number;
-  recommended: boolean;
 }
 
 export interface ThumbnailVariation {
   id: string;
   label: string;
-  recommended: boolean;
   rationale: string;
   asset: ImageAsset;
 }

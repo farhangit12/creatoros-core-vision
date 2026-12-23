@@ -107,7 +107,6 @@ const counts = [1, 2] as const;
 type Variation = {
   id: string;
   label: string;
-  recommended: boolean;
   rationale: string;
   url: string;
 };
@@ -354,7 +353,6 @@ function ThumbnailStudioPage() {
         result.variations.map((v) => ({
           id: v.id,
           label: v.label,
-          recommended: v.recommended,
           rationale: v.rationale,
           url: v.asset.url,
         })),
@@ -673,7 +671,6 @@ function ThumbnailStudioPage() {
                   <OptionCard
                     key={v.id}
                     label={v.label}
-                    recommended={v.recommended}
                     selected={selected === v.id}
                     onSelect={() => setSelected(v.id)}
                     meta={v.rationale}

@@ -104,7 +104,7 @@ const useCases = ["Post", "Story", "Blog header", "Cover art", "B-roll frame"];
 const styles = ["Photoreal", "Illustration", "3D render", "Editorial", "Graphic"];
 const counts = [1, 2, 4] as const;
 
-type Img = { id: string; recommended: boolean; url: string };
+type Img = { id: string; url: string };
 
 function aspectClass(ratio: string) {
   if (ratio === "9:16") return "aspect-[9/16]";
@@ -355,7 +355,7 @@ function ImageStudioPage() {
         },
       }),
     onSuccess: (result) => {
-      setImages(result.assets.map((a) => ({ id: a.id, recommended: a.recommended, url: a.url })));
+      setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
@@ -376,7 +376,7 @@ function ImageStudioPage() {
         },
       }),
     onSuccess: (result) => {
-      setImages(result.assets.map((a) => ({ id: a.id, recommended: a.recommended, url: a.url })));
+      setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
@@ -711,7 +711,6 @@ function ImageStudioPage() {
                   <OptionCard
                     key={img.id}
                     label={`Image ${i + 1}`}
-                    recommended={img.recommended}
                     selected={selected === img.id}
                     onSelect={() => setSelected(img.id)}
                     footer={

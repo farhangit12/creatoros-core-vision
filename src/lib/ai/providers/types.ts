@@ -103,7 +103,6 @@ export interface ImageProviderAsset {
   width: number;
   height: number;
   variantIndex: number;
-  recommended: boolean;
 }
 
 export interface ImageProviderResult {

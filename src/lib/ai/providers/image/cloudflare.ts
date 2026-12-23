@@ -193,7 +193,6 @@ async function generateOne(
     width: uploaded.width || dimensions.width,
     height: uploaded.height || dimensions.height,
     variantIndex,
-    recommended: variantIndex === 0,
   };
 }
 

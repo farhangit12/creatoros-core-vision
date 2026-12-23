@@ -17,7 +17,6 @@ function toImageAsset(asset: ImageProviderAsset): ImageAsset {
     width: asset.width,
     height: asset.height,
     variantIndex: asset.variantIndex,
-    recommended: asset.recommended,
   };
 }
 
@@ -145,7 +144,6 @@ export async function generateThumbnails(
     const variations: ThumbnailVariation[] = result.assets.map((asset, i) => ({
       id: crypto.randomUUID(),
       label: `Variation ${THUMBNAIL_LABELS[i] ?? String(i + 1)}`,
-      recommended: asset.recommended,
       rationale:
         i === 0 ? "First version from your topic." : "Another version from the same topic.",
       asset: toImageAsset(asset),
