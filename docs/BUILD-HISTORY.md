@@ -666,4 +666,7 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Credits:** taken before the AI call under a row lock and refunded if it fails or is stopped (`withCredits`). Before, they were only checked first, so parallel requests could start more work than the balance covered.
 - **Lists:** capped at 1,000 rows (`MAX_LIST_ROWS`); older rows past that are not shown until paging exists.
 - **Checks:** the source is formatted, lint has 0 findings, `npm audit` 0 advisories, and CI runs all of it on `claude/**` branches too.
+- **Lovable removed from the build:** `vite.config.ts` loads the plugins directly instead of through `@lovable.dev/vite-tanstack-config`. Same production output.
+- **Checkout off:** `CHECKOUT_ENABLED` in `src/lib/credits.ts` is false while Polar is in test mode, so a test card can't unlock paid plans. It disables the buttons and unmounts the checkout endpoint.
+- **"AI recommended" badge** removed from images and thumbnails; it always marked the first result.
 - **Known, not fixed here:** a server killed mid-generation does not refund.
