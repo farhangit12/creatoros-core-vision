@@ -9,23 +9,20 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import type { Plugin } from "vite";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 
+const SERVER_ONLY_MODULES = new Set(["pg", "node:crypto", "node:async_hooks"]);
+
 /**
- * Redirects `pg` to a harmless stub, but only for client (non-SSR)
- * resolution -- the `options.ssr` flag on `resolveId` is Vite's original,
- * long-established SSR/client distinction (predates the newer per-
- * environment config surface, which was tried here first and confirmed
- * live to not actually take effect for either the client bundle or the
- * dependency optimizer -- this hook-based approach is more direct and
- * verified working both ways). See the comment further down for why this
- * redirect exists at all.
+ * Swaps Node-only modules for browser stubs, for client code only. This has to
+ * be a resolveId hook: a `resolve.alias` also reached the server build and
+ * broke real database writes.
  */
-function stubPgForClientOnly(): Plugin {
-  const stubPath = fileURLToPath(new URL("./src/lib/empty-pg-stub.ts", import.meta.url));
+function stubServerModulesForClient(): Plugin {
+  const stubPath = fileURLToPath(new URL("./src/lib/browser-stubs.ts", import.meta.url));
   return {
-    name: "stub-pg-for-client-only",
+    name: "stub-server-modules-for-client",
     enforce: "pre",
     resolveId(source, _importer, options) {
-      if (source === "pg" && !options.ssr) {
+      if (SERVER_ONLY_MODULES.has(source) && !options.ssr) {
         return stubPath;
       }
       return null;
@@ -74,31 +71,11 @@ export default defineConfig({
       },
     },
   },
-  // src/lib/server/*.ts files export createServerFn RPC stubs alongside plain
-  // helpers (e.g. requireUserId()) that import `@/lib/auth` for DB session
-  // lookups. TanStack's createServerFn transform strips the *handler bodies*
-  // for the client build, but dev-mode Vite still statically resolves the
-  // file's other top-level imports (including auth.ts -> src/db/index.ts ->
-  // `pg`) into the client dependency graph, since it doesn't tree-shake in
-  // dev. `pg`'s module graph references several Node builtins that don't
-  // exist in browsers (confirmed live via two successive crashes: `Buffer`,
-  // then a `class extends undefined` from a node:stream-derived class) --
-  // pre-bundling any of it client-side is always wrong, dev-mode-only dead
-  // weight (this dependency chain is never meaningfully exercised
-  // client-side) that broke the "Continue with Google" button (and would
-  // break any other button touching this same lazily-loaded chunk).
-  //
-  // Scoped to client-only resolution via stubPgForClientOnly() above -- a
-  // plain top-level `resolve.alias` was tried first and confirmed live to
-  // also reach the server/SSR build (breaking real DB writes, better-auth's
-  // own session insert hit the stub); an `environments.client`-scoped alias
-  // was tried next and confirmed live to just not take effect at all for
-  // either the browser or the dependency optimizer. The resolveId-hook
-  // approach below is verified live both ways: the browser no longer
-  // crashes loading this chunk, AND a real signup through the actual server
-  // still persists to Neon correctly.
+  // src/lib/server/*.ts files also import the database and auth code. Production
+  // builds drop that from the browser bundle, but dev mode does not, so those
+  // modules are stubbed there (see browser-stubs.ts).
   // sentrySourceMaps() must stay last.
-  plugins: [stubPgForClientOnly(), ...sentrySourceMaps()],
+  plugins: [stubServerModulesForClient(), ...sentrySourceMaps()],
   vite: {
     optimizeDeps: {
       exclude: ["pg"],
