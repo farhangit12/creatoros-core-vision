@@ -14,7 +14,13 @@ export function initSentryClient(): void {
   Sentry.init({
     dsn,
     environment: import.meta.env.MODE,
-    dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    },
   });
 }
 

@@ -1,10 +1,13 @@
 import { and, eq, gte, sql } from "drizzle-orm";
+import { UserError } from "@/lib/errors";
 import { db } from "@/db";
 import { aiGenerations, type aiFeatureValues } from "@/db/schema";
 
-export class DuplicateSubmissionError extends Error {
+export class DuplicateSubmissionError extends UserError {
   constructor() {
-    super("Looks like that already went through a moment ago — check your history before retrying.");
+    super(
+      "Looks like that already went through a moment ago — check your history before retrying.",
+    );
     this.name = "DuplicateSubmissionError";
   }
 }

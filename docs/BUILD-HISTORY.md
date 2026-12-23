@@ -652,3 +652,21 @@ Found with `tsc --noUnusedLocals --noUnusedParameters` plus a repo-wide referenc
 ## 2026-12-14 -- Bug scan and fixes
 
 Scan: `tsc` with unused checks, eslint (formatting rules off), grep for risky patterns (loose equality, `Math.random`, swallowed errors), review of the credit deduct/refund path (atomic, guarded by `balance >= cost`, ledger written in the same transaction -- no bug found). Fixed: Script Studio's platform picker set content type/duration from the *previous* platform (`platforms_lookup` ignored its argument); two stale `eslint-disable react/no-danger` comments that made eslint error on a missing rule; one more unused helper (`hasImageEdits`). Not run: browser testing, a full manual review of every route, load/race tests.
+
+## 2026-12-23 -- Phase 1 audit (fixes on `claude/phase1-audit`)
+
+Read every file in `src/lib/server`, the AI services, the agent loop, auth and the server entry.
+
+- **`main` repaired:** a direct push had bumped the build config package without its lockfile, so `npm ci` and all of CI failed. Restored the locked version; removed `bun.lock` and `roadmap.md`.
+- **Security:** reference-image URLs are only fetched from our own Cloudinary account (was: any URL). File and avatar records must point at the user's own upload folder (was: any key, and deleting the record deleted that asset). Unlinking content checks project ownership (was: could write activity rows into another user's project). Server functions send the browser only messages written for the user (`UserError`, `src/lib/errors.ts`); others are logged and become a generic message. Query values are stripped from logged database errors.
+- **Free quota:** the image limit now measures Cloudflare neurons used today. The old 1,500-a-day count was never reachable: a 1024px image is ~104 neurons, so 10,000 free neurons is ~96 images a day for the whole app. `DAILY_IMAGE_CAP` is gone. Agent steps count toward the Scale daily cap. Feedback emails: 5 per user per day.
+- **Bugs:** double monthly credit reset and settings-creation race; reference images over ~3 MB failed on Vercel (now uploaded directly); replaced avatars were never deleted from storage; prompts were kept in server memory; server-function failures were never logged; pages did not hydrate in `npm run dev`; `npm run lint` scanned build output and never finished; external calls had no timeout.
+- **Fake content removed:** thumbnails claimed one version "tests best for CTR". Nothing had been tested.
+- **Tests:** `npm run test:db` runs ownership, upload and credit tests on a throwaway local Postgres (also in CI). Of the first 12, 7 fail on the code before this change. CI also runs lint and now really fails on high-severity advisories.
+- **Credits:** taken before the AI call under a row lock and refunded if it fails or is stopped (`withCredits`). Before, they were only checked first, so parallel requests could start more work than the balance covered.
+- **Lists:** capped at 1,000 rows (`MAX_LIST_ROWS`); older rows past that are not shown until paging exists.
+- **Checks:** the source is formatted, lint has 0 findings, `npm audit` 0 advisories, and CI runs all of it on `claude/**` branches too.
+- **Lovable removed from the build:** `vite.config.ts` loads the plugins directly instead of through `@lovable.dev/vite-tanstack-config`. Same production output.
+- **Checkout off:** `CHECKOUT_ENABLED` in `src/lib/credits.ts` is false while Polar is in test mode, so a test card can't unlock paid plans. It disables the buttons and unmounts the checkout endpoint.
+- **"AI recommended" badge** removed from images and thumbnails; it always marked the first result.
+- **Known, not fixed here:** a server killed mid-generation does not refund.

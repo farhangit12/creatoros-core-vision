@@ -86,7 +86,8 @@ async function attemptSsrRender(
 // Intentionally narrow -- broad enough to catch this one confirmed failure
 // class, not so broad it retries arbitrary application errors that might
 // not be safe to re-run.
-const RETRYABLE_DB_ERROR_PATTERN = /query read timeout|timeout exceeded when trying to connect|ECONNRESET|ECONNREFUSED/i;
+const RETRYABLE_DB_ERROR_PATTERN =
+  /query read timeout|timeout exceeded when trying to connect|ECONNRESET|ECONNREFUSED/i;
 
 // drizzle-orm wraps every real driver error in its own `DrizzleQueryError`
 // (message: "Failed query: <sql>...") and puts the actual underlying pg
@@ -151,7 +152,11 @@ export default {
   },
 };
 
-async function handleRequest(request: Request, pathname: string, requestId: string): Promise<Response> {
+async function handleRequest(
+  request: Request,
+  pathname: string,
+  requestId: string,
+): Promise<Response> {
   if (pathname === "/api/health") {
     return checkHealth();
   }
@@ -192,7 +197,10 @@ async function handleRequest(request: Request, pathname: string, requestId: stri
     } catch (error) {
       logger.error("auth.handler failed", { requestId, pathname }, error);
       if (!isRetryableDbError(error)) throw error;
-      logger.warn("Retrying auth.handler after a transient DB error (thrown)", { requestId, pathname });
+      logger.warn("Retrying auth.handler after a transient DB error (thrown)", {
+        requestId,
+        pathname,
+      });
       try {
         return await auth.handler(retryRequest);
       } catch (retryError) {
@@ -239,7 +247,11 @@ async function handleRequest(request: Request, pathname: string, requestId: stri
         });
         return await auth.handler(retryRequest);
       }
-      logger.error("auth.handler returned 500 (not recognized as retryable)", { requestId, pathname }, recovered);
+      logger.error(
+        "auth.handler returned 500 (not recognized as retryable)",
+        { requestId, pathname },
+        recovered,
+      );
     }
     return response;
   }

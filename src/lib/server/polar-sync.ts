@@ -68,7 +68,11 @@ export async function syncPolarSubscriptionState(userId: string): Promise<void> 
       }
     });
     if (wasPaid) {
-      await recordAuditEvent({ userId, event: "plan_downgraded", metadata: { from: account.planId } });
+      await recordAuditEvent({
+        userId,
+        event: "plan_downgraded",
+        metadata: { from: account.planId },
+      });
     }
     return;
   }
@@ -80,13 +84,16 @@ export async function syncPolarSubscriptionState(userId: string): Promise<void> 
     return;
   }
   const plan = PLANS[planId];
-  const subscriptionStatus = activeSubscription.cancelAtPeriodEnd ? "canceled" : activeSubscription.status;
+  const subscriptionStatus = activeSubscription.cancelAtPeriodEnd
+    ? "canceled"
+    : activeSubscription.status;
 
   // A real payment (first purchase or renewal) opens a period end further
   // out than what we currently have stored -- grant the plan's credits.
   // Otherwise this is just a status refresh within the same period (e.g. a
   // cancellation flips cancelAtPeriodEnd without a new grant).
-  const isNewGrant = activeSubscription.currentPeriodEnd.getTime() > new Date(account.renewsAt).getTime();
+  const isNewGrant =
+    activeSubscription.currentPeriodEnd.getTime() > new Date(account.renewsAt).getTime();
 
   if (isNewGrant) {
     const newBalance = plan.unlimited ? account.balance : plan.monthlyCredits;

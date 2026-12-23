@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { agentRun, agentStep } from "@/db/schema";
 import { generateText } from "@/lib/ai/router";
 import { CREDIT_COSTS } from "@/lib/credits";
@@ -20,8 +20,7 @@ import {
 } from "@/lib/agent/loop";
 import { createLlmPlanner } from "@/lib/agent/llm-planner";
 import {
-  checkAndReserveCredits,
-  deductCredits,
+  chargeCredits,
   refundCredits,
   DailyCreditCapExceededError,
   InsufficientCreditsError,
@@ -36,12 +35,6 @@ import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
 const MAX_TOOL_CALLS = 4;
 const STEP_TIMEOUT_MS = 25_000;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) throw new Error("Not authenticated.");
-  return session.user.id;
-}
 
 // The allow-list: the ONLY things an agent can do. Each goes through the same
 // userId-scoped helpers the UI uses, so the agent gets no extra privileges.
@@ -150,8 +143,7 @@ function buildDeps(userId: string, runId: string): AgentDeps {
     // Metered per planner call. Out of credits / daily cap => run stops cleanly.
     async charge() {
       try {
-        await checkAndReserveCredits(userId, cost);
-        await deductCredits({ userId, cost, reason: "agent_step" });
+        await chargeCredits({ userId, cost, reason: "agent_step" });
       } catch (error) {
         if (
           error instanceof InsufficientCreditsError ||
@@ -217,11 +209,11 @@ export const resolveAgentApproval = createServerFn({ method: "POST" })
         data.runId,
         data.approve,
       );
-      if (!run) throw new Error("Run not found.");
+      if (!run) throw new UserError("Run not found.");
       return serializeRun(run);
     } catch (error) {
       if (error instanceof NotAwaitingApprovalError)
-        throw new Error("This run is not waiting for approval.");
+        throw new UserError("This run is not waiting for approval.");
       throw error;
     }
   });
@@ -231,7 +223,7 @@ export const getAgentRun = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     const run = await dbStore().getRun(userId, data.runId);
-    if (!run) throw new Error("Run not found.");
+    if (!run) throw new UserError("Run not found.");
     return serializeRun(run);
   });
 

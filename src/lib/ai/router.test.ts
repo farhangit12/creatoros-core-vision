@@ -74,13 +74,17 @@ describe("generateText streaming", () => {
   }
 
   it("forwards deltas from a streaming provider", async () => {
-    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(async (_r, onDelta: (t: string) => void) => {
-      onDelta("a");
-      onDelta("b");
-      return ok("ab");
-    });
+    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(
+      async (_r, onDelta: (t: string) => void) => {
+        onDelta("a");
+        onDelta("b");
+        return ok("ab");
+      },
+    );
     const seen: string[] = [];
-    const r = await (await freshGenerateText())("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
+    const r = await (
+      await freshGenerateText()
+    )("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
     expect(seen).toEqual(["a", "b"]);
     expect(r.result.content).toBe("ab");
   });
@@ -88,27 +92,37 @@ describe("generateText streaming", () => {
   it("emits the whole reply as one delta for a non-streaming provider", async () => {
     h.primary.generate.mockResolvedValue(ok("whole"));
     const seen: string[] = [];
-    await (await freshGenerateText())("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
+    await (
+      await freshGenerateText()
+    )("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
     expect(seen).toEqual(["whole"]);
   });
 
   it("falls back when the stream fails before any text", async () => {
-    (h.primary as { generateStream?: unknown }).generateStream = vi.fn().mockRejectedValue(new (await freshError())("limited", 429));
+    (h.primary as { generateStream?: unknown }).generateStream = vi
+      .fn()
+      .mockRejectedValue(new (await freshError())("limited", 429));
     h.fallback.generate.mockResolvedValue(ok("b"));
     const seen: string[] = [];
-    const r = await (await freshGenerateText())("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
+    const r = await (
+      await freshGenerateText()
+    )("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
     expect(r.fellBack).toBe(true);
     expect(seen).toEqual(["b"]);
   });
 
   it("does NOT fall back once text was already delivered (would duplicate output)", async () => {
     const FreshError = await freshError();
-    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(async (_r, onDelta: (t: string) => void) => {
-      onDelta("partial");
-      throw new FreshError("upstream died", 503);
-    });
+    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(
+      async (_r, onDelta: (t: string) => void) => {
+        onDelta("partial");
+        throw new FreshError("upstream died", 503);
+      },
+    );
     const generate = await freshGenerateText();
-    await expect(generate("chat", { prompt: "hi" }, undefined, () => undefined)).rejects.toThrow("upstream died");
+    await expect(generate("chat", { prompt: "hi" }, undefined, () => undefined)).rejects.toThrow(
+      "upstream died",
+    );
     expect(h.fallback.generate).not.toHaveBeenCalled();
   });
 });
@@ -141,7 +155,9 @@ describe("generateText stop (user cancel)", () => {
     const { generateText: generate } = await import("./router");
     const outer = new AbortController();
     outer.abort();
-    await expect(generate("chat", { prompt: "hi", signal: outer.signal })).rejects.toThrow("Generation stopped.");
+    await expect(generate("chat", { prompt: "hi", signal: outer.signal })).rejects.toThrow(
+      "Generation stopped.",
+    );
     expect(h.primary.generate).not.toHaveBeenCalled();
   });
 });

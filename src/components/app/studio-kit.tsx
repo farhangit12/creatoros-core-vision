@@ -21,9 +21,7 @@ export function Panel({
   bodyClassName?: string;
 }) {
   return (
-    <section
-      className={cn("rounded-xl border border-border bg-surface", className)}
-    >
+    <section className={cn("rounded-xl border border-border bg-surface", className)}>
       {title ? (
         <header className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-3.5">
           <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-subtle">
@@ -119,9 +117,7 @@ export function PlatformPicker({
                   : "border-border bg-surface-2 text-text-subtle hover:text-foreground",
               )}
             >
-              <p.icon
-                className={cn("size-4.5", value === p.id && "text-accent-brand")}
-              />
+              <p.icon className={cn("size-4.5", value === p.id && "text-accent-brand")} />
             </button>
           </TooltipTrigger>
           <TooltipContent>{p.label}</TooltipContent>
@@ -131,6 +127,7 @@ export function PlatformPicker({
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function usePlatform(initial: PlatformId = "youtube") {
   const [id, setId] = useState<PlatformId>(initial);
   const platform = platforms.find((p) => p.id === id) as Platform;
@@ -234,13 +231,9 @@ export function OptionCard({
           ) : null}
         </div>
       </div>
-      {title ? (
-        <p className="text-[14px] font-medium text-foreground">{title}</p>
-      ) : null}
+      {title ? <p className="text-[14px] font-medium text-foreground">{title}</p> : null}
       {children}
-      {meta ? (
-        <p className="mt-3 font-mono text-[10px] text-text-subtle">{meta}</p>
-      ) : null}
+      {meta ? <p className="mt-3 font-mono text-[10px] text-text-subtle">{meta}</p> : null}
       {footer ? <div className="mt-4">{footer}</div> : null}
     </div>
   );
@@ -308,7 +301,9 @@ export function StatusPill({
 export function CostHint({ credits, balance }: { credits: number; balance?: number | undefined }) {
   const insufficient = balance !== undefined && balance < credits;
   return (
-    <span className={cn("font-mono text-[11px]", insufficient ? "text-danger" : "text-text-subtle")}>
+    <span
+      className={cn("font-mono text-[11px]", insufficient ? "text-danger" : "text-text-subtle")}
+    >
       ≈ {credits} credits{insufficient ? " — not enough balance" : ""}
     </span>
   );
@@ -325,7 +320,5 @@ export function GeneratingState({ label = "Generating" }: { label?: string }) {
 
 /** Skeleton block for loading placeholders. */
 export function WireLine({ className }: { className?: string }) {
-  return (
-    <div className={cn("animate-pulse rounded bg-surface-3/70", className)} />
-  );
+  return <div className={cn("animate-pulse rounded bg-surface-3/70", className)} />;
 }

@@ -20,7 +20,13 @@ function start(Sentry: NodeSentry): boolean {
     dsn,
     environment: process.env["VERCEL_ENV"] ?? "development",
     release: process.env["VERCEL_GIT_COMMIT_SHA"],
-    dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    },
   });
   started = true;
   return true;
@@ -28,7 +34,8 @@ function start(Sentry: NodeSentry): boolean {
 
 /** Sends one error. `requestId` is the only context attached. Never throws. */
 export async function reportServerError(error: unknown, requestId?: string): Promise<void> {
-  if (typeof window !== "undefined" || typeof process === "undefined" || !process.env["SENTRY_DSN"]) return;
+  if (typeof window !== "undefined" || typeof process === "undefined" || !process.env["SENTRY_DSN"])
+    return;
   try {
     const [Sentry, { executionContextStorage }] = await Promise.all([
       import("@sentry/node"),

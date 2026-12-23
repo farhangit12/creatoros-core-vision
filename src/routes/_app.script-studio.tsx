@@ -46,12 +46,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { generateScriptAction, rewriteScriptAction } from "@/lib/server/ai/script-studio";
 import { getGeneration } from "@/lib/server/ai/history";
 import { getUserSettings } from "@/lib/server/settings";
@@ -71,9 +66,17 @@ export const Route = createFileRoute("/_app/script-studio")({
   head: () => ({
     meta: [
       { title: "Script Studio — CreatorOS AI" },
-      { name: "description", content: "Draft, structure and refine long-form scripts with an editor built for spoken words." },
+      {
+        name: "description",
+        content:
+          "Draft, structure and refine long-form scripts with an editor built for spoken words.",
+      },
       { property: "og:title", content: "Script Studio — CreatorOS AI" },
-      { property: "og:description", content: "Draft, structure and refine long-form scripts with an editor built for spoken words." },
+      {
+        property: "og:description",
+        content:
+          "Draft, structure and refine long-form scripts with an editor built for spoken words.",
+      },
     ],
   }),
   component: ScriptStudioPage,
@@ -86,7 +89,12 @@ const aiActions = [
   { key: "expand", label: "Expand", icon: Maximize2, credits: scriptRewriteCost("expand") },
   { key: "shorten", label: "Shorten", icon: Minimize2, credits: scriptRewriteCost("shorten") },
   { key: "improve", label: "Improve", icon: Wand2, credits: scriptRewriteCost("improve") },
-  { key: "continue", label: "Continue", icon: ArrowRightLeft, credits: scriptRewriteCost("continue") },
+  {
+    key: "continue",
+    label: "Continue",
+    icon: ArrowRightLeft,
+    credits: scriptRewriteCost("continue"),
+  },
 ];
 
 function ScriptStudioPage() {
@@ -119,6 +127,8 @@ function ScriptStudioPage() {
     if (settings?.defaultAiTone && tones.includes(settings.defaultAiTone)) {
       setTone(settings.defaultAiTone);
     }
+    // Only when the record changes: a background refetch must not overwrite what the user is typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.userId]);
   const [creativity, setCreativity] = useState([55]);
   const [multiOption, setMultiOption] = useState(true);
@@ -161,7 +171,8 @@ function ScriptStudioPage() {
           if (input.duration) setDuration(input.duration);
           if (input.tone) setTone(input.tone);
           if (input.language) setLanguage(input.language);
-          if (typeof input.creativity === "number") setCreativity([Math.round(input.creativity * 100)]);
+          if (typeof input.creativity === "number")
+            setCreativity([Math.round(input.creativity * 100)]);
           if (typeof input.multiOption === "boolean") setMultiOption(input.multiOption);
           setAudience(input.audience ?? "");
         }
@@ -212,7 +223,9 @@ function ScriptStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Couldn't generate a script. Try again."),
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't generate a script. Try again.",
+      ),
   });
 
   const handleGenerate = () => {
@@ -240,14 +253,18 @@ function ScriptStudioPage() {
       return targets.map((s, i) => ({ id: s.id, text: results[i]!.text }));
     },
     onSuccess: (updates) => {
-      setSections((prev) => prev.map((s) => {
-        const update = updates.find((u) => u.id === s.id);
-        return update ? { ...s, text: update.text } : s;
-      }));
+      setSections((prev) =>
+        prev.map((s) => {
+          const update = updates.find((u) => u.id === s.id);
+          return update ? { ...s, text: update.text } : s;
+        }),
+      );
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Couldn't rewrite that section. Try again."),
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't rewrite that section. Try again.",
+      ),
     onSettled: () => setProcessingAction(null),
   });
 
@@ -296,7 +313,11 @@ function ScriptStudioPage() {
 
   function exportPlainText() {
     if (sections.length === 0) return;
-    downloadBlob(`${title || "Untitled script"}\n\n${sections.map((s) => `${s.label}\n${s.text}`).join("\n\n")}`, "text/plain", "txt");
+    downloadBlob(
+      `${title || "Untitled script"}\n\n${sections.map((s) => `${s.label}\n${s.text}`).join("\n\n")}`,
+      "text/plain",
+      "txt",
+    );
   }
 
   function exportMarkdown() {
@@ -505,7 +526,9 @@ function ScriptStudioPage() {
                           // real deduction, not just a cosmetic estimate.
                           const totalCost = a.credits * Math.max(sections.length, 1);
                           const insufficient =
-                            creditAccount && !planUnlimited ? creditAccount.balance < totalCost : false;
+                            creditAccount && !planUnlimited
+                              ? creditAccount.balance < totalCost
+                              : false;
                           return (
                             <Tooltip key={a.key}>
                               <TooltipTrigger asChild>
@@ -543,7 +566,8 @@ function ScriptStudioPage() {
                                     size="sm"
                                     disabled={
                                       creditAccount && !planUnlimited
-                                        ? creditAccount.balance < scriptRewriteCost("tone-x") * Math.max(sections.length, 1)
+                                        ? creditAccount.balance <
+                                          scriptRewriteCost("tone-x") * Math.max(sections.length, 1)
                                         : false
                                     }
                                   >
@@ -620,7 +644,6 @@ function ScriptStudioPage() {
                   </Panel>
                 </div>
               ) : null}
-
             </>
           ) : null}
         </div>

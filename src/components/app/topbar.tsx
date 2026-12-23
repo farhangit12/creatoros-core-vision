@@ -74,9 +74,7 @@ export function Topbar({
         className="hidden h-9 w-[280px] items-center gap-2 rounded-lg border border-border bg-surface px-3 text-[13px] text-text-subtle transition-colors duration-150 hover:border-border hover:bg-surface-2 md:flex xl:w-[360px]"
       >
         <Search className="size-4 shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-left">
-          Search everything
-        </span>
+        <span className="min-w-0 flex-1 truncate text-left">Search everything</span>
         <kbd className="shrink-0 rounded border border-border bg-surface-2 px-1.5 py-0.5 font-mono text-[10px]">
           ⌘K
         </kbd>
@@ -102,9 +100,7 @@ export function Topbar({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-80 p-0 shadow-popover">
           <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
-            <span className="text-[13px] font-medium text-foreground">
-              Notifications
-            </span>
+            <span className="text-[13px] font-medium text-foreground">Notifications</span>
           </div>
           <div className="px-4 py-8 text-center">
             <p className="text-[13px] text-foreground">No notifications yet</p>
@@ -153,10 +149,7 @@ export function Topbar({
             <Link to="/help">Help &amp; FAQ</Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onSelect={handleSignOut}
-            className="text-danger focus:text-danger"
-          >
+          <DropdownMenuItem onSelect={handleSignOut} className="text-danger focus:text-danger">
             Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>

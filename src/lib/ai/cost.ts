@@ -43,7 +43,8 @@ const CLOUDFLARE_OUTPUT_TILE_MICROS = 287; // $0.000287
 export function estimateGroqCostMicros(usage: TokenUsage | null | undefined): number | null {
   if (!usage) return null;
   const inputMicros = (usage.promptTokens / 1_000_000) * GROQ_ESTIMATED_INPUT_PER_MILLION_MICROS;
-  const outputMicros = (usage.completionTokens / 1_000_000) * GROQ_ESTIMATED_OUTPUT_PER_MILLION_MICROS;
+  const outputMicros =
+    (usage.completionTokens / 1_000_000) * GROQ_ESTIMATED_OUTPUT_PER_MILLION_MICROS;
   return Math.round(inputMicros + outputMicros);
 }
 
@@ -57,7 +58,10 @@ export function openrouterFreeCostMicros(): number {
  * this with whichever provider actually served the request (router.ts can
  * fall back from Groq to OpenRouter mid-request), so the recorded cost
  * always matches who really generated the output. */
-export function estimateTextCostMicros(provider: string, usage: TokenUsage | null | undefined): number | null {
+export function estimateTextCostMicros(
+  provider: string,
+  usage: TokenUsage | null | undefined,
+): number | null {
   if (provider === "openrouter") return openrouterFreeCostMicros();
   if (provider === "groq") return estimateGroqCostMicros(usage);
   return null;
@@ -89,7 +93,8 @@ export function calculateCloudflareBatchCostMicros(
   hasReferenceImage: boolean,
 ): number {
   return assets.reduce(
-    (total, asset) => total + calculateCloudflareImageCostMicros(asset.width, asset.height, hasReferenceImage),
+    (total, asset) =>
+      total + calculateCloudflareImageCostMicros(asset.width, asset.height, hasReferenceImage),
     0,
   );
 }

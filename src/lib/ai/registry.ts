@@ -1,7 +1,4 @@
-import { mockImageProvider } from "./providers/image/mock";
 import { cloudflareImageProvider } from "./providers/image/cloudflare";
-import { mockTextProvider } from "./providers/text/mock";
-import { geminiTextProvider } from "./providers/text/gemini";
 import { openrouterTextProvider } from "./providers/text/openrouter";
 import { groqTextProvider } from "./providers/text/groq";
 import type { ImageProvider, TextProvider } from "./providers/types";
@@ -82,12 +79,6 @@ const registry: Record<TextOperation | ImageOperation, OperationConfig> = {
     model: GROQ_TEXT_MODEL,
     fallback: FREE_FALLBACK,
   },
-  "structured.generate": {
-    operation: "structured.generate",
-    feature: "chat",
-    provider: mockTextProvider.id,
-    model: "mock-text-precise",
-  },
   "image.generate": {
     operation: "image.generate",
     feature: "image-studio",
@@ -109,14 +100,11 @@ const registry: Record<TextOperation | ImageOperation, OperationConfig> = {
 };
 
 const textProviders: Record<string, TextProvider> = {
-  [mockTextProvider.id]: mockTextProvider,
-  [geminiTextProvider.id]: geminiTextProvider,
   [openrouterTextProvider.id]: openrouterTextProvider,
   [groqTextProvider.id]: groqTextProvider,
 };
 
 const imageProviders: Record<string, ImageProvider> = {
-  [mockImageProvider.id]: mockImageProvider,
   [cloudflareImageProvider.id]: cloudflareImageProvider,
 };
 

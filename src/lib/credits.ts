@@ -19,15 +19,12 @@ export interface PlanDefinition {
   unlimited?: boolean;
 }
 
-// Scale's credits were halved from an earlier 8,000/mo draft after checking
-// real backend capacity: the image pipeline runs on Cloudflare Workers AI's
-// free tier, a shared ~2,000 small-image-generations/day ceiling for the
-// WHOLE app, not per user. At 8,000cr a single Scale user spending it all on
-// single images (3cr each) could burst to ~88 images/day alone -- enough to
-// meaningfully threaten the shared daily budget. 4,000cr keeps that worst
-// case around ~44/day, still clearly bigger than Pro without being able to
-// single-handedly starve everyone else. See the Global image-generation
-// safety valve in server/credits.ts for the actual technical backstop.
+// The real ceiling on images is the shared free Cloudflare quota, enforced for all users together by
+// checkGlobalImageCapacity in server/credits.ts.
+/** Paid plans can't be bought while payments are in test mode: a free test card would unlock Pro or
+ * Scale and use up the AI quota everyone shares. Also removes the checkout endpoint (auth.ts). */
+export const CHECKOUT_ENABLED: boolean = false;
+
 export const PLANS: Record<PlanId, PlanDefinition> = {
   free: { id: "free", name: "Free", monthlyPriceUsd: 0, monthlyCredits: 150 },
   pro: { id: "pro", name: "Pro", monthlyPriceUsd: 29, monthlyCredits: 2000 },

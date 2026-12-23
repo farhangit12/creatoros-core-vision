@@ -1,24 +1,38 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import {
+  type Json,
+  recordFailedGeneration,
+  toDbGeneration,
+  toSerializableGeneration,
+} from "@/lib/server/ai/generation-records";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { aiConversations, aiGenerations, aiMessages } from "@/db/schema";
 import { chat } from "@/lib/ai/text-service";
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
-import { resolveOperation } from "@/lib/ai/registry";
-import type { ChatMessage, ChatRole, GenerationRecord } from "@/lib/ai/types";
+import type { ChatMessage, ChatRole } from "@/lib/ai/types";
 import { buildAttachmentContext } from "@/lib/server/ai/chat-attachments";
-import { createUploadSignature, type UploadSignature } from "@/lib/server/files-storage";
-import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
+import {
+  createUploadSignature,
+  uploadFolder,
+  type UploadSignature,
+} from "@/lib/server/files-storage";
+import { getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
 import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 import { fitToBudget } from "@/lib/ai/context";
 import { generateText } from "@/lib/ai/router";
 import { summarizeDropped } from "@/lib/ai/summarize";
-import { UNTRUSTED_RULE, detectInjection, sanitizeOutput, wrapUntrusted } from "@/lib/ai/guardrails";
+import {
+  UNTRUSTED_RULE,
+  detectInjection,
+  sanitizeOutput,
+  wrapUntrusted,
+} from "@/lib/ai/guardrails";
 import { logger } from "@/lib/server/logger";
 import { buildRetrievalContext } from "@/lib/server/knowledge";
 
@@ -29,22 +43,8 @@ export type MessageRecord = typeof aiMessages.$inferSelect;
 const CHAT_CONTEXT_BUDGET_TOKENS = 6000;
 const MAX_ASSISTANT_CHARS = 20_000;
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
 function toSerializableMessage(row: MessageRecord) {
   return { ...row, metadata: row.metadata as Json };
-}
-
-function toSerializableGeneration(generation: GenerationRecord) {
-  return { ...generation, input: generation.input as Json, output: generation.output as Json };
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
 }
 
 function assertRow<T>(row: T | undefined, message: string): T {
@@ -65,63 +65,15 @@ function deriveConversationTitle(text: string): string {
   return `${cleaned.slice(0, TITLE_MAX_LENGTH).trimEnd()}…`;
 }
 
-async function loadOwnedConversation(userId: string, conversationId: string): Promise<ConversationRecord> {
+async function loadOwnedConversation(
+  userId: string,
+  conversationId: string,
+): Promise<ConversationRecord> {
   const [conversation] = await db
     .select()
     .from(aiConversations)
     .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
   return assertRow(conversation, "Conversation not found.");
-}
-
-function toDbGeneration(userId: string, generation: GenerationRecord) {
-  return {
-    id: generation.id,
-    userId,
-    conversationId: generation.conversationId,
-    feature: generation.feature,
-    operation: generation.operation,
-    provider: generation.provider,
-    model: generation.model,
-    status: generation.status,
-    input: generation.input,
-    output: generation.output,
-    errorMessage: generation.errorMessage,
-    promptTokens: generation.usage?.promptTokens ?? null,
-    completionTokens: generation.usage?.completionTokens ?? null,
-    totalTokens: generation.usage?.totalTokens ?? null,
-    costCents: generation.costCents,
-    costMicros: generation.costMicros,
-    durationMs: generation.durationMs,
-    createdAt: new Date(generation.createdAt),
-    completedAt: generation.completedAt ? new Date(generation.completedAt) : null,
-  };
-}
-
-async function recordFailedGeneration(params: {
-  userId: string;
-  conversationId: string;
-  input: unknown;
-  error: unknown;
-  startedAt: Date;
-}): Promise<void> {
-  const config = resolveOperation("chat");
-  const completedAt = new Date();
-  await db.insert(aiGenerations).values({
-    id: crypto.randomUUID(),
-    userId: params.userId,
-    conversationId: params.conversationId,
-    feature: config.feature,
-    operation: config.operation,
-    provider: config.provider,
-    model: config.model,
-    status: "failed",
-    input: params.input,
-    output: null,
-    errorMessage: params.error instanceof Error ? params.error.message : "Chat generation failed.",
-    durationMs: completedAt.getTime() - params.startedAt.getTime(),
-    createdAt: params.startedAt,
-    completedAt,
-  });
 }
 
 const conversationIdSchema = z.object({ conversationId: z.string().min(1) });
@@ -155,7 +107,8 @@ export const listConversations = createServerFn({ method: "GET" }).handler(async
     .select()
     .from(aiConversations)
     .where(and(eq(aiConversations.userId, userId), eq(aiConversations.feature, "chat")))
-    .orderBy(desc(aiConversations.updatedAt));
+    .orderBy(desc(aiConversations.updatedAt))
+    .limit(MAX_LIST_ROWS);
 });
 
 export const getConversationMessages = createServerFn({ method: "GET" })
@@ -167,14 +120,15 @@ export const getConversationMessages = createServerFn({ method: "GET" })
       .select()
       .from(aiMessages)
       .where(and(eq(aiMessages.conversationId, data.conversationId), eq(aiMessages.userId, userId)))
-      .orderBy(aiMessages.createdAt);
-    return rows.map(toSerializableMessage);
+      .orderBy(desc(aiMessages.createdAt))
+      .limit(MAX_LIST_ROWS);
+    return rows.reverse().map(toSerializableMessage);
   });
 
 export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
-    return createUploadSignature(userId, `creatoros-chat-attachments/${userId}`);
+    return createUploadSignature(uploadFolder("chat-attachments", userId));
   },
 );
 
@@ -196,7 +150,15 @@ export async function runChatTurn(
   if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
     throw new FeatureNotAvailableError("chat.attachments");
   }
-  await checkAndReserveCredits(userId, CREDIT_COSTS.chat);
+  return withCredits(userId, CREDIT_COSTS.chat, () => answerMessage(userId, data, onDelta, signal));
+}
+
+async function answerMessage(
+  userId: string,
+  data: SendMessageInput,
+  onDelta?: (text: string) => void,
+  signal?: AbortSignal,
+) {
   const startedAt = new Date();
 
   const conversation = data.conversationId
@@ -211,11 +173,14 @@ export async function runChatTurn(
         "Failed to create conversation.",
       );
 
-  const priorMessages = await db
-    .select()
-    .from(aiMessages)
-    .where(eq(aiMessages.conversationId, conversation.id))
-    .orderBy(aiMessages.createdAt);
+  const priorMessages = (
+    await db
+      .select()
+      .from(aiMessages)
+      .where(eq(aiMessages.conversationId, conversation.id))
+      .orderBy(desc(aiMessages.createdAt))
+      .limit(MAX_LIST_ROWS)
+  ).reverse();
 
   const [userMessageRow] = await db
     .insert(aiMessages)
@@ -256,7 +221,9 @@ export async function runChatTurn(
   const earlierSummary = await summarizeDropped(
     conversation.id,
     fullThread.slice(0, fullThread.length - windowed.length),
-    async (prompt) => (await generateText("chat", { messages: [{ role: "user", content: prompt }] })).result.content,
+    async (prompt) =>
+      (await generateText("chat", { messages: [{ role: "user", content: prompt }] })).result
+        .content,
   );
   // Retrieval is best-effort: if it fails (or finds nothing) chat still works.
   let retrievalContext: string | null = null;
@@ -275,7 +242,12 @@ export async function runChatTurn(
       ? [{ role: "system" as const, content: UNTRUSTED_RULE }]
       : []),
     ...(earlierSummary
-      ? [{ role: "system" as const, content: wrapUntrusted(`Summary of the earlier conversation:\n${earlierSummary}`) }]
+      ? [
+          {
+            role: "system" as const,
+            content: wrapUntrusted(`Summary of the earlier conversation:\n${earlierSummary}`),
+          },
+        ]
       : []),
     ...(retrievalContext ? [{ role: "system" as const, content: retrievalContext }] : []),
   ];
@@ -305,7 +277,6 @@ export async function runChatTurn(
       .returning();
 
     await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-    await deductCredits({ userId, cost: CREDIT_COSTS.chat, generationId: result.generation.id });
     const titleUpdate =
       priorMessages.length === 0 && !conversation.title
         ? { title: deriveConversationTitle(data.content) }
@@ -323,6 +294,7 @@ export async function runChatTurn(
   } catch (error) {
     await recordFailedGeneration({
       userId,
+      operation: "chat",
       conversationId: conversation.id,
       input: { messages: history, tone: data.tone },
       error,
@@ -385,7 +357,9 @@ export const clearConversationMessages = createServerFn({ method: "POST" })
     await loadOwnedConversation(userId, data.conversationId);
     await db
       .delete(aiMessages)
-      .where(and(eq(aiMessages.conversationId, data.conversationId), eq(aiMessages.userId, userId)));
+      .where(
+        and(eq(aiMessages.conversationId, data.conversationId), eq(aiMessages.userId, userId)),
+      );
     await db
       .update(aiConversations)
       .set({ updatedAt: new Date() })

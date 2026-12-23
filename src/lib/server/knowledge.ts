@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { aiMemory, documentChunk, files } from "@/db/schema";
 import { chunkText } from "@/lib/ai/chunker";
 import { getEmbedder } from "@/lib/ai/embeddings";
@@ -20,12 +20,6 @@ const MAX_CANDIDATE_CHUNKS = 2000;
 const MAX_CANDIDATE_MEMORIES = 500;
 const MAX_INDEX_CHARS = 100_000;
 const MAX_MEMORIES_PER_USER = 500;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) throw new Error("Not authenticated.");
-  return session.user.id;
-}
 
 /** Top-k relevant excerpts (file chunks + memories) for this user only. */
 export async function retrieveContext(userId: string, query: string, k = 4) {
@@ -98,7 +92,7 @@ export const indexFileAction = createServerFn({ method: "POST" })
       .from(files)
       .where(and(eq(files.id, data.fileId), eq(files.userId, userId)))
       .limit(1);
-    if (!file) throw new Error("File not found."); // same answer for "not yours" and "missing"
+    if (!file) throw new UserError("File not found."); // same answer for "not yours" and "missing"
 
     const text = await extractPlainText(file.url, file.mimeType, MAX_INDEX_CHARS);
     const chunks = chunkText(text).slice(0, MAX_CHUNKS_PER_FILE);
@@ -136,7 +130,7 @@ export async function createMemoryForUser(userId: string, content: string) {
     .where(and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
     .limit(MAX_MEMORIES_PER_USER);
   if (existing.length >= MAX_MEMORIES_PER_USER)
-    throw new Error("Memory limit reached. Delete some memories first.");
+    throw new UserError("Memory limit reached. Delete some memories first.");
   const embedding = (await getEmbedder().embed([content]))[0]!;
   const [row] = await db
     .insert(aiMemory)
@@ -174,7 +168,7 @@ export const deleteMemory = createServerFn({ method: "POST" })
       .set({ deletedAt: new Date() }) // soft delete
       .where(and(eq(aiMemory.id, data.id), eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
       .returning({ id: aiMemory.id });
-    if (updated.length === 0) throw new Error("Memory not found.");
+    if (updated.length === 0) throw new UserError("Memory not found.");
     return { ok: true };
   });
 

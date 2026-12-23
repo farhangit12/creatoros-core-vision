@@ -182,7 +182,11 @@ function ContentItemDialog({
         <div className="space-y-4 py-2">
           <div className="space-y-2">
             <Label className="text-[12px] text-text-muted">Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Behind the scenes reel" />
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Behind the scenes reel"
+            />
           </div>
           {coverImage ? (
             <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/60 p-2.5">
@@ -206,10 +210,14 @@ function ContentItemDialog({
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Platform</Label>
               <Select value={platform} onValueChange={(v) => setPlatform(v as PlatformId)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {platforms.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -217,11 +225,15 @@ function ContentItemDialog({
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Project</Label>
               <Select value={projectId} onValueChange={setProjectId}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NO_PROJECT_VALUE}>No project</SelectItem>
                   {projectOptions.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -231,10 +243,14 @@ function ContentItemDialog({
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Stage</Label>
               <Select value={stage} onValueChange={(v) => setStage(v as Stage)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {pipelineStages.map((s) => (
-                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -389,7 +405,10 @@ function ContentPlannerPage() {
     queryFn: () => listProjectsFn(),
   });
 
-  const projectsById = useMemo(() => new Map(projectOptions.map((p) => [p.id, p.name])), [projectOptions]);
+  const projectsById = useMemo(
+    () => new Map(projectOptions.map((p) => [p.id, p.name])),
+    [projectOptions],
+  );
 
   function invalidatePlannerData() {
     queryClient.invalidateQueries({ queryKey: PLANNER_QUERY_KEY });
@@ -483,7 +502,10 @@ function ContentPlannerPage() {
   const [stageFilter, setStageFilter] = useState<string>("all");
   const [dragOverDay, setDragOverDay] = useState<number | null>(null);
   const [dialogState, setDialogState] = useState<
-    | { mode: "create"; prefill?: { title: string; platform: PlatformId; coverImage: string | null } }
+    | {
+        mode: "create";
+        prefill?: { title: string; platform: PlatformId; coverImage: string | null };
+      }
     | { mode: "edit"; card: PlannerItemRecord }
     | null
   >(null);
@@ -504,11 +526,15 @@ function ContentPlannerPage() {
   }, [search.title, search.platform, search.coverImage]);
 
   function goToPrevious() {
-    setViewDate((d) => (view === "Month" ? addMonths(d, -1) : view === "Week" ? addWeeks(d, -1) : addDays(d, -1)));
+    setViewDate((d) =>
+      view === "Month" ? addMonths(d, -1) : view === "Week" ? addWeeks(d, -1) : addDays(d, -1),
+    );
   }
 
   function goToNext() {
-    setViewDate((d) => (view === "Month" ? addMonths(d, 1) : view === "Week" ? addWeeks(d, 1) : addDays(d, 1)));
+    setViewDate((d) =>
+      view === "Month" ? addMonths(d, 1) : view === "Week" ? addWeeks(d, 1) : addDays(d, 1),
+    );
   }
 
   const headerLabel =
@@ -568,7 +594,9 @@ function ContentPlannerPage() {
   }
 
   function renderCard(c: PlannerItemRecord) {
-    const projectName = c.projectId ? (projectsById.get(c.projectId) ?? "Unknown project") : "No project";
+    const projectName = c.projectId
+      ? (projectsById.get(c.projectId) ?? "Unknown project")
+      : "No project";
     return (
       <MiniCard
         key={c.id}
@@ -579,7 +607,9 @@ function ContentPlannerPage() {
         onDuplicate={() => duplicateMutation.mutate(c)}
         onDelete={() => deleteMutation.mutate(c.id)}
         onOpenProject={
-          c.projectId ? () => navigate({ to: "/projects/$projectId", params: { projectId: c.projectId! } }) : undefined
+          c.projectId
+            ? () => navigate({ to: "/projects/$projectId", params: { projectId: c.projectId! } })
+            : undefined
         }
       />
     );
@@ -613,7 +643,13 @@ function ContentPlannerPage() {
       />
 
       <ContentItemDialog
-        key={dialogState === null ? "closed" : dialogState.mode === "edit" ? dialogState.card.id : "create"}
+        key={
+          dialogState === null
+            ? "closed"
+            : dialogState.mode === "edit"
+              ? dialogState.card.id
+              : "create"
+        }
         open={dialogState !== null}
         onOpenChange={(open) => {
           if (!open) setDialogState(null);
@@ -642,7 +678,9 @@ function ContentPlannerPage() {
                 onClick={() => setView(v)}
                 className={cn(
                   "rounded-md px-3 py-1.5 text-[12px] transition-colors duration-150",
-                  view === v ? "bg-surface text-foreground" : "text-text-muted hover:text-foreground",
+                  view === v
+                    ? "bg-surface text-foreground"
+                    : "text-text-muted hover:text-foreground",
                 )}
               >
                 {v}
@@ -672,29 +710,41 @@ function ContentPlannerPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Select value={platformFilter} onValueChange={setPlatformFilter}>
-            <SelectTrigger className="w-[150px]"><SelectValue placeholder="Platform" /></SelectTrigger>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Platform" />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All platforms</SelectItem>
               {platforms.map((p) => (
-                <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>
+                <SelectItem key={p.id} value={p.id}>
+                  {p.label}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={projectFilter} onValueChange={setProjectFilter}>
-            <SelectTrigger className="w-[170px]"><SelectValue placeholder="Project" /></SelectTrigger>
+            <SelectTrigger className="w-[170px]">
+              <SelectValue placeholder="Project" />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All projects</SelectItem>
               {projectOptions.map((p) => (
-                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Select value={stageFilter} onValueChange={setStageFilter}>
-            <SelectTrigger className="w-[150px]"><SelectValue placeholder="Stage" /></SelectTrigger>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue placeholder="Stage" />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All stages</SelectItem>
               {pipelineStages.map((s) => (
-                <SelectItem key={s} value={s}>{s}</SelectItem>
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -726,7 +776,10 @@ function ContentPlannerPage() {
         ) : view === "Month" ? (
           <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
             {weekdayLabels.map((d) => (
-              <div key={d} className="bg-surface-2 px-2 py-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
+              <div
+                key={d}
+                className="bg-surface-2 px-2 py-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle"
+              >
                 {d}
               </div>
             ))}
@@ -770,7 +823,10 @@ function ContentPlannerPage() {
         ) : view === "Week" ? (
           <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
             {weekViewDays.map((date) => (
-              <div key={date.getTime()} className="bg-surface-2 px-2 py-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
+              <div
+                key={date.getTime()}
+                className="bg-surface-2 px-2 py-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle"
+              >
                 {format(date, "EEE d")}
               </div>
             ))}
@@ -816,11 +872,20 @@ function ContentPlannerPage() {
               filtered
                 .filter((c) => isSameDay(new Date(c.scheduledAt), viewDate))
                 .map((c) => {
-                  const projectName = c.projectId ? (projectsById.get(c.projectId) ?? "Unknown project") : "No project";
+                  const projectName = c.projectId
+                    ? (projectsById.get(c.projectId) ?? "Unknown project")
+                    : "No project";
                   return (
-                    <div key={c.id} className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2.5">
+                    <div
+                      key={c.id}
+                      className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2.5"
+                    >
                       {c.coverImage ? (
-                        <img src={c.coverImage} alt="" className="size-9 shrink-0 rounded-md object-cover" />
+                        <img
+                          src={c.coverImage}
+                          alt=""
+                          className="size-9 shrink-0 rounded-md object-cover"
+                        />
                       ) : (
                         <PlatformIcon id={c.platform as PlatformId} className="size-4" />
                       )}
@@ -837,7 +902,11 @@ function ContentPlannerPage() {
                         onDelete={() => deleteMutation.mutate(c.id)}
                         onOpenProject={
                           c.projectId
-                            ? () => navigate({ to: "/projects/$projectId", params: { projectId: c.projectId! } })
+                            ? () =>
+                                navigate({
+                                  to: "/projects/$projectId",
+                                  params: { projectId: c.projectId! },
+                                })
                             : undefined
                         }
                       />
@@ -862,8 +931,12 @@ function ContentPlannerPage() {
                 className="flex min-h-[220px] flex-col gap-2 rounded-xl border border-border bg-surface p-3"
               >
                 <div className="flex items-center justify-between">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">{stage}</p>
-                  <span className="font-mono text-[10px] text-text-subtle">{stageCards.length}</span>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
+                    {stage}
+                  </p>
+                  <span className="font-mono text-[10px] text-text-subtle">
+                    {stageCards.length}
+                  </span>
                 </div>
                 <div className="flex flex-1 flex-col gap-2">
                   {stageCards.map((c) => renderCard(c))}

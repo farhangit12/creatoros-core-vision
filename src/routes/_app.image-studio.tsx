@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -54,7 +55,7 @@ import { cn } from "@/lib/utils";
 import {
   createImageVariationAction,
   generateImageAction,
-  uploadReferenceImageAction,
+  getReferenceImageUploadSignature,
 } from "@/lib/server/ai/image-studio";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
@@ -67,18 +68,8 @@ import { hasFeature, maxImageBatch } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
-
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read that file."));
-    reader.readAsDataURL(file);
-  });
-}
 
 /** Same Cloudinary "force download" pattern already used by the Files module,
  * generalized to also apply a format conversion and target dimensions via
@@ -95,9 +86,15 @@ export const Route = createFileRoute("/_app/image-studio")({
   head: () => ({
     meta: [
       { title: "Image Studio — CreatorOS AI" },
-      { name: "description", content: "Generate and iterate on brand-consistent imagery, covers and social assets." },
+      {
+        name: "description",
+        content: "Generate and iterate on brand-consistent imagery, covers and social assets.",
+      },
       { property: "og:title", content: "Image Studio — CreatorOS AI" },
-      { property: "og:description", content: "Generate and iterate on brand-consistent imagery, covers and social assets." },
+      {
+        property: "og:description",
+        content: "Generate and iterate on brand-consistent imagery, covers and social assets.",
+      },
     ],
   }),
   component: ImageStudioPage,
@@ -107,7 +104,7 @@ const useCases = ["Post", "Story", "Blog header", "Cover art", "B-roll frame"];
 const styles = ["Photoreal", "Illustration", "3D render", "Editorial", "Graphic"];
 const counts = [1, 2, 4] as const;
 
-type Img = { id: string; recommended: boolean; url: string };
+type Img = { id: string; url: string };
 
 function aspectClass(ratio: string) {
   if (ratio === "9:16") return "aspect-[9/16]";
@@ -183,7 +180,7 @@ function ImageStudioPage() {
   const [negativePrompt, setNegativePrompt] = useState("");
   const [overlayText, setOverlayText] = useState("");
   const [useCase, setUseCase] = useState(useCases[0] ?? "Post");
-  const [ratio, setRatio] = useState((platform.aspectRatios[0] ?? "16:9"));
+  const [ratio, setRatio] = useState(platform.aspectRatios[0] ?? "16:9");
   const [style, setStyle] = useState(styles[0] ?? "Photoreal");
   // Was hardcoded to 4 -- landed a Free-plan account (limit 2) on an
   // already-disabled Generate button on first load, before they'd touched
@@ -291,7 +288,7 @@ function ImageStudioPage() {
 
   const generateImageFn = useServerFn(generateImageAction);
   const createVariationFn = useServerFn(createImageVariationAction);
-  const uploadReferenceImageFn = useServerFn(uploadReferenceImageAction);
+  const getReferenceSignatureFn = useServerFn(getReferenceImageUploadSignature);
   const listProjectsFn = useServerFn(listProjects);
   const linkAssetToProjectFn = useServerFn(linkAssetToProject);
 
@@ -301,13 +298,16 @@ function ImageStudioPage() {
   });
 
   const linkToProjectMutation = useMutation({
-    mutationFn: (params: { assetId: string; projectId: string }) => linkAssetToProjectFn({ data: params }),
+    mutationFn: (params: { assetId: string; projectId: string }) =>
+      linkAssetToProjectFn({ data: params }),
     onSuccess: (_result, variables) => {
       const project = projectOptions.find((p) => p.id === variables.projectId);
       toast.success(project ? `Added to ${project.name}` : "Added to project");
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Couldn't add this image to the project.");
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't add this image to the project.",
+      );
     },
   });
 
@@ -324,8 +324,7 @@ function ImageStudioPage() {
     setReferencePreview(localPreview);
     setReferenceUploading(true);
     try {
-      const dataUrl = await readFileAsDataUrl(file);
-      const result = await uploadReferenceImageFn({ data: { dataUrl, mimeType: file.type } });
+      const result = await uploadFileToCloudinary(file, await getReferenceSignatureFn(), () => {});
       setReferenceImageUrl(result.url);
     } catch {
       toast.error("Couldn't upload that reference image. Try again.");
@@ -356,7 +355,7 @@ function ImageStudioPage() {
         },
       }),
     onSuccess: (result) => {
-      setImages(result.assets.map((a) => ({ id: a.id, recommended: a.recommended, url: a.url })));
+      setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
@@ -377,12 +376,14 @@ function ImageStudioPage() {
         },
       }),
     onSuccess: (result) => {
-      setImages(result.assets.map((a) => ({ id: a.id, recommended: a.recommended, url: a.url })));
+      setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Couldn't create a variation. Try again.");
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't create a variation. Try again.",
+      );
       setStatus("done");
     },
   });
@@ -523,7 +524,11 @@ function ImageStudioPage() {
                   e.target.value = "";
                 }}
               />
-              <PaidFeatureLock enabled={canReferenceImage} label="reference image upload" className="block">
+              <PaidFeatureLock
+                enabled={canReferenceImage}
+                label="reference image upload"
+                className="block"
+              >
                 {referencePreview ? (
                   <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/60 p-2.5">
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-surface-3">
@@ -592,12 +597,16 @@ function ImageStudioPage() {
               />
               {count > imageBatchLimit ? (
                 <p className="text-[11px] text-danger">
-                  Your plan allows up to {imageBatchLimit} at a time — upgrade to generate more per batch.
+                  Your plan allows up to {imageBatchLimit} at a time — upgrade to generate more per
+                  batch.
                 </p>
               ) : null}
             </Field>
             <div className="flex items-center justify-between pt-1">
-              <CostHint credits={imageCost(count)} balance={planUnlimited ? undefined : creditAccount?.balance} />
+              <CostHint
+                credits={imageCost(count)}
+                balance={planUnlimited ? undefined : creditAccount?.balance}
+              />
               <Button
                 size="sm"
                 onClick={generate}
@@ -605,7 +614,9 @@ function ImageStudioPage() {
                   status === "generating" ||
                   !prompt.trim() ||
                   count > imageBatchLimit ||
-                  (creditAccount && !planUnlimited ? creditAccount.balance < imageCost(count) : false)
+                  (creditAccount && !planUnlimited
+                    ? creditAccount.balance < imageCost(count)
+                    : false)
                 }
               >
                 {status === "generating" ? "Generating…" : "Generate"}
@@ -654,7 +665,9 @@ function ImageStudioPage() {
               </div>
             ) : compare ? (
               <div className="space-y-4">
-                <p className="text-[12px] text-text-subtle">Select two images to compare side by side.</p>
+                <p className="text-[12px] text-text-subtle">
+                  Select two images to compare side by side.
+                </p>
                 <div className="flex flex-wrap gap-2">
                   {images.map((img, i) => (
                     <button
@@ -698,7 +711,6 @@ function ImageStudioPage() {
                   <OptionCard
                     key={img.id}
                     label={`Image ${i + 1}`}
-                    recommended={img.recommended}
                     selected={selected === img.id}
                     onSelect={() => setSelected(img.id)}
                     footer={
@@ -708,7 +720,9 @@ function ImageStudioPage() {
                           variant="outline"
                           className="w-full"
                           disabled={
-                            creditAccount && !planUnlimited ? creditAccount.balance < imageCost(count) : false
+                            creditAccount && !planUnlimited
+                              ? creditAccount.balance < imageCost(count)
+                              : false
                           }
                           onClick={(e) => {
                             e.stopPropagation();
@@ -723,7 +737,9 @@ function ImageStudioPage() {
                           variant="outline"
                           className="w-full"
                           disabled={
-                            creditAccount && !planUnlimited ? creditAccount.balance < imageCost(1) : false
+                            creditAccount && !planUnlimited
+                              ? creditAccount.balance < imageCost(1)
+                              : false
                           }
                           onClick={(e) => {
                             e.stopPropagation();
@@ -775,7 +791,11 @@ function ImageStudioPage() {
                     Size
                   </p>
                   <Field label="Crop presets">
-                    <ChipGroup options={["16:9", "1:1", "9:16", "4:5"]} value={ratio} onChange={setRatio} />
+                    <ChipGroup
+                      options={["16:9", "1:1", "9:16", "4:5"]}
+                      value={ratio}
+                      onChange={setRatio}
+                    />
                   </Field>
                   <div className="grid grid-cols-2 gap-4">
                     <Field label="Width">
@@ -813,16 +833,36 @@ function ImageStudioPage() {
                   </p>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                     <Field label={`Exposure — ${exposure}`}>
-                      <Slider value={[exposure]} min={-50} max={50} onValueChange={([v]) => setExposure(v ?? exposure)} />
+                      <Slider
+                        value={[exposure]}
+                        min={-50}
+                        max={50}
+                        onValueChange={([v]) => setExposure(v ?? exposure)}
+                      />
                     </Field>
                     <Field label={`Contrast — ${contrast}`}>
-                      <Slider value={[contrast]} min={-50} max={50} onValueChange={([v]) => setContrast(v ?? contrast)} />
+                      <Slider
+                        value={[contrast]}
+                        min={-50}
+                        max={50}
+                        onValueChange={([v]) => setContrast(v ?? contrast)}
+                      />
                     </Field>
                     <Field label={`Saturation — ${saturation}`}>
-                      <Slider value={[saturation]} min={-50} max={50} onValueChange={([v]) => setSaturation(v ?? saturation)} />
+                      <Slider
+                        value={[saturation]}
+                        min={-50}
+                        max={50}
+                        onValueChange={([v]) => setSaturation(v ?? saturation)}
+                      />
                     </Field>
                     <Field label={`Warmth — ${warmth}`}>
-                      <Slider value={[warmth]} min={-50} max={50} onValueChange={([v]) => setWarmth(v ?? warmth)} />
+                      <Slider
+                        value={[warmth]}
+                        min={-50}
+                        max={50}
+                        onValueChange={([v]) => setWarmth(v ?? warmth)}
+                      />
                     </Field>
                   </div>
                 </div>
@@ -840,7 +880,10 @@ function ImageStudioPage() {
                         onValueChange={([v]) => setShadows(v ?? shadows)}
                       />
                     </Field>
-                    <Field label={`Highlights — ${highlights}`} hint="Negative recovers blown highlights.">
+                    <Field
+                      label={`Highlights — ${highlights}`}
+                      hint="Negative recovers blown highlights."
+                    >
                       <Slider
                         value={[highlights]}
                         min={-50}
@@ -853,7 +896,11 @@ function ImageStudioPage() {
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[12px] text-text-muted">AI upscale</span>
                       <PaidFeatureLock enabled={canUpscale} label="AI upscale">
-                        <Switch checked={upscale} onCheckedChange={setUpscale} disabled={!canUpscale} />
+                        <Switch
+                          checked={upscale}
+                          onCheckedChange={setUpscale}
+                          disabled={!canUpscale}
+                        />
                       </PaidFeatureLock>
                     </div>
                     <p className="text-[10px] text-text-subtle">
@@ -901,7 +948,11 @@ function ImageStudioPage() {
                         key={format}
                         onClick={() => {
                           const a = document.createElement("a");
-                          a.href = toExportUrl(editedImageUrl ?? selectedImage.url, { format, width, height });
+                          a.href = toExportUrl(editedImageUrl ?? selectedImage.url, {
+                            format,
+                            width,
+                            height,
+                          });
                           a.click();
                         }}
                       >
@@ -954,7 +1005,12 @@ function ImageStudioPage() {
                           key={p.id}
                           type="button"
                           disabled={linkToProjectMutation.isPending}
-                          onClick={() => linkToProjectMutation.mutate({ assetId: selectedImage.id, projectId: p.id })}
+                          onClick={() =>
+                            linkToProjectMutation.mutate({
+                              assetId: selectedImage.id,
+                              projectId: p.id,
+                            })
+                          }
                           className="block w-full rounded-md px-2 py-1.5 text-left text-[12px] text-text-muted hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
                         >
                           {p.name}

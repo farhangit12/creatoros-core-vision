@@ -68,12 +68,10 @@ function ForgotPasswordPage() {
       {state === "sent" ? (
         <div className="rounded-xl border border-success/25 bg-success/10 p-5">
           <MailCheck className="size-5 text-success" />
-          <p className="mt-3 text-[15px] font-medium text-foreground">
-            Check your inbox
-          </p>
+          <p className="mt-3 text-[15px] font-medium text-foreground">Check your inbox</p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">
-            If an account exists for {email}, a reset link is on its way. The
-            link expires in 1 hour.
+            If an account exists for {email}, a reset link is on its way. The link expires in 1
+            hour.
           </p>
         </div>
       ) : (
@@ -103,11 +101,7 @@ function ForgotPasswordPage() {
               <p className="text-xs text-danger">Enter a valid email address.</p>
             ) : null}
           </div>
-          <Button
-            type="submit"
-            className="h-10 w-full"
-            disabled={state === "loading"}
-          >
+          <Button type="submit" className="h-10 w-full" disabled={state === "loading"}>
             {state === "loading" ? (
               <>
                 <Loader2 className="size-4 animate-spin" /> Sending link…

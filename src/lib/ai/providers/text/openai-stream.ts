@@ -21,7 +21,11 @@ interface StreamChunk {
 const MAX_STREAMED_CHARS = 40_000;
 
 /** Parses one SSE `data:` payload; returns false once the stream is done. */
-function applyChunk(raw: string, acc: StreamedCompletion, onDelta: (text: string) => void): boolean {
+function applyChunk(
+  raw: string,
+  acc: StreamedCompletion,
+  onDelta: (text: string) => void,
+): boolean {
   if (raw === "[DONE]") return false;
   let chunk: StreamChunk;
   try {

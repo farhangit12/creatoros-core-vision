@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/**", platform/vercel]
+    branches: [main, "feature/**", "claude/**", platform/vercel]
   pull_request:
     branches: [main]
 
@@ -13,6 +13,13 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -27,28 +34,19 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
+      - name: Lint
+        run: npm run lint -- --max-warnings 0
+
       - name: Unit tests
         run: npm test
+
+      - name: Database tests
+        run: npm run test:db
+        env:
+          TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
 
       - name: Build
         run: npm run build
 
-      # Fails only on high/critical -- the 4 known moderate findings are
-      # entirely inside drizzle-kit's dev-only tooling chain (esbuild via
-      # @esbuild-kit), never reaches the shipped app, and fixing them needs a
-      # breaking drizzle-kit downgrade for no real production benefit (see
-      # CLAUDE.md). continue-on-error so a new moderate finding surfaces in
-      # the log without silently blocking merges -- high/critical still
-      # fails the job for real.
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
-
-      # `npm run lint` is deliberately not run here: this repo has
-      # pre-existing CRLF line endings across essentially every file
-      # (confirmed via `git diff` on an untouched file -- zero diff, so this
-      # predates any change made in this pass), which prettier's LF
-      # expectation flags repo-wide. Every prior verified phase in this
-      # project has used tsc+build as the bar, never lint, for the same
-      # reason. Fixing line endings project-wide is a separate, larger,
-      # deliberate decision -- not bundled into this pass.

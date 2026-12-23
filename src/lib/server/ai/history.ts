@@ -1,24 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { aiFeatureValues, aiGenerations, aiAssets } from "@/db/schema";
-import { destroyImageFromCloudinary } from "@/lib/ai/providers/image/cloudinary-upload";
+import { destroyImageFromCloudinary } from "@/lib/server/files-storage";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
 function toSerializableGeneration(row: typeof aiGenerations.$inferSelect) {
   return { ...row, input: row.input as Json, output: row.output as Json };
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
 }
 
 const listStudioCreationsSchema = z.object({
@@ -72,7 +64,10 @@ export const listStudioCreations = createServerFn({ method: "GET" })
 
     return rows.map((row) => ({
       ...toSerializableGeneration(row),
-      assets: (assetsByGeneration.get(row.id) ?? []).map((a) => ({ ...a, metadata: a.metadata as Json })),
+      assets: (assetsByGeneration.get(row.id) ?? []).map((a) => ({
+        ...a,
+        metadata: a.metadata as Json,
+      })),
     }));
   });
 
@@ -136,7 +131,7 @@ export const getGeneration = createServerFn({ method: "GET" })
       .from(aiGenerations)
       .where(and(eq(aiGenerations.id, data.generationId), eq(aiGenerations.userId, userId)));
     if (!row) {
-      throw new Error("Creation not found.");
+      throw new UserError("Creation not found.");
     }
 
     const assetRows = await db

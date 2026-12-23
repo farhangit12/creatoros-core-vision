@@ -45,9 +45,8 @@ export function CookieNotice() {
       <div className="mx-auto w-full max-w-[1180px] px-5 py-4 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-[13px] text-text-muted">
-            We use a necessary session cookie to keep you signed in. We'd
-            also like to cache your theme preference locally so it doesn't
-            flash on reload — you can accept or reject that.{" "}
+            We use a necessary session cookie to keep you signed in. We'd also like to cache your
+            theme preference locally so it doesn't flash on reload — you can accept or reject that.{" "}
             <Link to="/privacy" className="text-accent-brand hover:underline">
               Privacy Policy
             </Link>
@@ -71,7 +70,8 @@ export function CookieNotice() {
               <div>
                 <p className="text-[13px] font-medium text-foreground">Necessary</p>
                 <p className="text-[12px] text-text-muted">
-                  Session cookie that keeps you signed in. Always on — required for the account features you're using.
+                  Session cookie that keeps you signed in. Always on — required for the account
+                  features you're using.
                 </p>
               </div>
               <span className="mt-0.5 shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-text-muted">
@@ -82,7 +82,8 @@ export function CookieNotice() {
               <div>
                 <p className="text-[13px] font-medium text-foreground">Preferences</p>
                 <p className="text-[12px] text-text-muted">
-                  Local storage caching your theme choice so it applies instantly on your next visit. No tracking or advertising cookies exist.
+                  Local storage caching your theme choice so it applies instantly on your next
+                  visit. No tracking or advertising cookies exist.
                 </p>
               </div>
               <label className="mt-0.5 flex shrink-0 items-center gap-2 text-[12px] text-text-muted">

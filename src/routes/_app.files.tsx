@@ -86,9 +86,15 @@ export const Route = createFileRoute("/_app/files")({
   head: () => ({
     meta: [
       { title: "Files — CreatorOS AI" },
-      { name: "description", content: "A workspace drive for footage, drafts, exports and reference assets." },
+      {
+        name: "description",
+        content: "A workspace drive for footage, drafts, exports and reference assets.",
+      },
       { property: "og:title", content: "Files — CreatorOS AI" },
-      { property: "og:description", content: "A workspace drive for footage, drafts, exports and reference assets." },
+      {
+        property: "og:description",
+        content: "A workspace drive for footage, drafts, exports and reference assets.",
+      },
     ],
   }),
   component: FilesPage,
@@ -143,7 +149,10 @@ export function FilesPage() {
     queryKey: ["projects"],
     queryFn: () => listProjectsFn(),
   });
-  const projectsById = useMemo(() => new Map(projectOptions.map((p) => [p.id, p.name])), [projectOptions]);
+  const projectsById = useMemo(
+    () => new Map(projectOptions.map((p) => [p.id, p.name])),
+    [projectOptions],
+  );
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -194,10 +203,16 @@ export function FilesPage() {
   });
 
   const linkProjectMutation = useMutation({
-    mutationFn: (vars: { fileId: string; projectId: string | null; previousProjectId: string | null }) =>
+    mutationFn: (vars: {
+      fileId: string;
+      projectId: string | null;
+      previousProjectId: string | null;
+    }) =>
       vars.projectId
         ? linkFileToProjectFn({ data: { fileId: vars.fileId, projectId: vars.projectId } })
-        : unlinkFileFromProjectFn({ data: { fileId: vars.fileId, projectId: vars.previousProjectId! } }),
+        : unlinkFileFromProjectFn({
+            data: { fileId: vars.fileId, projectId: vars.previousProjectId! },
+          }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: FILES_QUERY_KEY });
       toast.success("Project updated");
@@ -230,17 +245,24 @@ export function FilesPage() {
       return;
     }
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      toast.error(`"${file.name}" is larger than the ${formatFileSize(MAX_FILE_SIZE_BYTES)} limit.`);
+      toast.error(
+        `"${file.name}" is larger than the ${formatFileSize(MAX_FILE_SIZE_BYTES)} limit.`,
+      );
       return;
     }
 
     const uploadId = `${file.name}-${Date.now()}-${Math.random()}`;
-    setUploads((prev) => [...prev, { id: uploadId, fileName: file.name, progress: 0, status: "uploading" }]);
+    setUploads((prev) => [
+      ...prev,
+      { id: uploadId, fileName: file.name, progress: 0, status: "uploading" },
+    ]);
 
     try {
       const signature = await getUploadSignatureFn();
       const result = await uploadFileToCloudinary(file, signature, (percent) => {
-        setUploads((prev) => prev.map((u) => (u.id === uploadId ? { ...u, progress: percent } : u)));
+        setUploads((prev) =>
+          prev.map((u) => (u.id === uploadId ? { ...u, progress: percent } : u)),
+        );
       });
       await createFileRecordFn({
         data: {
@@ -249,7 +271,6 @@ export function FilesPage() {
           size: file.size,
           url: result.url,
           storageKey: result.storageKey,
-          cloudinaryResourceType: result.resourceType,
           ...(result.width ? { width: result.width } : {}),
           ...(result.height ? { height: result.height } : {}),
         },
@@ -259,7 +280,9 @@ export function FilesPage() {
       toast.success(`"${file.name}" uploaded`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Upload failed.";
-      setUploads((prev) => prev.map((u) => (u.id === uploadId ? { ...u, status: "error", error: message } : u)));
+      setUploads((prev) =>
+        prev.map((u) => (u.id === uploadId ? { ...u, status: "error", error: message } : u)),
+      );
       toast.error(`Couldn't upload "${file.name}"`, { description: message });
     }
   }
@@ -279,7 +302,9 @@ export function FilesPage() {
       <header className="border-b border-border-subtle pb-8 sm:flex sm:items-end sm:justify-between">
         <div>
           <p className="label-eyebrow">Organize</p>
-          <h1 className="mt-2 text-[30px] font-medium leading-tight tracking-[-0.03em] text-foreground">Files</h1>
+          <h1 className="mt-2 text-[30px] font-medium leading-tight tracking-[-0.03em] text-foreground">
+            Files
+          </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-text-muted">
             A workspace drive for footage, drafts, exports and reference assets.
           </p>
@@ -314,9 +339,13 @@ export function FilesPage() {
           isDragging ? "border-accent-brand/60 bg-accent-tint" : "border-border bg-surface-2/40",
         )}
       >
-        <Upload className={cn("mb-2 size-5", isDragging ? "text-accent-brand" : "text-text-subtle")} />
+        <Upload
+          className={cn("mb-2 size-5", isDragging ? "text-accent-brand" : "text-text-subtle")}
+        />
         <p className="text-[13px] text-foreground">
-          {isDragging ? "Drop files to upload" : "Drag and drop files here, or use the Upload button"}
+          {isDragging
+            ? "Drop files to upload"
+            : "Drag and drop files here, or use the Upload button"}
         </p>
         <p className="mt-1 font-mono text-[10px] text-text-subtle">
           Images, video, audio, PDF/docs · up to {formatFileSize(MAX_FILE_SIZE_BYTES)}
@@ -326,7 +355,10 @@ export function FilesPage() {
       {uploads.length > 0 ? (
         <div className="space-y-2">
           {uploads.map((u) => (
-            <div key={u.id} className="flex items-center gap-4 rounded-lg border border-border bg-surface px-4 py-3">
+            <div
+              key={u.id}
+              className="flex items-center gap-4 rounded-lg border border-border bg-surface px-4 py-3"
+            >
               {u.status === "error" ? (
                 <AlertCircle className="size-4 shrink-0 text-danger" />
               ) : (
@@ -360,7 +392,12 @@ export function FilesPage() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search files…" className="pl-9" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search files…"
+            className="pl-9"
+          />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
           <SelectTrigger className="w-40">
@@ -388,10 +425,14 @@ export function FilesPage() {
           variant="outline"
           size="sm"
           aria-pressed={favouritesOnly}
-          className={cn("gap-1.5", favouritesOnly && "border-accent-brand/40 bg-accent-tint text-foreground")}
+          className={cn(
+            "gap-1.5",
+            favouritesOnly && "border-accent-brand/40 bg-accent-tint text-foreground",
+          )}
           onClick={() => setFavouritesOnly((v) => !v)}
         >
-          <Star className={cn("size-3.5", favouritesOnly && "fill-warning text-warning")} /> Favourites
+          <Star className={cn("size-3.5", favouritesOnly && "fill-warning text-warning")} />{" "}
+          Favourites
         </Button>
         <div className="flex overflow-hidden rounded-lg border border-border">
           <button
@@ -399,7 +440,10 @@ export function FilesPage() {
             onClick={() => setView("grid")}
             aria-pressed={view === "grid"}
             aria-label="Grid view"
-            className={cn("grid size-9 place-items-center text-text-muted", view === "grid" ? "bg-surface-2 text-foreground" : "hover:text-foreground")}
+            className={cn(
+              "grid size-9 place-items-center text-text-muted",
+              view === "grid" ? "bg-surface-2 text-foreground" : "hover:text-foreground",
+            )}
           >
             <LayoutGrid className="size-4" />
           </button>
@@ -408,7 +452,10 @@ export function FilesPage() {
             onClick={() => setView("list")}
             aria-pressed={view === "list"}
             aria-label="List view"
-            className={cn("grid size-9 place-items-center border-l border-border text-text-muted", view === "list" ? "bg-surface-2 text-foreground" : "hover:text-foreground")}
+            className={cn(
+              "grid size-9 place-items-center border-l border-border text-text-muted",
+              view === "list" ? "bg-surface-2 text-foreground" : "hover:text-foreground",
+            )}
           >
             <List className="size-4" />
           </button>
@@ -449,7 +496,10 @@ export function FilesPage() {
       {isLoading ? (
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-xl border border-border bg-surface-2" />
+            <div
+              key={i}
+              className="h-40 animate-pulse rounded-xl border border-border bg-surface-2"
+            />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -519,7 +569,11 @@ export function FilesPage() {
               <div className="space-y-5 px-4 pb-4">
                 <div className="flex min-h-40 items-center justify-center overflow-hidden rounded-lg bg-surface-3">
                   {previewFile.fileType === "image" ? (
-                    <img src={previewFile.url} alt={previewFile.name} className="max-h-64 w-full object-contain" />
+                    <img
+                      src={previewFile.url}
+                      alt={previewFile.name}
+                      className="max-h-64 w-full object-contain"
+                    />
                   ) : previewFile.fileType === "video" ? (
                     <video src={previewFile.url} controls className="max-h-64 w-full" />
                   ) : previewFile.fileType === "audio" ? (
@@ -597,7 +651,11 @@ export function FilesPage() {
             <Input value={renameValue} onChange={(e) => setRenameValue(e.target.value)} />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setRenameTarget(null)} disabled={renameMutation.isPending}>
+            <Button
+              variant="ghost"
+              onClick={() => setRenameTarget(null)}
+              disabled={renameMutation.isPending}
+            >
               Cancel
             </Button>
             <Button
@@ -623,7 +681,10 @@ export function FilesPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!projectLinkTarget} onOpenChange={(open) => !open && setProjectLinkTarget(null)}>
+      <Dialog
+        open={!!projectLinkTarget}
+        onOpenChange={(open) => !open && setProjectLinkTarget(null)}
+      >
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Project</DialogTitle>
@@ -652,7 +713,9 @@ export function FilesPage() {
               {!projectLinkTarget?.projectId ? <span className="text-accent-brand">✓</span> : null}
             </button>
             {projectOptions.length === 0 ? (
-              <p className="px-3 py-2 text-[12px] text-text-subtle">You don't have any projects yet.</p>
+              <p className="px-3 py-2 text-[12px] text-text-subtle">
+                You don't have any projects yet.
+              </p>
             ) : (
               projectOptions.map((p) => (
                 <button
@@ -673,7 +736,9 @@ export function FilesPage() {
                   )}
                 >
                   {p.name}
-                  {projectLinkTarget?.projectId === p.id ? <span className="text-accent-brand">✓</span> : null}
+                  {projectLinkTarget?.projectId === p.id ? (
+                    <span className="text-accent-brand">✓</span>
+                  ) : null}
                 </button>
               ))
             )}
@@ -838,9 +903,16 @@ function FileRow({
     <div
       role="button"
       onClick={onOpen}
-      className={cn("flex cursor-pointer items-center gap-4 bg-surface px-4 py-3 transition-colors duration-150 hover:bg-surface-2", selected && "bg-surface-2")}
+      className={cn(
+        "flex cursor-pointer items-center gap-4 bg-surface px-4 py-3 transition-colors duration-150 hover:bg-surface-2",
+        selected && "bg-surface-2",
+      )}
     >
-      <Checkbox checked={selected} onClick={(e) => e.stopPropagation()} onCheckedChange={onToggleSelect} />
+      <Checkbox
+        checked={selected}
+        onClick={(e) => e.stopPropagation()}
+        onCheckedChange={onToggleSelect}
+      />
       <Icon className="size-4 shrink-0 text-text-subtle" />
       <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{file.name}</p>
       {projectName ? (
@@ -848,7 +920,9 @@ function FileRow({
           <FolderKanban className="size-3 shrink-0" /> {projectName}
         </span>
       ) : null}
-      <span className="hidden w-20 shrink-0 font-mono text-[11px] text-text-subtle sm:block">{formatFileSize(file.size)}</span>
+      <span className="hidden w-20 shrink-0 font-mono text-[11px] text-text-subtle sm:block">
+        {formatFileSize(file.size)}
+      </span>
       <span className="hidden w-28 shrink-0 font-mono text-[11px] text-text-subtle md:block">
         {format(new Date(file.updatedAt), "MMM d, yyyy")}
       </span>

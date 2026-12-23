@@ -26,7 +26,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("streamChatCompletion", () => {
   it("emits deltas, handles split lines, comments, usage and [DONE]", async () => {
-    const d = (content: string) => `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
+    const d = (content: string) =>
+      `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -45,7 +46,11 @@ describe("streamChatCompletion", () => {
     const seen: string[] = [];
     const result = await streamChatCompletion(params((t) => seen.push(t)));
     expect(seen).toEqual(["Hel", "lo"]);
-    expect(result).toMatchObject({ content: "Hello", finishReason: "stop", usage: { total_tokens: 5 } });
+    expect(result).toMatchObject({
+      content: "Hello",
+      finishReason: "stop",
+      usage: { total_tokens: 5 },
+    });
   });
 
   it("sends stream:true and never leaks the key into the body", async () => {
@@ -60,9 +65,11 @@ describe("streamChatCompletion", () => {
   it("throws ProviderHttpError with the status on a non-2xx response", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ error: { message: "slow down" } }), { status: 429 }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ error: { message: "slow down" } }), { status: 429 }),
+        ),
     );
     await expect(streamChatCompletion(params(() => undefined))).rejects.toMatchObject({
       name: "ProviderHttpError",
@@ -75,7 +82,11 @@ describe("streamChatCompletion", () => {
   it("throws when the provider reports an error mid-stream", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(sseResponse([`data: ${JSON.stringify({ error: { message: "boom" } })}\n\n`])),
+      vi
+        .fn()
+        .mockResolvedValue(
+          sseResponse([`data: ${JSON.stringify({ error: { message: "boom" } })}\n\n`]),
+        ),
     );
     await expect(streamChatCompletion(params(() => undefined))).rejects.toThrow("boom");
   });

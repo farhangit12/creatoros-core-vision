@@ -1,5 +1,11 @@
 import { getFallbackTextProvider, getTextProvider, resolveOperation } from "./registry";
-import { GenerationCancelledError, ProviderHttpError, type TextProvider, type TextProviderRequest, type TextProviderResult } from "./providers/types";
+import {
+  GenerationCancelledError,
+  ProviderHttpError,
+  type TextProvider,
+  type TextProviderRequest,
+  type TextProviderResult,
+} from "./providers/types";
 import type { TextOperation } from "./operations";
 import { logger } from "@/lib/server/logger";
 
@@ -186,9 +192,10 @@ export async function generateText(
   const primaryModel = primaryModelOverride ?? config.model;
   const fallback = config.fallback;
 
-  const openCircuitFallback = fallback && isCircuitOpen(config.provider, operation)
-    ? getFallbackTextProvider(operation)
-    : undefined;
+  const openCircuitFallback =
+    fallback && isCircuitOpen(config.provider, operation)
+      ? getFallbackTextProvider(operation)
+      : undefined;
   if (fallback && openCircuitFallback) {
     const result = await generateWithTimeout(
       openCircuitFallback,
@@ -241,10 +248,13 @@ export async function generateText(
     } catch (fallbackError) {
       if (fallbackError instanceof GenerationCancelledError) throw fallbackError;
       recordCircuitOutcome(fallback.provider, operation, false);
-      const primaryMessage = primaryError instanceof Error ? primaryError.message : String(primaryError);
-      const fallbackMessage = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
-      throw new Error(
+      const primaryMessage =
+        primaryError instanceof Error ? primaryError.message : String(primaryError);
+      const fallbackMessage =
+        fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
+      throw new ProviderHttpError(
         `Primary provider "${config.provider}" failed: ${primaryMessage}. Fallback provider "${fallback.provider}" also failed: ${fallbackMessage}.`,
+        503,
       );
     }
   }

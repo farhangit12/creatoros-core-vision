@@ -17,7 +17,6 @@ function toImageAsset(asset: ImageProviderAsset): ImageAsset {
     width: asset.width,
     height: asset.height,
     variantIndex: asset.variantIndex,
-    recommended: asset.recommended,
   };
 }
 
@@ -65,7 +64,9 @@ export async function generateImages(params: GenerateImagesParams): Promise<Gene
         aspectRatio: params.aspectRatio,
         style: params.style,
         metadata: { useCase: params.useCase, platform: params.platform },
-        ...(params.referenceImageUrl !== undefined ? { sourceAssetUrl: params.referenceImageUrl } : {}),
+        ...(params.referenceImageUrl !== undefined
+          ? { sourceAssetUrl: params.referenceImageUrl }
+          : {}),
         ...(params.overlayText !== undefined ? { overlayText: params.overlayText } : {}),
       }),
       IMAGE_PROVIDER_TIMEOUT_MS,
@@ -78,7 +79,10 @@ export async function generateImages(params: GenerateImagesParams): Promise<Gene
     });
     return { assets, generation: completed };
   } catch (error) {
-    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Image generation failed.");
+    usageLogger.fail(
+      generation.id,
+      error instanceof Error ? error.message : "Image generation failed.",
+    );
     throw error;
   }
 }
@@ -105,7 +109,9 @@ export interface GenerateThumbnailsResult {
   generation: GenerationRecord;
 }
 
-export async function generateThumbnails(params: GenerateThumbnailsParams): Promise<GenerateThumbnailsResult> {
+export async function generateThumbnails(
+  params: GenerateThumbnailsParams,
+): Promise<GenerateThumbnailsResult> {
   const config = resolveOperation("thumbnail.generate");
   const model = params.model ?? config.model;
   const generation = usageLogger.start({
@@ -128,7 +134,9 @@ export async function generateThumbnails(params: GenerateThumbnailsParams): Prom
         aspectRatio: params.aspectRatio,
         style: params.style,
         metadata: { platform: params.platform },
-        ...(params.referenceImageUrl !== undefined ? { sourceAssetUrl: params.referenceImageUrl } : {}),
+        ...(params.referenceImageUrl !== undefined
+          ? { sourceAssetUrl: params.referenceImageUrl }
+          : {}),
       }),
       IMAGE_PROVIDER_TIMEOUT_MS,
       "cloudflare/thumbnail.generate",
@@ -136,10 +144,8 @@ export async function generateThumbnails(params: GenerateThumbnailsParams): Prom
     const variations: ThumbnailVariation[] = result.assets.map((asset, i) => ({
       id: crypto.randomUUID(),
       label: `Variation ${THUMBNAIL_LABELS[i] ?? String(i + 1)}`,
-      recommended: asset.recommended,
-      rationale: asset.recommended
-        ? "High-contrast face + bold text tests best for CTR on this topic."
-        : "Alternative composition generated from the same prompt.",
+      rationale:
+        i === 0 ? "First version from your topic." : "Another version from the same topic.",
       asset: toImageAsset(asset),
     }));
     const completed = usageLogger.complete(generation.id, {
@@ -151,7 +157,10 @@ export async function generateThumbnails(params: GenerateThumbnailsParams): Prom
     });
     return { variations, generation: completed };
   } catch (error) {
-    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Thumbnail generation failed.");
+    usageLogger.fail(
+      generation.id,
+      error instanceof Error ? error.message : "Thumbnail generation failed.",
+    );
     throw error;
   }
 }
@@ -173,7 +182,9 @@ export interface CreateVariationResult {
   generation: GenerationRecord;
 }
 
-export async function createVariation(params: CreateVariationParams): Promise<CreateVariationResult> {
+export async function createVariation(
+  params: CreateVariationParams,
+): Promise<CreateVariationResult> {
   const config = resolveOperation("image.variation");
   const model = params.model ?? config.model;
   const generation = usageLogger.start({
@@ -210,9 +221,10 @@ export async function createVariation(params: CreateVariationParams): Promise<Cr
     });
     return { assets, generation: completed };
   } catch (error) {
-    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Variation generation failed.");
+    usageLogger.fail(
+      generation.id,
+      error instanceof Error ? error.message : "Variation generation failed.",
+    );
     throw error;
   }
 }
-
-export { getGenerationStatus } from "./usage";

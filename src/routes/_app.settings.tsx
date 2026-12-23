@@ -30,18 +30,17 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { tones } from "@/lib/creator-data";
-import { getUserProfile, getUserSettings, updateUserProfile, updateUserSettings } from "@/lib/server/settings";
+import {
+  getUserProfile,
+  getUserSettings,
+  updateUserProfile,
+  updateUserSettings,
+} from "@/lib/server/settings";
 import { exportMyData } from "@/lib/server/data-export";
 import { authClient, useSession } from "@/lib/auth-client";
 import { applyTheme, type ThemeSetting } from "@/lib/theme";
 
-const sections = [
-  "Account",
-  "Appearance",
-  "Notifications",
-  "Security",
-  "Preferences",
-] as const;
+const sections = ["Account", "Appearance", "Notifications", "Security", "Preferences"] as const;
 
 type Section = (typeof sections)[number];
 
@@ -85,9 +84,7 @@ function Row({
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 border-b border-border-subtle px-5 py-5 last:border-0">
       <div className="min-w-0">
         <p className="text-[14px] text-foreground">{title}</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-text-subtle">
-          {description}
-        </p>
+        <p className="mt-1 text-[13px] leading-relaxed text-text-subtle">{description}</p>
       </div>
       <div className="shrink-0">{control}</div>
     </div>
@@ -167,7 +164,9 @@ function DataExportRow() {
  */
 function TwoFactorSection() {
   const { data: session, refetch } = useSession();
-  const twoFactorEnabled = Boolean(session?.user && "twoFactorEnabled" in session.user && session.user.twoFactorEnabled);
+  const twoFactorEnabled = Boolean(
+    session?.user && "twoFactorEnabled" in session.user && session.user.twoFactorEnabled,
+  );
 
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<TwoFactorStep>("password");
@@ -278,7 +277,11 @@ function TwoFactorSection() {
         >
           <DialogTrigger asChild>
             {twoFactorEnabled ? (
-              <Button size="sm" variant="outline" className="border-danger/30 text-danger hover:bg-danger/10 hover:text-danger">
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-danger/30 text-danger hover:bg-danger/10 hover:text-danger"
+              >
                 Disable
               </Button>
             ) : (
@@ -298,7 +301,10 @@ function TwoFactorSection() {
                 </DialogHeader>
                 <form className="space-y-4" onSubmit={disable} noValidate>
                   {error ? (
-                    <div role="alert" className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground">
+                    <div
+                      role="alert"
+                      className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
+                    >
                       <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" />
                       <span>{error}</span>
                     </div>
@@ -315,7 +321,12 @@ function TwoFactorSection() {
                     />
                   </div>
                   <DialogFooter>
-                    <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={submitting}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setOpen(false)}
+                      disabled={submitting}
+                    >
                       Cancel
                     </Button>
                     <Button type="submit" variant="destructive" disabled={submitting || !password}>
@@ -338,7 +349,10 @@ function TwoFactorSection() {
                 </DialogHeader>
                 <form className="space-y-4" onSubmit={startEnable} noValidate>
                   {error ? (
-                    <div role="alert" className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground">
+                    <div
+                      role="alert"
+                      className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
+                    >
                       <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" />
                       <span>{error}</span>
                     </div>
@@ -355,7 +369,12 @@ function TwoFactorSection() {
                     />
                   </div>
                   <DialogFooter>
-                    <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={submitting}>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setOpen(false)}
+                      disabled={submitting}
+                    >
                       Cancel
                     </Button>
                     <Button type="submit" disabled={submitting || !password}>
@@ -375,27 +394,37 @@ function TwoFactorSection() {
                 <DialogHeader>
                   <DialogTitle>Scan this code with an authenticator app</DialogTitle>
                   <DialogDescription>
-                    You'll need an authenticator app on your phone — Google Authenticator, Authy, Microsoft
-                    Authenticator or 1Password all work. Open it, choose "Add account" or "Scan QR code," and point
-                    your camera at the code below. It will then show you a 6-digit code that changes every 30
-                    seconds — enter that code below to finish. Save your backup codes too, somewhere safe — each one
-                    works once if you ever lose access to your authenticator.
+                    You'll need an authenticator app on your phone — Google Authenticator, Authy,
+                    Microsoft Authenticator or 1Password all work. Open it, choose "Add account" or
+                    "Scan QR code," and point your camera at the code below. It will then show you a
+                    6-digit code that changes every 30 seconds — enter that code below to finish.
+                    Save your backup codes too, somewhere safe — each one works once if you ever
+                    lose access to your authenticator.
                   </DialogDescription>
                 </DialogHeader>
                 <form className="space-y-4" onSubmit={confirmEnable} noValidate>
                   {error ? (
-                    <div role="alert" className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground">
+                    <div
+                      role="alert"
+                      className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
+                    >
                       <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" />
                       <span>{error}</span>
                     </div>
                   ) : null}
                   {qrDataUrl ? (
                     <div className="flex justify-center">
-                      <img src={qrDataUrl} alt="Scan this QR code with your authenticator app" className="size-40 rounded-lg border border-border-subtle" />
+                      <img
+                        src={qrDataUrl}
+                        alt="Scan this QR code with your authenticator app"
+                        className="size-40 rounded-lg border border-border-subtle"
+                      />
                     </div>
                   ) : null}
                   {manualSecret ? (
-                    <p className="break-all text-center font-mono text-[11px] text-text-subtle">{manualSecret}</p>
+                    <p className="break-all text-center font-mono text-[11px] text-text-subtle">
+                      {manualSecret}
+                    </p>
                   ) : null}
                   <div className="space-y-2">
                     <Label htmlFor="twofactor-code">6-digit code</Label>
@@ -433,7 +462,8 @@ function TwoFactorSection() {
               <>
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
-                    <ShieldCheck className="size-5 text-success" /> Two-factor authentication enabled
+                    <ShieldCheck className="size-5 text-success" /> Two-factor authentication
+                    enabled
                   </DialogTitle>
                   <DialogDescription>
                     Your account now requires a code from your authenticator app to sign in.
@@ -602,8 +632,8 @@ function DeleteAccountDialog() {
         <DialogHeader>
           <DialogTitle>Delete your account</DialogTitle>
           <DialogDescription>
-            This permanently removes your account, projects, files, generations and every
-            other record tied to it. This cannot be undone.
+            This permanently removes your account, projects, files, generations and every other
+            record tied to it. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit} noValidate>
@@ -639,7 +669,12 @@ function DeleteAccountDialog() {
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={submitting}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setOpen(false)}
+              disabled={submitting}
+            >
               Cancel
             </Button>
             <Button
@@ -706,6 +741,8 @@ function SettingsPage() {
     }
   }
 
+  // Only when the record changes: a background refetch must not overwrite unsaved edits.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncFromServer, [profile?.id, settings?.userId]);
 
   useEffect(() => {
@@ -810,9 +847,24 @@ function SettingsPage() {
                   <div className="mt-4 grid gap-4 sm:grid-cols-3">
                     {(
                       [
-                        { value: "dark", label: "Dark", description: "The CreatorOS default environment.", Icon: Moon },
-                        { value: "light", label: "Light", description: "A bright workspace for daytime use.", Icon: Sun },
-                        { value: "system", label: "System", description: "Follows your device's appearance setting.", Icon: Laptop },
+                        {
+                          value: "dark",
+                          label: "Dark",
+                          description: "The CreatorOS default environment.",
+                          Icon: Moon,
+                        },
+                        {
+                          value: "light",
+                          label: "Light",
+                          description: "A bright workspace for daytime use.",
+                          Icon: Sun,
+                        },
+                        {
+                          value: "system",
+                          label: "System",
+                          description: "Follows your device's appearance setting.",
+                          Icon: Laptop,
+                        },
                       ] as const
                     ).map(({ value, label, description, Icon }) => {
                       const selected = theme === value;
@@ -833,7 +885,12 @@ function SettingsPage() {
                               <Check className="size-3" />
                             </span>
                           ) : null}
-                          <Icon className={cn("size-4", selected ? "text-accent-brand" : "text-text-subtle")} />
+                          <Icon
+                            className={cn(
+                              "size-4",
+                              selected ? "text-accent-brand" : "text-text-subtle",
+                            )}
+                          />
                           <p className="mt-4 text-[14px] text-foreground">{label}</p>
                           <p className="mt-1 text-[13px] text-text-subtle">{description}</p>
                         </button>
@@ -848,22 +905,39 @@ function SettingsPage() {
                   <Row
                     title="Product updates"
                     description="New features, improvements and meaningful releases."
-                    control={<Switch checked={notifyProductUpdates} onCheckedChange={setNotifyProductUpdates} />}
+                    control={
+                      <Switch
+                        checked={notifyProductUpdates}
+                        onCheckedChange={setNotifyProductUpdates}
+                      />
+                    }
                   />
                   <Row
                     title="AI generation updates"
                     description="Alerts when background scripts, frames and batch generations complete."
-                    control={<Switch checked={notifyAiUpdates} onCheckedChange={setNotifyAiUpdates} />}
+                    control={
+                      <Switch checked={notifyAiUpdates} onCheckedChange={setNotifyAiUpdates} />
+                    }
                   />
                   <Row
                     title="Credit warnings"
                     description="Alert me when CreatorOS credit balance drops below threshold."
-                    control={<Switch checked={notifyCreditWarnings} onCheckedChange={setNotifyCreditWarnings} />}
+                    control={
+                      <Switch
+                        checked={notifyCreditWarnings}
+                        onCheckedChange={setNotifyCreditWarnings}
+                      />
+                    }
                   />
                   <Row
                     title="Planner/scheduling reminders"
                     description="Upcoming publishing dates and content deadlines."
-                    control={<Switch checked={notifyPlannerReminders} onCheckedChange={setNotifyPlannerReminders} />}
+                    control={
+                      <Switch
+                        checked={notifyPlannerReminders}
+                        onCheckedChange={setNotifyPlannerReminders}
+                      />
+                    }
                   />
                   <Row
                     title="Security/account alerts"
@@ -903,7 +977,9 @@ function SettingsPage() {
                   <Row
                     title="Keyboard-first mode"
                     description="Prioritise shortcuts and the command palette."
-                    control={<Switch checked={keyboardFirstMode} onCheckedChange={setKeyboardFirstMode} />}
+                    control={
+                      <Switch checked={keyboardFirstMode} onCheckedChange={setKeyboardFirstMode} />
+                    }
                   />
                 </>
               ) : null}
@@ -912,10 +988,19 @@ function SettingsPage() {
         </div>
       </div>
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" size="sm" onClick={syncFromServer} disabled={isLoading || saveMutation.isPending}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={syncFromServer}
+          disabled={isLoading || saveMutation.isPending}
+        >
           Reset
         </Button>
-        <Button size="sm" onClick={() => saveMutation.mutate()} disabled={isLoading || saveMutation.isPending}>
+        <Button
+          size="sm"
+          onClick={() => saveMutation.mutate()}
+          disabled={isLoading || saveMutation.isPending}
+        >
           {saveMutation.isPending ? "Saving…" : "Save preferences"}
         </Button>
       </div>

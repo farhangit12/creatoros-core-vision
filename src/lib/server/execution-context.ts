@@ -25,6 +25,8 @@ export const executionContextStorage = new AsyncLocalStorage<
  * the true entry point. Absent locally (dev server, no such runtime), in
  * which case the caller falls back to a plain `await` -- exactly the same
  * safe behavior this app already had before this wiring existed. */
-export function getRequestWaitUntil(request: Request): ((promise: Promise<unknown>) => void) | undefined {
+export function getRequestWaitUntil(
+  request: Request,
+): ((promise: Promise<unknown>) => void) | undefined {
   return (request as unknown as { waitUntil?: (promise: Promise<unknown>) => void }).waitUntil;
 }
