@@ -131,4 +131,4 @@ Each is binding. "Build" items follow §3.3 (proposal details first where new co
 13.8 **Legal:** privacy policy, terms and cookie consent stay accurate; AI-output disclosure; a retention policy for traces and logs.
 13.9 **Accessibility and size:** WCAG 2.2 AA checks and a bundle-size budget run in CI.
 13.10 **AI quality:** prompt-version regression evals in CI with fakes; a small manual live run only inside free quota.
-13.11 **Hosting terms:** Vercel Hobby is non-commercial while Polar takes payments. The owner decides; until then no hosting migration and no paid plan.
+13.11 **Hosting terms:** Vercel Hobby is non-commercial while Polar takes payments. Owner decision 2026-12-23: stay on Hobby with Polar in sandbox. No real payments, hosting migration or paid plan without a new owner decision.

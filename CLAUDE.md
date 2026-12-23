@@ -27,7 +27,7 @@ Phase-by-phase history lives in `docs/BUILD-HISTORY.md`. Design rules live in `d
 
 TanStack Start (React) + Vite · Nitro preset `vercel` (Node runtime) · better-auth + Drizzle ORM + Neon Postgres (`creatoros-ai` project, `aws-ap-southeast-1`) · Groq (primary text) + OpenRouter `:free` (fallback) · Cloudflare Workers AI (images + embeddings) + Cloudinary (image/file storage) · Resend (email, REST via `fetch`) · Polar.sh (billing, sandbox-verified) · Sentry (errors only) · Vitest · GitHub Actions CI.
 
-**Open conflict (owner to decide):** Vercel's free *Hobby* plan is non-commercial, while the app takes payments through Polar. Free-only means no Vercel Pro. Options on the table: stay on Hobby until real paid users exist; or move hosting to Cloudflare's free plan (commercial use believed allowed, UNVERIFIED; old 8s latency problem and 100k requests/day cap would return). Do not pick silently.
+**Hosting (owner decided 2026-12-23: stay on Vercel Hobby, Polar in sandbox):** Vercel's free *Hobby* plan is personal/non-commercial, and Vercel lists taking payments as commercial. Free-only means no Vercel Pro. Moving to Cloudflare Workers Free was checked 2026-12-23 and is **not a drop-in**: (1) email/password hashing (better-auth scrypt) measured ~76 ms CPU against a 10 ms limit, and weakening the hash is not acceptable; (2) the server bundle is ~2.5 MB gzipped (Vercel build) against a 3 MB limit; (3) the `pg` stall that caused the ~8 s delays returns unless the DB driver is replaced; (4) 100k requests/day hard cap. Page rendering itself measured ~3 ms warm. Cloudflare's terms reportedly allow commercial use (community reading, not confirmed officially). Hosting must be re-decided before any real payment is taken: do not migrate or switch Polar to production without the owner.
 
 ## Locked scope (carried over from the previous CLAUDE.md)
 
@@ -56,6 +56,6 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 ## Open items
 
 1. Work the approved production additions (RULES §13) in the order: audit first, then fixes — see `docs/FRONTEND-HANDOFF.md` "Order of work".
-2. Hosting/licence conflict above.
+2. Owner to confirm `POLAR_SERVER` is not `production` in Vercel; re-decide hosting before taking real payments.
 3. Owner chores I cannot do: delete old remote branches; enable branch protection, secret scanning, Dependabot alerts; confirm a Neon backup; archive `creatoros-ai`; Resend sending domain (free plan needs a verified domain for real delivery).
 4. Known stale/junk to clear under RULES §3.5 (removal needs no prior listing, own commit, report after): the "preserved-but-unwired paid model" constants in `registry.ts` (conflict with free-only), stale statements in this file. Still need a yes first because they touch pages or business intent: the unlinked `/notifications` and `/upcoming` routes, and the buyer-handover notes in `docs/HANDOVER.md`.

@@ -17,7 +17,7 @@ Written 2026-12-23 so a new session (cloud or local) can continue without the ch
   - Workspace shows **floating labelled icons**: Dashboard, Analytics, AI Chat, Script Studio, Image Studio, Thumbnail Studio, AI Memory.
   - **Command bar docked at the bottom** of the workspace. Typing a command ("script studio") reorganises workspace + panel into that studio; "open AI memory space" shows the AI-memory linkage tree.
   - Normal left panel: Projects, Files, Content Planner, Library, Knowledge Base, AI usage & credits; bottom: account row + gear → Settings.
-  - **AI Chat panel:** Export / Clear / Delete first (above), chat history + New chat below. This is my reading of the sketch labels "(first above)" / "(second below)"; the owner has not confirmed it.
+  - **AI Chat panel:** New chat pinned at the top (most used); then a compact "This chat" row with Export / Clear / Delete (Delete asks to confirm); then search and the scrolling chat history. Owner delegated this choice on 2026-12-23.
   - **Script Studio panel** (sketch): content type, aspect ratio, duration, tone, hook, "…". "Same procedure for Image Studio and Thumbnail Studio."
 - **Caution (owner, verbatim intent):** no existing scope, button, feature, function or sub-feature is removed or changed. The redesign is a new interface and experience only.
 
@@ -30,7 +30,7 @@ Rule: the left panel holds what changes how you view or configure the thing you 
 | Left panel, normal | Logo + toggle; Organise (Projects, Files, Content Planner, Library); Intelligence (Knowledge Base, Agents); bottom: credits meter → AI usage, account row, Settings gear |
 | Profile menu | Profile, Settings, Billing & plan, AI usage & credits, Help & FAQ, theme toggle, Sign out |
 | Floating icons | Dashboard, AI Chat, Script/Image/Thumbnail Studio, AI Memory; muted "Soon" icons for unbuilt pages (Analytics, Video Studio, Templates, Repurpose, Brand Kit, Automation) — never fake charts |
-| Chat panel | Actions (Export conversation, Clear messages, Delete chat) above; chat history (search, pin, rename, delete) + New chat below; tone select |
+| Chat panel | New chat; "This chat" row (Export conversation, Clear messages, Delete chat); search; chat history (pin, rename, delete); tone select |
 | Script panel | Platform, Content type, Duration, Tone, Language, Creativity, Audience, multi-option (paid-locked today). Topic, Generate, editor, AI actions and Export stay in the workspace |
 | Image panel | Platform, Use case, Aspect ratio, Style, Variations, Reference image (paid-locked). Prompt, text overlay, results, editing tools stay in the workspace |
 | Thumbnail panel | Platform, Aspect ratio, Style, Variations, Reference. Title, results, overlay, undo/redo, adjustments stay in the workspace |
@@ -39,6 +39,8 @@ Rule: the left panel holds what changes how you view or configure the thing you 
 | Other pages | Files, Planner, Library, Knowledge Base, Agents, AI usage, Billing, Settings, Profile: panel = filters/sections/actions, workspace = content (see ledger) |
 
 Script Studio has **no** aspect-ratio or hook input today. Do not add them unless the owner approves (RULES §3.3).
+
+Floating icons: large launcher on home; on every other page a slim dock, so the workspace stays uncluttered. Owner delegates pure aesthetic choices: pick the best option and record it (2026-12-23).
 
 Phones: panel becomes an "Options" bottom sheet; floating icons become a grid. Same routes everywhere so deep links, back and refresh work. Page-to-page "morph" = View Transitions with fade fallback. Motion CSS-only, off for reduced motion and low-power.
 
@@ -60,8 +62,6 @@ Each unit: inspect, plan, implement, test, verify, document; separate approvals 
 
 ## 6. Waiting on the owner
 
-- Hosting-terms decision (Vercel Hobby non-commercial vs Polar payments) — RULES §13.11.
-- Confirm the chat-panel order (actions above, history below).
-- Whether floating icons appear only on home or as a dock on every page.
+- Confirm `POLAR_SERVER` is not `production` in Vercel (hosting decided: stay on Hobby, sandbox payments — RULES §13.11).
 - Hero images / palette direction (free generators).
 - Accounts and settings only the owner can create: Cloudflare Turnstile keys, a Neon test branch, backup confirmation, a free uptime monitor, GitHub branch protection / secret scanning / Dependabot alerts, deletion of old remote branches, archiving `creatoros-ai`, a Resend sending domain.
