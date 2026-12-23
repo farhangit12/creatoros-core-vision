@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { twoFactor } from "better-auth/plugins";
+import { captcha, twoFactor } from "better-auth/plugins";
 import { checkout, polar, portal, webhooks } from "@polar-sh/better-auth";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -18,7 +18,8 @@ import { initCreditAccountForNewUser } from "@/lib/server/credits";
 import { CHECKOUT_ENABLED } from "@/lib/credits";
 import { polarClient } from "@/lib/server/polar-client";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
-import { recordAuditEvent } from "@/lib/server/audit-log";
+import { deleteOldAuditEvents, recordAuditEvent } from "@/lib/server/audit-log";
+import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 import { logger } from "@/lib/server/logger";
 import { executionContextStorage } from "@/lib/server/execution-context";
 
@@ -159,6 +160,13 @@ async function deletePolarCustomerBestEffort(userId: string): Promise<void> {
   }
 }
 
+/** Runs work after the response on Vercel; elsewhere it just runs without being waited for. */
+function runInBackground(promise: Promise<unknown>): void {
+  const waitUntil = executionContextStorage.getStore();
+  if (waitUntil) waitUntil(promise);
+  else void promise;
+}
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -243,6 +251,11 @@ export const auth = betterAuth({
         },
       },
     },
+    session: {
+      create: {
+        after: async () => runInBackground(deleteOldAuditEvents()),
+      },
+    },
   },
   // Without this, any better-auth-level failure (e.g. the OAuth-callback DB
   // stall documented in server.ts's /api/auth branch) redirects to
@@ -280,6 +293,8 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     storage: "database",
+    // Per IP address. Every new account gets free AI credits, so mass sign-up is what to stop.
+    customRules: { "/sign-up/email": { window: 60 * 60, max: 5 } },
   },
   // Without this, better-auth can't determine the real client IP behind
   // Vercel's proxy -- its own default only checks `x-forwarded-for`
@@ -301,14 +316,7 @@ export const auth = betterAuth({
     // Falls back to a plain `await` (better-auth's own default) wherever no
     // such runtime property exists -- same as before this was wired up.
     backgroundTasks: {
-      handler: (promise: Promise<unknown>) => {
-        const waitUntil = executionContextStorage.getStore();
-        if (waitUntil) {
-          waitUntil(promise);
-        } else {
-          void promise;
-        }
-      },
+      handler: runInBackground,
     },
   },
   // Best-effort audit trail for the two sensitive self-service account
@@ -343,6 +351,16 @@ export const auth = betterAuth({
     twoFactor({
       issuer: "CreatorOS",
     }),
+    // Bot check on sign-up, sign-in and password reset (the plugin's default endpoints).
+    // Off until both Turnstile keys are set; see docs/OPERATIONS.md.
+    ...(TURNSTILE_SITE_KEY && process.env["TURNSTILE_SECRET_KEY"]
+      ? [
+          captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: process.env["TURNSTILE_SECRET_KEY"],
+          }),
+        ]
+      : []),
     polar({
       client: polarClient,
       // false, not true: see createPolarCustomerBestEffort above for why --

@@ -106,8 +106,7 @@ Measured from the real Neon project (`creatoros-ai`, org
   upgrade this from a working estimate to an exact number.
 - **Cloudinary-hosted assets** (uploaded files, AI-generated images/
   thumbnails) have no separate backup/PITR at all — Cloudinary's own
-  platform durability is the only protection. Not addressed by this pass;
-  flagged as a gap, not silently assumed covered by the DB's PITR.
+  platform durability is the only protection.
 
 ## Backup restore — manual steps (Neon MCP here is read-only, can't do this automatically)
 
@@ -128,6 +127,54 @@ Measured from the real Neon project (`creatoros-ai`, org
 **Performed for real on 2026-08-23** (see the RTO note above) — confirmed
 working end-to-end, not just documented in theory.
 
+## Backups (outside Neon)
+
+`docs/backup/backup.yml` is a GitHub Actions workflow for a separate **private** repository. Every day it
+dumps the database, encrypts the dump (AES-256), decrypts and restores it into a throwaway Postgres to
+prove it works, then keeps the encrypted file for 30 days. GitHub emails you when a run fails.
+
+**Status: not running yet.** Tested locally on 2026-12-23 against a throwaway database (22 tables restored
+identically); not yet run on GitHub or against Neon.
+
+Setup (owner):
+
+1. Create a new **private** GitHub repository, for example `creatoros-backups`.
+2. Add `docs/backup/backup.yml` to it as `.github/workflows/backup.yml`.
+3. In that repository, open Settings -> Secrets and variables -> Actions, and add:
+   - `DATABASE_URL`: the Neon connection string, ideally for a read-only role.
+   - `BACKUP_PASSPHRASE`: a long random password. Save it in a password manager too. **Without it no backup
+     can be opened.**
+4. Open Actions -> Database backup -> Run workflow, and check that it turns green.
+5. Add GitHub (encrypted backups) to the list of services in `src/routes/privacy.tsx`.
+
+Free limits: 500 MB of stored files on GitHub Free, so 30 days fit while one encrypted dump is under
+about 16 MB; each run also counts as Neon data transfer. Lower `retention-days` if the dump grows.
+
+Restore: download `database-backup` from the run and unzip it, create an **empty** Neon branch or
+database (never restore over production), then:
+
+```
+gpg --decrypt --output db.dump backup.dump.gpg
+pg_restore --exit-on-error --no-owner --no-privileges --dbname="<address of the empty database>" db.dump
+```
+
+Uploaded files and generated images live in Cloudinary and are not in this backup.
+
+## Bot protection
+
+- Sign-up is limited to 5 attempts per hour per IP address (`rateLimit.customRules` in `src/lib/auth.ts`).
+- Cloudflare Turnstile checks sign-up, sign-in and password reset. **Off until both keys are set.**
+
+Setup (owner): in the Cloudflare dashboard open Turnstile, add a widget (mode "Managed") for
+`creatoros-core-vision.vercel.app`, set `VITE_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel for
+Production only, then redeploy. Test sign-in straight away in a private window. If it fails, delete both
+variables and redeploy; that turns the check off.
+
+## Security log retention
+
+Entries in `audit_log` older than 90 days are deleted permanently after each sign-in
+(`deleteOldAuditEvents`). Owner decision, 2026-12-23.
+
 ## Incident response (lightweight)
 
 1. **Notice**: the "Live site check failed" issue (see Uptime monitoring), a Sentry alert, or a user
@@ -138,7 +185,7 @@ working end-to-end, not just documented in theory.
 3. **Mitigate**: for a bad deploy, roll back in Vercel (see above). For a
    provider outage (Groq/Cloudflare AI/Cloudinary/Resend/Polar), there's
    usually nothing to do but wait — the text router already has an
-   automatic fallback (Groq → OpenRouter); images/storage/email/payments do
+   automatic fallback (a second Groq model, then OpenRouter); images/storage/email/payments do
    not have a fallback provider.
 4. **Record**: write down what happened, when, root cause, and what fixed
    it — even a few lines in a running log (this file, or a dedicated one)

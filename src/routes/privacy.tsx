@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
+import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
@@ -108,6 +109,12 @@ function PrivacyPage() {
                 Merchant of Record. It receives your name and email address when you sign up.
               </li>
               <li>Sentry — receives technical error reports, without your account details.</li>
+              {TURNSTILE_SITE_KEY ? (
+                <li>
+                  Cloudflare Turnstile — checks that sign-ups and sign-ins come from people, using
+                  your IP address and browser details.
+                </li>
+              ) : null}
               <li>
                 Google — provides the fonts on our pages, so it receives your IP address, and signs
                 you in if you choose "Continue with Google".
@@ -115,9 +122,8 @@ function PrivacyPage() {
             </ul>
             <p>
               Please don't put passwords, health or financial details, or other people's private
-              information in AI prompts. When our main text provider is busy, requests go to free AI
-              models through OpenRouter, and the companies running those models may keep prompts and
-              use them to improve their models.
+              information in AI prompts. We only use AI models whose providers say they do not
+              collect prompts for training; some may keep them for a short time to prevent abuse.
             </p>
           </Section>
 
@@ -158,12 +164,13 @@ function PrivacyPage() {
               Deleting your account is immediate and permanent: your account record, projects,
               files, chats and AI generations are removed from our live database, and your uploaded
               files, generated images and thumbnails, and profile photo are removed from our storage
-              provider. A copy may still exist in short-term database backups for a limited window
-              after deletion (up to a few hours) before those backups roll off and are fully purged.
+              provider. A copy may still exist in database backups for up to 30 days before those
+              backups are deleted.
             </p>
             <p>
-              Entries in our security log are kept after an account is deleted, no longer linked to
-              it. They can still include the IP address and browser recorded at the time.
+              Entries in our security log, including the IP address and browser, are deleted once
+              they are more than 90 days old. If you delete your account before then, its entries
+              stay until that point, no longer linked to you.
             </p>
           </Section>
 

@@ -14,6 +14,8 @@ import { streamChatCompletion } from "./openai-stream";
  * The model id itself is chosen by registry.ts and passed in via request.model.
  */
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+/** Only use model providers that do not collect prompts; the request fails if none is available. */
+const PROVIDER_RULES = { data_collection: "deny" };
 
 // Output-token ceilings per operation. script.generate is sized for the
 // worst case (multiOption -> 3 options): the live Phase 3H evaluation
@@ -88,6 +90,7 @@ async function callOpenRouter(
       model,
       messages,
       max_tokens: maxTokens,
+      provider: PROVIDER_RULES,
     }),
     signal: signal ?? null,
   });
@@ -162,6 +165,7 @@ async function runChatStream(
       model: request.model,
       messages: buildChatMessages(request),
       max_tokens: CHAT_MAX_TOKENS,
+      provider: PROVIDER_RULES,
     },
     signal: request.signal,
     onDelta,

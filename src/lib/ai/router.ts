@@ -1,4 +1,4 @@
-import { getFallbackTextProvider, getTextProvider, resolveOperation } from "./registry";
+import { getTextProviderById, resolveOperation } from "./registry";
 import {
   GenerationCancelledError,
   ProviderHttpError,
@@ -111,24 +111,25 @@ export async function generateWithTimeout(
 // fallback.
 const CIRCUIT_FAILURE_THRESHOLD = 3;
 const CIRCUIT_RESET_MS = 30_000;
+type Target = { provider: string; model: string };
 const circuitState = new Map<string, { failures: number; openUntil: number }>();
 
-function circuitKey(provider: string, operation: string): string {
-  return `${provider}:${operation}`;
+function circuitKey(target: Target, operation: string): string {
+  return `${target.provider}:${target.model}:${operation}`;
 }
 
-function isCircuitOpen(provider: string, operation: string): boolean {
-  const entry = circuitState.get(circuitKey(provider, operation));
+function isCircuitOpen(target: Target, operation: string): boolean {
+  const entry = circuitState.get(circuitKey(target, operation));
   if (!entry) return false;
   if (entry.openUntil > 0 && Date.now() < entry.openUntil) return true;
   if (entry.openUntil > 0 && Date.now() >= entry.openUntil) {
-    circuitState.delete(circuitKey(provider, operation));
+    circuitState.delete(circuitKey(target, operation));
   }
   return false;
 }
 
-function recordCircuitOutcome(provider: string, operation: string, succeeded: boolean): void {
-  const key = circuitKey(provider, operation);
+function recordCircuitOutcome(target: Target, operation: string, succeeded: boolean): void {
+  const key = circuitKey(target, operation);
   if (succeeded) {
     circuitState.delete(key);
     return;
@@ -175,7 +176,7 @@ function isRetryableProviderError(error: unknown): boolean {
 export async function generateText(
   operation: TextOperation,
   request: Omit<TextProviderRequest, "operation" | "model">,
-  /** Overrides the primary model only (e.g. a caller-supplied model); the fallback always uses its configured model. */
+  /** Overrides the primary model only (e.g. a caller-supplied model); fallbacks always use their configured model. */
   primaryModelOverride?: string,
   /** Streams text chunks (chat only). Once a chunk was delivered, a failure is NOT retried on the fallback (it would duplicate text). */
   onDelta?: (text: string) => void,
@@ -188,74 +189,48 @@ export async function generateText(
       }
     : undefined;
   const config = resolveOperation(operation);
-  const primaryProvider = getTextProvider(operation);
-  const primaryModel = primaryModelOverride ?? config.model;
-  const fallback = config.fallback;
+  const primary: Target = {
+    provider: config.provider,
+    model: primaryModelOverride ?? config.model,
+  };
+  const targets = [primary, ...(config.fallbacks ?? [])];
+  const closed = targets.filter((target) => !isCircuitOpen(target, operation));
+  const failures: { target: Target; error: unknown }[] = [];
 
-  const openCircuitFallback =
-    fallback && isCircuitOpen(config.provider, operation)
-      ? getFallbackTextProvider(operation)
-      : undefined;
-  if (fallback && openCircuitFallback) {
-    const result = await generateWithTimeout(
-      openCircuitFallback,
-      { ...request, operation, model: fallback.model },
-      PROVIDER_TIMEOUT_MS,
-      `${fallback.provider}/${operation}`,
-      trackedDelta,
-    );
-    recordCircuitOutcome(fallback.provider, operation, true);
-    return { result, provider: fallback.provider, model: fallback.model, fellBack: true };
-  }
-
-  try {
-    const result = await generateWithTimeout(
-      primaryProvider,
-      { ...request, operation, model: primaryModel },
-      PROVIDER_TIMEOUT_MS,
-      `${config.provider}/${operation}`,
-      trackedDelta,
-    );
-    recordCircuitOutcome(config.provider, operation, true);
-    return { result, provider: config.provider, model: primaryModel, fellBack: false };
-  } catch (primaryError) {
-    // A user-initiated stop is not a provider failure: no fallback, no circuit penalty.
-    if (primaryError instanceof GenerationCancelledError) throw primaryError;
-    recordCircuitOutcome(config.provider, operation, false);
-    const fallbackProvider = fallback ? getFallbackTextProvider(operation) : undefined;
-
-    if (delivered || !fallback || !fallbackProvider || !isRetryableProviderError(primaryError)) {
-      throw primaryError;
-    }
-    if (primaryError instanceof ProviderHttpError && primaryError.status === 404) {
-      logger.warn("AI primary model returned 404 (removed or no access); using fallback", {
-        provider: config.provider,
-        model: primaryModel,
-        operation,
-      });
-    }
-
+  // Every circuit open: still try the last one rather than refusing outright.
+  for (const target of closed.length > 0 ? closed : targets.slice(-1)) {
     try {
       const result = await generateWithTimeout(
-        fallbackProvider,
-        { ...request, operation, model: fallback.model },
+        getTextProviderById(target.provider),
+        { ...request, operation, model: target.model },
         PROVIDER_TIMEOUT_MS,
-        `${fallback.provider}/${operation}`,
+        `${target.provider}/${operation}`,
         trackedDelta,
       );
-      recordCircuitOutcome(fallback.provider, operation, true);
-      return { result, provider: fallback.provider, model: fallback.model, fellBack: true };
-    } catch (fallbackError) {
-      if (fallbackError instanceof GenerationCancelledError) throw fallbackError;
-      recordCircuitOutcome(fallback.provider, operation, false);
-      const primaryMessage =
-        primaryError instanceof Error ? primaryError.message : String(primaryError);
-      const fallbackMessage =
-        fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
-      throw new ProviderHttpError(
-        `Primary provider "${config.provider}" failed: ${primaryMessage}. Fallback provider "${fallback.provider}" also failed: ${fallbackMessage}.`,
-        503,
-      );
+      recordCircuitOutcome(target, operation, true);
+      return { result, ...target, fellBack: target !== primary };
+    } catch (error) {
+      // A user-initiated stop is not a provider failure: no fallback, no circuit penalty.
+      if (error instanceof GenerationCancelledError) throw error;
+      recordCircuitOutcome(target, operation, false);
+      if (delivered || (target === primary && !isRetryableProviderError(error))) throw error;
+      if (error instanceof ProviderHttpError && error.status === 404) {
+        logger.warn("AI model returned 404 (removed or no access); trying the next one", {
+          ...target,
+          operation,
+        });
+      }
+      failures.push({ target, error });
     }
   }
+
+  throw new ProviderHttpError(
+    failures
+      .map(({ target, error }) => {
+        const message = error instanceof Error ? error.message : String(error);
+        return `${target.provider}/${target.model} failed: ${message}`;
+      })
+      .join(" | "),
+    503,
+  );
 }
