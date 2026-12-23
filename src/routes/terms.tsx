@@ -45,7 +45,7 @@ function TermsPage() {
             Terms of Service
           </h1>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
-            Effective date: 5 September 2026.
+            Effective date: 23 December 2026.
           </p>
         </section>
 

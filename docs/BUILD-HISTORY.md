@@ -680,3 +680,10 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Lost webhook:** when a paid period is over and nothing arrived, the app asks Polar itself, at most once an hour per user. Before, a missed cancellation left the paid plan on for good.
 - **Deleted users** no longer make the webhook fail and retry. Polar calls time out after 6 seconds.
 - **Checked on a production build:** a correctly signed event returns 200, repeated too; forged, altered and 10-minute-old events return 400. Not tested against Polar itself.
+
+## 2026-12-23 -- Phase 2b and 2c: monitoring and legal
+
+- **Monitoring** (`claude/phase2-monitoring`): the smoke test runs hourly and after each production deploy, and opens an issue for the owner on failure. See `docs/OPERATIONS.md`, Uptime monitoring.
+- **Privacy policy** (`claude/phase2-legal`) now matches what the app does: names Vercel, Sentry and Google, says that files, memories and agent text go to AI providers, that free OpenRouter models may keep and train on prompts, and that the security log outlives a deleted account.
+- **AI notice** ("AI can make mistakes. Check results before you use them.") in chat, the three studios and Agents.
+- **Made-up claims removed:** three platform tips presented invented performance facts as advice; one suggested chat prompt asked for upload comments, which the app cannot read.

@@ -309,6 +309,15 @@ export function CostHint({ credits, balance }: { credits: number; balance?: numb
   );
 }
 
+/** Shown where people start an AI task: the result is AI-made and needs a check. */
+export function AiNotice({ className }: { className?: string }) {
+  return (
+    <p className={cn("text-[11px] text-text-subtle", className)}>
+      AI can make mistakes. Check results before you use them.
+    </p>
+  );
+}
+
 export function GeneratingState({ label = "Generating" }: { label?: string }) {
   return (
     <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-2 px-3.5 py-3 text-[13px] text-text-muted">

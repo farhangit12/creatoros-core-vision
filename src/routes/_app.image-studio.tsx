@@ -29,6 +29,7 @@ import {
   usePlatform,
   OptionCard,
   ContextActions,
+  AiNotice,
   CostHint,
   GeneratingState,
   WireLine,
@@ -622,6 +623,7 @@ function ImageStudioPage() {
                 {status === "generating" ? "Generating…" : "Generate"}
               </Button>
             </div>
+            <AiNotice />
           </div>
         </Panel>
 

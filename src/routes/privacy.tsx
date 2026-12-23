@@ -45,7 +45,7 @@ function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
-            Effective date: 5 September 2026.
+            Effective date: 23 December 2026.
           </p>
         </section>
 
@@ -70,8 +70,8 @@ function PrivacyPage() {
                 thumbnails, project data, and files you add to your workspace.
               </li>
               <li>
-                Basic usage data — such as sign-in activity and device/browser information, used to
-                keep your account secure.
+                Security data — sign-in sessions and a log of sensitive account actions (for example
+                a password change), which can include your IP address and browser.
               </li>
             </ul>
           </Section>
@@ -91,16 +91,34 @@ function PrivacyPage() {
               shared with them only as needed to provide the service:
             </p>
             <ul className="list-disc space-y-1 pl-5">
+              <li>Vercel — hosts the website and processes every request to it.</li>
               <li>Neon — hosts our database (account and workspace data).</li>
-              <li>Groq and OpenRouter — process AI chat, script and text-generation requests.</li>
-              <li>Cloudflare Workers AI — generates AI images and thumbnails.</li>
+              <li>
+                Groq and OpenRouter — process AI chat, script, agent and other text requests,
+                including the parts of your files and saved memories used to answer them.
+              </li>
+              <li>
+                Cloudflare Workers AI — generates AI images and thumbnails, and indexes your
+                knowledge base and memories so they can be searched.
+              </li>
               <li>Cloudinary — stores uploaded files and generated images.</li>
               <li>Resend — delivers account emails such as password resets.</li>
               <li>
                 Polar.sh — processes payments and manages subscriptions for paid plans, as your
-                Merchant of Record.
+                Merchant of Record. It receives your name and email address when you sign up.
+              </li>
+              <li>Sentry — receives technical error reports, without your account details.</li>
+              <li>
+                Google — provides the fonts on our pages, so it receives your IP address, and signs
+                you in if you choose "Continue with Google".
               </li>
             </ul>
+            <p>
+              Please don't put passwords, health or financial details, or other people's private
+              information in AI prompts. When our main text provider is busy, requests go to free AI
+              models through OpenRouter, and the companies running those models may keep prompts and
+              use them to improve their models.
+            </p>
           </Section>
 
           <Section title="Cookies and local storage">
@@ -142,6 +160,10 @@ function PrivacyPage() {
               files, generated images and thumbnails, and profile photo are removed from our storage
               provider. A copy may still exist in short-term database backups for a limited window
               after deletion (up to a few hours) before those backups roll off and are fully purged.
+            </p>
+            <p>
+              Entries in our security log are kept after an account is deleted, no longer linked to
+              it. They can still include the IP address and browser recorded at the time.
             </p>
           </Section>
 

@@ -31,7 +31,7 @@ export const platforms: Platform[] = [
     cta: "Subscribe + watch next",
     caption: "Chaptered description, 3–5 keywords",
     outputFormat: "1920×1080 MP4 · thumbnail 1280×720",
-    recommendation: "Long-form performs best at 8–12 minutes for this audience.",
+    recommendation: "Try 8–12 minutes for long-form, with chapters.",
   },
   {
     id: "instagram",
@@ -45,7 +45,7 @@ export const platforms: Platform[] = [
     cta: "Save & share",
     caption: "2 short lines + 5 niche hashtags",
     outputFormat: "1080×1920 MP4 · cover 1080×1350",
-    recommendation: "Reels under 30s hold the strongest completion rate.",
+    recommendation: "Try keeping Reels under 30 seconds.",
   },
   {
     id: "tiktok",
@@ -73,7 +73,7 @@ export const platforms: Platform[] = [
     cta: "Comment prompt",
     caption: "Short paragraphs, no hashtag spam",
     outputFormat: "1200×1200 · document PDF",
-    recommendation: "A document carousel outperforms native video here.",
+    recommendation: "Try turning the main points into a document carousel.",
   },
   {
     id: "x",
