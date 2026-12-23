@@ -12,15 +12,31 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiAssets, aiGenerations } from "@/db/schema";
 import { createVariation, generateImages } from "@/lib/ai/image-service";
-import { createUploadSignature, uploadFolder, type UploadSignature } from "@/lib/server/files-storage";
-import { checkGlobalImageCapacity, getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
+import {
+  createUploadSignature,
+  uploadFolder,
+  type UploadSignature,
+} from "@/lib/server/files-storage";
+import {
+  checkGlobalImageCapacity,
+  getOrInitCreditAccount,
+  withCredits,
+} from "@/lib/server/credits";
 import { imageCost, type PlanId } from "@/lib/credits";
-import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature, maxImageBatch } from "@/lib/plan-features";
+import {
+  BatchLimitExceededError,
+  FeatureNotAvailableError,
+  hasFeature,
+  maxImageBatch,
+} from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import type { ImageAsset } from "@/lib/ai/types";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
-async function loadOwnedAsset(userId: string, assetId: string): Promise<typeof aiAssets.$inferSelect> {
+async function loadOwnedAsset(
+  userId: string,
+  assetId: string,
+): Promise<typeof aiAssets.$inferSelect> {
   const [asset] = await db
     .select()
     .from(aiAssets)
@@ -102,7 +118,8 @@ export const generateImageAction = createServerFn({ method: "POST" })
     const cost = imageCost(data.count);
     await checkGlobalImageCapacity();
     const startedAt = new Date();
-    const { conversationId, style, useCase, platform, referenceImageUrl, overlayText, ...rest } = data;
+    const { conversationId, style, useCase, platform, referenceImageUrl, overlayText, ...rest } =
+      data;
     const input = {
       ...rest,
       ...(style !== undefined ? { style } : {}),

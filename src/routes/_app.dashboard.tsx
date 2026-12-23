@@ -19,10 +19,7 @@ import {
   Wand2,
   PlayCircle,
 } from "lucide-react";
-import {
-  EmptyState,
-  SectionLabel,
-} from "@/components/app/primitives";
+import { EmptyState, SectionLabel } from "@/components/app/primitives";
 import { StatusPill, WireLine, type StateTone } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
 import {
@@ -169,12 +166,24 @@ function DashboardPage() {
     queryKey: ["credit-balance"],
     queryFn: () => getCreditBalanceFn(),
   });
-  const creditPlan = creditAccount ? (PLANS[creditAccount.planId as PlanId] ?? PLANS.free) : undefined;
-  const creditPlanUnlimited = creditAccount ? isUnlimitedPlan(creditAccount.planId as PlanId) : false;
+  const creditPlan = creditAccount
+    ? (PLANS[creditAccount.planId as PlanId] ?? PLANS.free)
+    : undefined;
+  const creditPlanUnlimited = creditAccount
+    ? isUnlimitedPlan(creditAccount.planId as PlanId)
+    : false;
 
   const stats = [
-    { label: "Projects", value: isLoading ? "…" : String(summary?.projectsCount ?? 0), note: "total" },
-    { label: "Scheduled", value: isLoading ? "…" : String(summary?.scheduledCount ?? 0), note: "next 30 days" },
+    {
+      label: "Projects",
+      value: isLoading ? "…" : String(summary?.projectsCount ?? 0),
+      note: "total",
+    },
+    {
+      label: "Scheduled",
+      value: isLoading ? "…" : String(summary?.scheduledCount ?? 0),
+      note: "next 30 days",
+    },
   ];
 
   return (
@@ -222,8 +231,8 @@ function DashboardPage() {
                 Create project
               </span>
               <span className="mt-2 block max-w-sm text-sm leading-relaxed text-text-muted">
-                Open a new workspace for a client, series or campaign — briefs,
-                scripts, assets and schedule in one place.
+                Open a new workspace for a client, series or campaign — briefs, scripts, assets and
+                schedule in one place.
               </span>
               <span className="mt-5 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
                 Open projects
@@ -243,9 +252,7 @@ function DashboardPage() {
                   <a.icon className="size-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-medium text-foreground">
-                    {a.title}
-                  </span>
+                  <span className="block text-[14px] font-medium text-foreground">{a.title}</span>
                   <span className="mt-1 block text-[13px] leading-relaxed text-text-subtle">
                     {a.body}
                   </span>
@@ -265,12 +272,10 @@ function DashboardPage() {
                 <PlayCircle className="size-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-[15px] font-medium text-foreground">
-                  Nothing in progress
-                </p>
+                <p className="text-[15px] font-medium text-foreground">Nothing in progress</p>
                 <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-text-muted">
-                  Drafts, unfinished generations and open studio sessions will
-                  reappear here so you can pick up mid-thought.
+                  Drafts, unfinished generations and open studio sessions will reappear here so you
+                  can pick up mid-thought.
                 </p>
               </div>
             </div>
@@ -369,7 +374,9 @@ function DashboardPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      <StatusPill tone={generationStatusTone[g.status] ?? "neutral"}>{g.status}</StatusPill>
+                      <StatusPill tone={generationStatusTone[g.status] ?? "neutral"}>
+                        {g.status}
+                      </StatusPill>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -423,7 +430,8 @@ function DashboardPage() {
                       {a.detail ? <span className="text-text-subtle"> — {a.detail}</span> : null}
                     </p>
                     <p className="font-mono text-[11px] text-text-subtle">
-                      {a.projectName} · {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
+                      {a.projectName} ·{" "}
+                      {formatDistanceToNow(new Date(a.createdAt), { addSuffix: true })}
                     </p>
                   </div>
                 </Link>
@@ -475,9 +483,7 @@ function DashboardPage() {
               <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
                 {s.label}
               </p>
-              <p className="mt-3 font-mono text-[26px] leading-none text-foreground">
-                {s.value}
-              </p>
+              <p className="mt-3 font-mono text-[26px] leading-none text-foreground">{s.value}</p>
               <p className="mt-2 text-[12px] text-text-subtle">{s.note}</p>
             </div>
           ))}
@@ -496,7 +502,9 @@ function DashboardPage() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => deleteTarget && deleteMutation.mutate({ generationId: deleteTarget.id })}
+              onClick={() =>
+                deleteTarget && deleteMutation.mutate({ generationId: deleteTarget.id })
+              }
             >
               Delete
             </AlertDialogAction>

@@ -64,7 +64,10 @@ export const listStudioCreations = createServerFn({ method: "GET" })
 
     return rows.map((row) => ({
       ...toSerializableGeneration(row),
-      assets: (assetsByGeneration.get(row.id) ?? []).map((a) => ({ ...a, metadata: a.metadata as Json })),
+      assets: (assetsByGeneration.get(row.id) ?? []).map((a) => ({
+        ...a,
+        metadata: a.metadata as Json,
+      })),
     }));
   });
 

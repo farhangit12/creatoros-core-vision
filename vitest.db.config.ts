@@ -5,5 +5,9 @@ import { defineConfig } from "vitest/config";
 // They run in a throwaway database on that server (see src/test/db-setup.ts), never in Neon.
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  test: { environment: "node", include: ["src/**/*.dbtest.ts"], globalSetup: ["src/test/db-setup.ts"] },
+  test: {
+    environment: "node",
+    include: ["src/**/*.dbtest.ts"],
+    globalSetup: ["src/test/db-setup.ts"],
+  },
 });

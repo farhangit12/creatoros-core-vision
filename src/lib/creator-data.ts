@@ -1,11 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  Youtube,
-  Instagram,
-  Linkedin,
-  Music2,
-  AtSign,
-} from "lucide-react";
+import { Youtube, Instagram, Linkedin, Music2, AtSign } from "lucide-react";
 
 export type PlatformId = "youtube" | "instagram" | "tiktok" | "linkedin" | "x";
 

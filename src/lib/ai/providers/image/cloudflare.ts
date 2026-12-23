@@ -66,8 +66,8 @@ function dimensionsForAspectRatio(ratio: string): { width: number; height: numbe
 }
 
 function buildPrompt(request: ImageProviderRequest): string {
-  const parts = [request.prompt.trim(), request.style?.trim()].filter(
-    (part): part is string => Boolean(part),
+  const parts = [request.prompt.trim(), request.style?.trim()].filter((part): part is string =>
+    Boolean(part),
   );
   const base =
     parts.length > 0 ? parts.join(", ") : "A high quality image for a content creator's video.";
@@ -166,7 +166,8 @@ async function runFluxKlein(params: {
     const message =
       response.status === 401
         ? "Image generation is temporarily unavailable (a provider credentials issue on our side, not something you did). Try again shortly, or let support know if it persists."
-        : (json.errors?.[0]?.message ?? `Cloudflare Workers AI request failed with status ${response.status}.`);
+        : (json.errors?.[0]?.message ??
+          `Cloudflare Workers AI request failed with status ${response.status}.`);
     throw new ProviderHttpError(message, response.status);
   }
   if (!json.result?.image) {

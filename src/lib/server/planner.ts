@@ -69,7 +69,8 @@ export const listPlannerItems = createServerFn({ method: "GET" }).handler(async 
     .select()
     .from(plannerItems)
     .where(eq(plannerItems.userId, userId))
-    .orderBy(desc(plannerItems.scheduledAt)).limit(MAX_LIST_ROWS);
+    .orderBy(desc(plannerItems.scheduledAt))
+    .limit(MAX_LIST_ROWS);
 });
 
 export const createPlannerItem = createServerFn({ method: "POST" })

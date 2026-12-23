@@ -19,8 +19,7 @@ export const Route = createFileRoute("/signup")({
       { title: "Create your account — CreatorOS AI" },
       {
         name: "description",
-        content:
-          "Create a CreatorOS AI account and set up your creative operating system.",
+        content: "Create a CreatorOS AI account and set up your creative operating system.",
       },
       { property: "og:title", content: "Create your account — CreatorOS AI" },
       {
@@ -108,8 +107,9 @@ function SignupPage() {
             <Mail className="size-6" />
           </div>
           <p className="text-sm leading-relaxed text-text-muted">
-            We sent a verification link to <span className="font-medium text-foreground">{verificationSentTo}</span>.
-            Click it to activate your account, then sign in.
+            We sent a verification link to{" "}
+            <span className="font-medium text-foreground">{verificationSentTo}</span>. Click it to
+            activate your account, then sign in.
           </p>
         </div>
       </AuthLayout>
@@ -234,22 +234,28 @@ function SignupPage() {
           />
           <p className="text-[13px] leading-relaxed text-text-muted">
             I agree to the{" "}
-            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-accent-brand hover:underline">
+            <Link
+              to="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent-brand hover:underline"
+            >
               Terms of Service
             </Link>{" "}
             and{" "}
-            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-accent-brand hover:underline">
+            <Link
+              to="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent-brand hover:underline"
+            >
               Privacy Policy
             </Link>
             .
           </p>
         </div>
 
-        <Button
-          type="submit"
-          className="h-10 w-full"
-          disabled={!agreed || loading}
-        >
+        <Button type="submit" className="h-10 w-full" disabled={!agreed || loading}>
           {loading ? (
             <>
               <Loader2 className="size-4 animate-spin" /> Creating account…
@@ -262,7 +268,9 @@ function SignupPage() {
 
       <div className="my-5 flex items-center gap-3" aria-hidden>
         <div className="h-px flex-1 bg-border" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">or</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+          or
+        </span>
         <div className="h-px flex-1 bg-border" />
       </div>
 

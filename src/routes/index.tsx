@@ -41,7 +41,7 @@ function structuredData() {
       url: siteUrl,
       description:
         "AI-powered workspace for content creators: script writing, AI chat, image and thumbnail generation, content planning and file organisation in one place.",
-      offers: (Object.values(PLANS)).map((plan) => ({
+      offers: Object.values(PLANS).map((plan) => ({
         "@type": "Offer",
         name: `${plan.name} plan`,
         price: String(plan.monthlyPriceUsd),
@@ -66,8 +66,7 @@ export const Route = createFileRoute("/")({
         content: string;
       }>),
       {
-        title:
-          "CreatorOS AI — AI Content Creation & Planning Workspace for Creators",
+        title: "CreatorOS AI — AI Content Creation & Planning Workspace for Creators",
       },
       {
         name: "description",
@@ -143,9 +142,9 @@ function Landing() {
             One workspace.
           </h1>
           <p className="mt-7 max-w-xl text-[16px] leading-relaxed text-text-muted">
-            CreatorOS is where you plan your content, write scripts and chat
-            with AI, generate images and thumbnails, and keep every file and
-            project together — one workspace instead of five separate tools.
+            CreatorOS is where you plan your content, write scripts and chat with AI, generate
+            images and thumbnails, and keep every file and project together — one workspace instead
+            of five separate tools.
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-6">
             <Button asChild className="h-10">
@@ -166,10 +165,9 @@ function Landing() {
         <section id="about" className="border-b border-border-subtle py-20 sm:py-24">
           <p className="label-eyebrow">About</p>
           <p className="mt-5 max-w-2xl text-[20px] leading-relaxed tracking-[-0.01em] text-foreground">
-            CreatorOS is a workspace built for people who make content for a
-            living — planning what to publish, writing and generating it with
-            AI, and keeping every file and project organised, without
-            stitching together a dozen separate apps.
+            CreatorOS is a workspace built for people who make content for a living — planning what
+            to publish, writing and generating it with AI, and keeping every file and project
+            organised, without stitching together a dozen separate apps.
           </p>
         </section>
 
@@ -178,7 +176,10 @@ function Landing() {
           <p className="label-eyebrow">How it works</p>
           <ol className="mt-8 flex flex-col gap-6 sm:mt-10 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
             {steps.map((step, i) => (
-              <li key={step.label} className="flex items-start gap-4 sm:flex-1 sm:flex-col sm:gap-3">
+              <li
+                key={step.label}
+                className="flex items-start gap-4 sm:flex-1 sm:flex-col sm:gap-3"
+              >
                 <div className="flex items-center gap-2.5 sm:gap-2">
                   <span className="font-mono text-[11px] tracking-[0.1em] text-text-subtle">
                     0{i + 1}
@@ -189,9 +190,7 @@ function Landing() {
                   <h3 className="text-[14px] font-medium tracking-[-0.01em] text-foreground">
                     {step.label}
                   </h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
-                    {step.body}
-                  </p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">{step.body}</p>
                 </div>
                 {i < steps.length - 1 ? (
                   <ArrowRight
@@ -214,9 +213,7 @@ function Landing() {
                 <h2 className="mt-6 text-[17px] font-medium tracking-[-0.02em] text-foreground">
                   {c.title}
                 </h2>
-                <p className="mt-3 text-[14px] leading-relaxed text-text-muted">
-                  {c.body}
-                </p>
+                <p className="mt-3 text-[14px] leading-relaxed text-text-muted">{c.body}</p>
               </div>
             ))}
           </div>
@@ -226,15 +223,18 @@ function Landing() {
         <section className="border-b border-border-subtle py-20 sm:py-24">
           <p className="label-eyebrow">Why one workspace</p>
           <p className="mt-5 max-w-2xl text-[20px] leading-relaxed tracking-[-0.01em] text-foreground">
-            Switching tools breaks momentum. CreatorOS keeps planning, AI
-            generation and your files in the same place, so a script you
-            draft in the morning is right there when you build the thumbnail
-            for it in the afternoon.
+            Switching tools breaks momentum. CreatorOS keeps planning, AI generation and your files
+            in the same place, so a script you draft in the morning is right there when you build
+            the thumbnail for it in the afternoon.
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-text-muted">
             {valueProps.map((v, i) => (
               <span key={v} className="flex items-center gap-3">
-                {i > 0 ? <span className="text-text-subtle" aria-hidden="true">·</span> : null}
+                {i > 0 ? (
+                  <span className="text-text-subtle" aria-hidden="true">
+                    ·
+                  </span>
+                ) : null}
                 {v}
               </span>
             ))}

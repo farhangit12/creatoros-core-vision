@@ -7,7 +7,13 @@ import { z } from "zod";
 import { db } from "@/db";
 import { files, fileTypeValues, projectActivity, projects } from "@/db/schema";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE_BYTES, classifyMimeType } from "@/lib/files";
-import { createUploadSignature, isUploadIn, uploadFolder, deleteFromCloudinary, type UploadSignature } from "./files-storage";
+import {
+  createUploadSignature,
+  isUploadIn,
+  uploadFolder,
+  deleteFromCloudinary,
+  type UploadSignature,
+} from "./files-storage";
 
 export type FileRecord = typeof files.$inferSelect;
 
@@ -31,7 +37,12 @@ async function loadOwnedFile(userId: string, fileId: string): Promise<FileRecord
 
 export const listFiles = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await requireUserId();
-  return db.select().from(files).where(eq(files.userId, userId)).orderBy(desc(files.createdAt)).limit(MAX_LIST_ROWS);
+  return db
+    .select()
+    .from(files)
+    .where(eq(files.userId, userId))
+    .orderBy(desc(files.createdAt))
+    .limit(MAX_LIST_ROWS);
 });
 
 /**
@@ -69,7 +80,11 @@ export const createFileRecord = createServerFn({ method: "POST" })
     // The browser reports the URL and key, so both must point at this user's own upload -- otherwise
     // deleting the record would delete someone else's asset.
     const folder = uploadFolder("files", userId);
-    if (!isUploadIn(folder, data.url) || !data.storageKey.startsWith(`${folder}/`) || !data.url.includes(`/${data.storageKey}`)) {
+    if (
+      !isUploadIn(folder, data.url) ||
+      !data.storageKey.startsWith(`${folder}/`) ||
+      !data.url.includes(`/${data.storageKey}`)
+    ) {
       throw new UserError("That upload couldn't be verified. Try uploading the file again.");
     }
     // Cloudinary files each upload under the type it detected, so a mismatch means the content isn't

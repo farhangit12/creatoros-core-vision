@@ -38,7 +38,9 @@ describe("isOwnCloudinaryUrl (SSRF guard)", () => {
     expect(isUploadIn(mine, `${base}/v1/creatoros-files/victim/a.pdf`)).toBe(false);
     expect(isUploadIn(mine, `${base}/v1/creatoros-files/me2/a.pdf`)).toBe(false);
     // The delete call uses the part after the LAST version segment, so that part is what must match.
-    expect(isUploadIn(mine, `${base}/v1/creatoros-files/me/v2/creatoros-files/victim/a.pdf`)).toBe(false);
+    expect(isUploadIn(mine, `${base}/v1/creatoros-files/me/v2/creatoros-files/victim/a.pdf`)).toBe(
+      false,
+    );
     expect(isUploadIn(mine, "https://evil.com/raw/upload/v1/creatoros-files/me/a.pdf")).toBe(false);
   });
 });

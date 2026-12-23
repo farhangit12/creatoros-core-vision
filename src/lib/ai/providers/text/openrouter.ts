@@ -1,4 +1,9 @@
-import { ProviderHttpError, type TextProvider, type TextProviderRequest, type TextProviderResult } from "../types";
+import {
+  ProviderHttpError,
+  type TextProvider,
+  type TextProviderRequest,
+  type TextProviderResult,
+} from "../types";
 import type { ChatMessage, TokenUsage } from "../../types";
 import { streamChatCompletion } from "./openai-stream";
 
@@ -32,9 +37,7 @@ function getApiKey(): string {
 }
 
 function toUsage(
-  usage:
-    | { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
-    | undefined,
+  usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined,
 ): TokenUsage {
   const promptTokens = usage?.prompt_tokens ?? 0;
   const completionTokens = usage?.completion_tokens ?? 0;
@@ -96,7 +99,8 @@ async function callOpenRouter(
   };
 
   if (!response.ok) {
-    const message = json.error?.message ?? `OpenRouter request failed with status ${response.status}.`;
+    const message =
+      json.error?.message ?? `OpenRouter request failed with status ${response.status}.`;
     throw new ProviderHttpError(message, response.status);
   }
 
@@ -111,7 +115,9 @@ async function callOpenRouter(
 function buildChatMessages(request: TextProviderRequest): OpenRouterMessage[] {
   const messages = request.messages ?? [];
   const tone =
-    typeof request.metadata?.["tone"] === "string" ? (request.metadata["tone"] as string) : undefined;
+    typeof request.metadata?.["tone"] === "string"
+      ? (request.metadata["tone"] as string)
+      : undefined;
   const systemParts = [
     "You are the AI assistant inside CreatorOS, helping content creators plan and produce videos.",
     "Be concise, practical, and actionable.",
@@ -121,7 +127,9 @@ function buildChatMessages(request: TextProviderRequest): OpenRouterMessage[] {
 
   return [
     { role: "system", content: systemParts.join("\n\n") },
-    ...messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role, content: m.content })),
+    ...messages
+      .filter((m) => m.role !== "system")
+      .map((m) => ({ role: m.role, content: m.content })),
   ];
 }
 
@@ -150,7 +158,11 @@ async function runChatStream(
     url: OPENROUTER_URL,
     apiKey: getApiKey(),
     label: "OpenRouter",
-    body: { model: request.model, messages: buildChatMessages(request), max_tokens: CHAT_MAX_TOKENS },
+    body: {
+      model: request.model,
+      messages: buildChatMessages(request),
+      max_tokens: CHAT_MAX_TOKENS,
+    },
     signal: request.signal,
     onDelta,
   });
@@ -170,7 +182,7 @@ async function runScriptGenerate(request: TextProviderRequest): Promise<TextProv
     `Tone: ${metadata["tone"] ?? "unspecified"}.`,
     `Language: ${metadata["language"] ?? "English"}.`,
     metadata["audience"] ? `Audience: ${metadata["audience"]}.` : undefined,
-    "Each option must have a key (lowercase letter, e.g. \"a\"), a label (e.g. \"Option A\"), whether it is the recommended option, an optional one-sentence rationale for the recommended option, and sections with id/label/text for exactly: hook, intro, body, cta.",
+    'Each option must have a key (lowercase letter, e.g. "a"), a label (e.g. "Option A"), whether it is the recommended option, an optional one-sentence rationale for the recommended option, and sections with id/label/text for exactly: hook, intro, body, cta.',
     "Only the first option should be marked recommended.",
     "Return ONLY valid JSON matching this shape, no markdown fences, no preamble: an array of objects with fields key, label, recommended, rationale, sections (array of {id, label, text}).",
   ]
@@ -187,14 +199,17 @@ async function runScriptGenerate(request: TextProviderRequest): Promise<TextProv
   return {
     content: stripJsonFences(content || "[]"),
     finishReason: toFinishReason(finishReason),
-    usage: toUsage(usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }),
+    usage: toUsage(
+      usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number },
+    ),
   };
 }
 
 const REWRITE_INSTRUCTIONS: Record<string, string> = {
   expand: "Expand this script section with a concrete supporting example, keeping the same voice.",
   shorten: "Shorten this script section to about 60% of its length while keeping the core message.",
-  improve: "Rewrite this script section to be punchier and more specific, keeping the same meaning.",
+  improve:
+    "Rewrite this script section to be punchier and more specific, keeping the same meaning.",
   continue: "Continue this script section with the next natural beat, keeping the same voice.",
 };
 
@@ -207,7 +222,8 @@ async function runScriptRewrite(request: TextProviderRequest): Promise<TextProvi
     const tone = action.slice("tone-".length);
     instruction = `Rewrite this script section in a ${tone.toLowerCase()} tone, keeping the same meaning.`;
   } else {
-    instruction = REWRITE_INSTRUCTIONS[action] ?? "Rewrite this script section to be clearer and sharper.";
+    instruction =
+      REWRITE_INSTRUCTIONS[action] ?? "Rewrite this script section to be clearer and sharper.";
     const defaultTone = request.metadata?.["tone"];
     if (typeof defaultTone === "string" && defaultTone.trim()) {
       instruction += ` Use a ${defaultTone.toLowerCase()} tone.`;
@@ -226,7 +242,9 @@ async function runScriptRewrite(request: TextProviderRequest): Promise<TextProvi
   return {
     content: content.trim(),
     finishReason: toFinishReason(finishReason),
-    usage: toUsage(usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }),
+    usage: toUsage(
+      usage as { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number },
+    ),
   };
 }
 
@@ -234,7 +252,10 @@ export const openrouterTextProvider: TextProvider = {
   id: "openrouter",
   label: "OpenRouter",
 
-  async generateStream(request: TextProviderRequest, onDelta: (text: string) => void): Promise<TextProviderResult> {
+  async generateStream(
+    request: TextProviderRequest,
+    onDelta: (text: string) => void,
+  ): Promise<TextProviderResult> {
     if (request.operation !== "chat") {
       throw new Error(`OpenRouter text provider does not stream operation "${request.operation}".`);
     }
@@ -250,7 +271,9 @@ export const openrouterTextProvider: TextProvider = {
       case "script.rewrite":
         return runScriptRewrite(request);
       default:
-        throw new Error(`OpenRouter text provider does not support operation "${request.operation}".`);
+        throw new Error(
+          `OpenRouter text provider does not support operation "${request.operation}".`,
+        );
     }
   },
 };

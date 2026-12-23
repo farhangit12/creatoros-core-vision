@@ -21,9 +21,7 @@ export function PageHeader({
           {title}
         </h1>
         {description ? (
-          <p className="mt-3 text-sm leading-relaxed text-text-muted">
-            {description}
-          </p>
+          <p className="mt-3 text-sm leading-relaxed text-text-muted">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
@@ -31,13 +29,7 @@ export function PageHeader({
   );
 }
 
-export function SectionLabel({
-  children,
-  aside,
-}: {
-  children: ReactNode;
-  aside?: ReactNode;
-}) {
+export function SectionLabel({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-5 flex items-center justify-between gap-4">
       <h2 className="label-eyebrow">{children}</h2>
@@ -70,9 +62,7 @@ export function EmptyState({
         <Icon className="size-[18px]" />
       </span>
       <p className="text-[15px] font-medium text-foreground">{title}</p>
-      <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-subtle">
-        {description}
-      </p>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-subtle">{description}</p>
       {action ? <div className="mt-6">{action}</div> : null}
     </div>
   );

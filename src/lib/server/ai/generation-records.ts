@@ -14,7 +14,10 @@ export function toSerializableGeneration(generation: GenerationRecord) {
   return { ...generation, input: generation.input as Json, output: generation.output as Json };
 }
 
-export async function assertOwnedConversation(userId: string, conversationId: string): Promise<void> {
+export async function assertOwnedConversation(
+  userId: string,
+  conversationId: string,
+): Promise<void> {
   const [conversation] = await db
     .select({ id: aiConversations.id })
     .from(aiConversations)

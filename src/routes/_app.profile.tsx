@@ -21,7 +21,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { authClient } from "@/lib/auth-client";
-import { getAvatarUploadSignature, getUserProfile, removeUserAvatar, updateUserAvatar, updateUserProfile } from "@/lib/server/settings";
+import {
+  getAvatarUploadSignature,
+  getUserProfile,
+  removeUserAvatar,
+  updateUserAvatar,
+  updateUserProfile,
+} from "@/lib/server/settings";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { toAvatarUrl } from "@/lib/files";
 
@@ -106,9 +112,7 @@ function ChangePasswordDialog() {
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>Change password</DialogTitle>
-          <DialogDescription>
-            Enter your current password and choose a new one.
-          </DialogDescription>
+          <DialogDescription>Enter your current password and choose a new one.</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={submit} noValidate>
           {error ? (
@@ -156,7 +160,12 @@ function ChangePasswordDialog() {
             />
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={submitting}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setOpen(false)}
+              disabled={submitting}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={submitting}>
@@ -371,7 +380,12 @@ function ProfilePage() {
               </Button>
             </>
           ) : (
-            <Button size="sm" variant="outline" onClick={() => setEditing(true)} disabled={isLoading}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setEditing(true)}
+              disabled={isLoading}
+            >
               Edit profile
             </Button>
           )
@@ -497,9 +511,12 @@ function ProfilePage() {
               />
               {emailInvalid ? (
                 <p className="text-xs text-danger">Enter a valid email address.</p>
-              ) : editing && profile && email.trim().toLowerCase() !== profile.email.toLowerCase() ? (
+              ) : editing &&
+                profile &&
+                email.trim().toLowerCase() !== profile.email.toLowerCase() ? (
                 <p className="text-xs text-text-subtle">
-                  You'll need to confirm this from a link sent to the new address before it takes effect.
+                  You'll need to confirm this from a link sent to the new address before it takes
+                  effect.
                 </p>
               ) : null}
             </div>

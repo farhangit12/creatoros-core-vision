@@ -25,7 +25,6 @@ function json(status: number, message: string): Response {
   });
 }
 
-
 export async function handleChatStream(request: Request, requestId: string): Promise<Response> {
   if (request.method !== "POST") return json(405, "Method not allowed.");
   // CSRF: a browser always sends Origin on cross-site POSTs.
@@ -63,7 +62,12 @@ export async function handleChatStream(request: Request, requestId: string): Pro
       // Opens the stream right away so proxies flush headers before the model replies.
       controller.enqueue(encoder.encode(": connected\n\n"));
       try {
-        const result = await runChatTurn(userId, parsed.data, (text) => send({ type: "delta", text }), abort.signal);
+        const result = await runChatTurn(
+          userId,
+          parsed.data,
+          (text) => send({ type: "delta", text }),
+          abort.signal,
+        );
         send({ type: "done", conversationId: result.conversationId });
       } catch (error) {
         if (error instanceof GenerationCancelledError) {
@@ -73,7 +77,8 @@ export async function handleChatStream(request: Request, requestId: string): Pro
         const safe = toClientError(error);
         const message = safe instanceof Error ? safe.message : GENERIC_ERROR_MESSAGE;
         // Expected failures (credits, plan, rate limit) are not bugs: log only, don't alert.
-        if (error instanceof UserError) logger.warn("streaming chat turn rejected", { requestId, userId });
+        if (error instanceof UserError)
+          logger.warn("streaming chat turn rejected", { requestId, userId });
         else logger.error("streaming chat turn failed", { requestId, userId }, error);
         send({ type: "error", message });
       } finally {

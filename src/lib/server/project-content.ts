@@ -61,7 +61,8 @@ function extractPrompt(input: unknown): string | null {
 
 async function withGenerationPrompts<T extends { generationId: string }>(assets: T[]) {
   const generationIds = [...new Set(assets.map((a) => a.generationId))];
-  if (generationIds.length === 0) return assets.map((a) => ({ ...a, prompt: null as string | null }));
+  if (generationIds.length === 0)
+    return assets.map((a) => ({ ...a, prompt: null as string | null }));
   const generations = await db
     .select({ id: aiGenerations.id, input: aiGenerations.input })
     .from(aiGenerations)
@@ -88,16 +89,28 @@ export const listProjectScripts = createServerFn({ method: "GET" })
           eq(aiGenerations.operation, "script.generate"),
         ),
       )
-      .orderBy(desc(aiGenerations.createdAt)).limit(MAX_LIST_ROWS);
+      .orderBy(desc(aiGenerations.createdAt))
+      .limit(MAX_LIST_ROWS);
     return rows.map(toSerializableGeneration);
   });
 
-async function listProjectAssetsByType(userId: string, projectId: string, assetType: "image" | "thumbnail") {
+async function listProjectAssetsByType(
+  userId: string,
+  projectId: string,
+  assetType: "image" | "thumbnail",
+) {
   const rows = await db
     .select()
     .from(aiAssets)
-    .where(and(eq(aiAssets.userId, userId), eq(aiAssets.projectId, projectId), eq(aiAssets.assetType, assetType)))
-    .orderBy(desc(aiAssets.createdAt)).limit(MAX_LIST_ROWS);
+    .where(
+      and(
+        eq(aiAssets.userId, userId),
+        eq(aiAssets.projectId, projectId),
+        eq(aiAssets.assetType, assetType),
+      ),
+    )
+    .orderBy(desc(aiAssets.createdAt))
+    .limit(MAX_LIST_ROWS);
   return (await withGenerationPrompts(rows)).map(toSerializableAsset);
 }
 
@@ -123,7 +136,8 @@ export const listProjectFiles = createServerFn({ method: "GET" })
       .select()
       .from(files)
       .where(and(eq(files.userId, userId), eq(files.projectId, data.projectId)))
-      .orderBy(desc(files.createdAt)).limit(MAX_LIST_ROWS);
+      .orderBy(desc(files.createdAt))
+      .limit(MAX_LIST_ROWS);
   });
 
 export const listProjectChats = createServerFn({ method: "GET" })
@@ -134,7 +148,8 @@ export const listProjectChats = createServerFn({ method: "GET" })
       .select()
       .from(aiConversations)
       .where(and(eq(aiConversations.userId, userId), eq(aiConversations.projectId, data.projectId)))
-      .orderBy(desc(aiConversations.updatedAt)).limit(MAX_LIST_ROWS);
+      .orderBy(desc(aiConversations.updatedAt))
+      .limit(MAX_LIST_ROWS);
   });
 
 // ---- Linkable content (the user's own, not yet attached to any project) ----
@@ -164,7 +179,13 @@ async function listLinkableAssetsByType(userId: string, assetType: "image" | "th
   const rows = await db
     .select()
     .from(aiAssets)
-    .where(and(eq(aiAssets.userId, userId), isNull(aiAssets.projectId), eq(aiAssets.assetType, assetType)))
+    .where(
+      and(
+        eq(aiAssets.userId, userId),
+        isNull(aiAssets.projectId),
+        eq(aiAssets.assetType, assetType),
+      ),
+    )
     .orderBy(desc(aiAssets.createdAt))
     .limit(LINKABLE_LIMIT);
   return (await withGenerationPrompts(rows)).map(toSerializableAsset);
@@ -214,8 +235,14 @@ export const listLinkableChats = createServerFn({ method: "GET" })
 
 // ---- Link / unlink mutations ----
 
-const linkScriptSchema = z.object({ generationId: z.string().min(1), projectId: z.string().min(1) });
-const unlinkScriptSchema = z.object({ generationId: z.string().min(1), projectId: z.string().min(1) });
+const linkScriptSchema = z.object({
+  generationId: z.string().min(1),
+  projectId: z.string().min(1),
+});
+const unlinkScriptSchema = z.object({
+  generationId: z.string().min(1),
+  projectId: z.string().min(1),
+});
 
 export const linkScriptToProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => linkScriptSchema.parse(input))
@@ -283,7 +310,13 @@ export const unlinkAssetFromProject = createServerFn({ method: "POST" })
     const [updated] = await db
       .update(aiAssets)
       .set({ projectId: null })
-      .where(and(eq(aiAssets.id, data.assetId), eq(aiAssets.userId, userId), eq(aiAssets.projectId, data.projectId)))
+      .where(
+        and(
+          eq(aiAssets.id, data.assetId),
+          eq(aiAssets.userId, userId),
+          eq(aiAssets.projectId, data.projectId),
+        ),
+      )
       .returning({ assetType: aiAssets.assetType });
     if (!updated) throw new UserError("Image not found.");
     await recordActivity({
@@ -333,8 +366,14 @@ export const unlinkFileFromProject = createServerFn({ method: "POST" })
     return { id: data.fileId };
   });
 
-const linkChatSchema = z.object({ conversationId: z.string().min(1), projectId: z.string().min(1) });
-const unlinkChatSchema = z.object({ conversationId: z.string().min(1), projectId: z.string().min(1) });
+const linkChatSchema = z.object({
+  conversationId: z.string().min(1),
+  projectId: z.string().min(1),
+});
+const unlinkChatSchema = z.object({
+  conversationId: z.string().min(1),
+  projectId: z.string().min(1),
+});
 
 export const linkChatToProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => linkChatSchema.parse(input))

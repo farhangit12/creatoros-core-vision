@@ -24,7 +24,9 @@ function signParams(params: Record<string, string>, apiSecret: string): string {
     .sort()
     .map((key) => `${key}=${params[key]}`)
     .join("&");
-  return createHash("sha1").update(sorted + apiSecret).digest("hex");
+  return createHash("sha1")
+    .update(sorted + apiSecret)
+    .digest("hex");
 }
 
 export interface UploadSignature {
@@ -69,7 +71,10 @@ export function isOwnCloudinaryUrl(url: string): boolean {
 
 /** The folder a user's uploads of one kind are signed for. Cloudinary puts it at the start of the
  * public_id, so it also proves who uploaded an asset. */
-export function uploadFolder(kind: "files" | "avatars" | "chat-attachments" | "references", userId: string): string {
+export function uploadFolder(
+  kind: "files" | "avatars" | "chat-attachments" | "references",
+  userId: string,
+): string {
   return `creatoros-${kind}/${userId}`;
 }
 
@@ -114,7 +119,8 @@ export async function deleteFromCloudinary(publicId: string, resourceType: strin
   );
   const json = (await response.json()) as { result?: string; error?: { message?: string } };
   if (!response.ok || (json.result !== "ok" && json.result !== "not found")) {
-    const message = json.error?.message ?? `Cloudinary delete failed with status ${response.status}.`;
+    const message =
+      json.error?.message ?? `Cloudinary delete failed with status ${response.status}.`;
     throw new Error(message);
   }
 }
@@ -157,7 +163,8 @@ export async function uploadImageToCloudinary(
   };
 
   if (!response.ok || !json.secure_url) {
-    const message = json.error?.message ?? `Cloudinary upload failed with status ${response.status}.`;
+    const message =
+      json.error?.message ?? `Cloudinary upload failed with status ${response.status}.`;
     throw new Error(message);
   }
 

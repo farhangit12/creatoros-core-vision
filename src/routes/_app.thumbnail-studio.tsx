@@ -56,28 +56,43 @@ import { hasFeature, maxThumbnailBatch } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
-
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /** Same Cloudinary "force download" + format/resize transform pattern used
  * by Image Studio's export -- no new backend needed. */
-function toExportUrl(url: string, format: string, size?: { width: number; height: number } | null): string {
+function toExportUrl(
+  url: string,
+  format: string,
+  size?: { width: number; height: number } | null,
+): string {
   const dims = size ? `,w_${size.width},h_${size.height},c_fill` : "";
   return url.replace("/upload/", `/upload/f_${format}${dims},fl_attachment/`);
 }
 
 export const Route = createFileRoute("/_app/thumbnail-studio")({
-  validateSearch: (search: Record<string, unknown>): { referenceImageUrl?: string; reedit?: string } => ({
-    ...(typeof search["referenceImageUrl"] === "string" ? { referenceImageUrl: search["referenceImageUrl"] } : {}),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { referenceImageUrl?: string; reedit?: string } => ({
+    ...(typeof search["referenceImageUrl"] === "string"
+      ? { referenceImageUrl: search["referenceImageUrl"] }
+      : {}),
     ...(typeof search["reedit"] === "string" ? { reedit: search["reedit"] } : {}),
   }),
   head: () => ({
     meta: [
       { title: "Thumbnail Studio — CreatorOS AI" },
-      { name: "description", content: "Compose click-worthy frames from layout presets, typography and generated imagery." },
+      {
+        name: "description",
+        content:
+          "Compose click-worthy frames from layout presets, typography and generated imagery.",
+      },
       { property: "og:title", content: "Thumbnail Studio — CreatorOS AI" },
-      { property: "og:description", content: "Compose click-worthy frames from layout presets, typography and generated imagery." },
+      {
+        property: "og:description",
+        content:
+          "Compose click-worthy frames from layout presets, typography and generated imagery.",
+      },
     ],
   }),
   component: ThumbnailStudioPage,
@@ -191,7 +206,7 @@ function ThumbnailStudioPage() {
   const queryClient = useQueryClient();
   const { id, setId, platform } = usePlatform("youtube");
   const [topic, setTopic] = useState("");
-  const [ratio, setRatio] = useState((platform.aspectRatios[0] ?? "16:9"));
+  const [ratio, setRatio] = useState(platform.aspectRatios[0] ?? "16:9");
   const [style, setStyle] = useState(styles[0] ?? "Bold text");
   const [count, setCount] = useState<(typeof counts)[number]>(1);
   const [status, setStatus] = useState<"idle" | "generating" | "done">("idle");
@@ -348,7 +363,9 @@ function ThumbnailStudioPage() {
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : "Couldn't generate thumbnails. Try again.");
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't generate thumbnails. Try again.",
+      );
       setStatus("idle");
     },
   });
@@ -452,11 +469,16 @@ function ThumbnailStudioPage() {
               />
               {count > thumbnailBatchLimit ? (
                 <p className="text-[11px] text-danger">
-                  Your plan allows up to {thumbnailBatchLimit} at a time — upgrade to generate more per batch.
+                  Your plan allows up to {thumbnailBatchLimit} at a time — upgrade to generate more
+                  per batch.
                 </p>
               ) : null}
             </Field>
-            <Field label="Reference image" hint="Optional — used as a visual anchor." className="sm:col-span-2 xl:col-span-4">
+            <Field
+              label="Reference image"
+              hint="Optional — used as a visual anchor."
+              className="sm:col-span-2 xl:col-span-4"
+            >
               <input
                 ref={referenceInputRef}
                 type="file"
@@ -468,7 +490,11 @@ function ThumbnailStudioPage() {
                   e.target.value = "";
                 }}
               />
-              <PaidFeatureLock enabled={canReferenceImage} label="reference image upload" className="block">
+              <PaidFeatureLock
+                enabled={canReferenceImage}
+                label="reference image upload"
+                className="block"
+              >
                 {referencePreview ? (
                   <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/60 p-2.5">
                     <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-surface-3">
@@ -531,7 +557,10 @@ function ThumbnailStudioPage() {
             </Field>
           </div>
           <div className="flex items-center justify-between border-t border-border-subtle pt-5">
-            <CostHint credits={imageCost(count)} balance={planUnlimited ? undefined : creditAccount?.balance} />
+            <CostHint
+              credits={imageCost(count)}
+              balance={planUnlimited ? undefined : creditAccount?.balance}
+            />
             <Button
               size="sm"
               onClick={generate}
@@ -542,7 +571,9 @@ function ThumbnailStudioPage() {
                 (creditAccount && !planUnlimited ? creditAccount.balance < imageCost(count) : false)
               }
             >
-              {status === "generating" ? "Generating…" : `Generate ${count} variation${count > 1 ? "s" : ""}`}
+              {status === "generating"
+                ? "Generating…"
+                : `Generate ${count} variation${count > 1 ? "s" : ""}`}
             </Button>
           </div>
         </Panel>
@@ -632,7 +663,12 @@ function ThumbnailStudioPage() {
                 </div>
               </div>
             ) : (
-              <div className={cn("grid gap-4", variations.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
+              <div
+                className={cn(
+                  "grid gap-4",
+                  variations.length === 1 ? "grid-cols-1" : "grid-cols-2",
+                )}
+              >
                 {variations.map((v) => (
                   <OptionCard
                     key={v.id}
@@ -647,7 +683,9 @@ function ThumbnailStudioPage() {
                         variant="outline"
                         className="w-full"
                         disabled={
-                          creditAccount && !planUnlimited ? creditAccount.balance < imageCost(count) : false
+                          creditAccount && !planUnlimited
+                            ? creditAccount.balance < imageCost(count)
+                            : false
                         }
                         onClick={(e) => {
                           e.stopPropagation();
@@ -781,11 +819,21 @@ function ThumbnailStudioPage() {
                         })}
                       </PopoverContent>
                     </Popover>
-                    <Button size="sm" variant="outline" onClick={undo} disabled={history.length === 0}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={undo}
+                      disabled={history.length === 0}
+                    >
                       <Undo2 className="size-3.5" />
                       Undo
                     </Button>
-                    <Button size="sm" variant="outline" onClick={redo} disabled={future.length === 0}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={redo}
+                      disabled={future.length === 0}
+                    >
                       <Redo2 className="size-3.5" />
                       Redo
                     </Button>
@@ -805,7 +853,10 @@ function ThumbnailStudioPage() {
                         onValueChange={([v]) => setShadows(v ?? shadows)}
                       />
                     </Field>
-                    <Field label={`Highlights — ${highlights}`} hint="Negative recovers blown highlights.">
+                    <Field
+                      label={`Highlights — ${highlights}`}
+                      hint="Negative recovers blown highlights."
+                    >
                       <Slider
                         value={[highlights]}
                         min={-50}
@@ -818,7 +869,11 @@ function ThumbnailStudioPage() {
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-[12px] text-text-muted">AI upscale</span>
                       <PaidFeatureLock enabled={canUpscale} label="AI upscale">
-                        <Switch checked={upscale} onCheckedChange={setUpscale} disabled={!canUpscale} />
+                        <Switch
+                          checked={upscale}
+                          onCheckedChange={setUpscale}
+                          disabled={!canUpscale}
+                        />
                       </PaidFeatureLock>
                     </div>
                     <p className="text-[10px] text-text-subtle">
@@ -847,7 +902,11 @@ function ThumbnailStudioPage() {
                         key={format}
                         onClick={() => {
                           const a = document.createElement("a");
-                          a.href = toExportUrl(editedVariationUrl ?? selectedVariation.url, format, exportSize);
+                          a.href = toExportUrl(
+                            editedVariationUrl ?? selectedVariation.url,
+                            format,
+                            exportSize,
+                          );
                           a.click();
                         }}
                       >

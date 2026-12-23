@@ -49,7 +49,12 @@ interface LogContext {
   [key: string]: unknown;
 }
 
-function write(level: "error" | "warn" | "info", message: string, context?: LogContext, rawError?: unknown): void {
+function write(
+  level: "error" | "warn" | "info",
+  message: string,
+  context?: LogContext,
+  rawError?: unknown,
+): void {
   const error = withoutQueryValues(rawError);
   const payload = {
     timestamp: new Date().toISOString(),
@@ -70,13 +75,13 @@ function write(level: "error" | "warn" | "info", message: string, context?: LogC
     console.error(line);
     // Only real errors (an Error was passed) go to Sentry; the requestId is the only context sent.
     if (error !== undefined) void reportServerError(error, context?.requestId);
-  }
-  else if (level === "warn") console.warn(line);
+  } else if (level === "warn") console.warn(line);
   else console.log(line);
 }
 
 export const logger = {
-  error: (message: string, context?: LogContext, error?: unknown) => write("error", message, context, error),
+  error: (message: string, context?: LogContext, error?: unknown) =>
+    write("error", message, context, error),
   warn: (message: string, context?: LogContext) => write("warn", message, context),
   info: (message: string, context?: LogContext) => write("info", message, context),
 };

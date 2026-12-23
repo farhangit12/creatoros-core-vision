@@ -15,7 +15,11 @@ import { chat } from "@/lib/ai/text-service";
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import type { ChatMessage, ChatRole } from "@/lib/ai/types";
 import { buildAttachmentContext } from "@/lib/server/ai/chat-attachments";
-import { createUploadSignature, uploadFolder, type UploadSignature } from "@/lib/server/files-storage";
+import {
+  createUploadSignature,
+  uploadFolder,
+  type UploadSignature,
+} from "@/lib/server/files-storage";
 import { getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
 import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
@@ -23,7 +27,12 @@ import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 import { fitToBudget } from "@/lib/ai/context";
 import { generateText } from "@/lib/ai/router";
 import { summarizeDropped } from "@/lib/ai/summarize";
-import { UNTRUSTED_RULE, detectInjection, sanitizeOutput, wrapUntrusted } from "@/lib/ai/guardrails";
+import {
+  UNTRUSTED_RULE,
+  detectInjection,
+  sanitizeOutput,
+  wrapUntrusted,
+} from "@/lib/ai/guardrails";
 import { logger } from "@/lib/server/logger";
 import { buildRetrievalContext } from "@/lib/server/knowledge";
 
@@ -56,7 +65,10 @@ function deriveConversationTitle(text: string): string {
   return `${cleaned.slice(0, TITLE_MAX_LENGTH).trimEnd()}…`;
 }
 
-async function loadOwnedConversation(userId: string, conversationId: string): Promise<ConversationRecord> {
+async function loadOwnedConversation(
+  userId: string,
+  conversationId: string,
+): Promise<ConversationRecord> {
   const [conversation] = await db
     .select()
     .from(aiConversations)
@@ -209,7 +221,9 @@ async function answerMessage(
   const earlierSummary = await summarizeDropped(
     conversation.id,
     fullThread.slice(0, fullThread.length - windowed.length),
-    async (prompt) => (await generateText("chat", { messages: [{ role: "user", content: prompt }] })).result.content,
+    async (prompt) =>
+      (await generateText("chat", { messages: [{ role: "user", content: prompt }] })).result
+        .content,
   );
   // Retrieval is best-effort: if it fails (or finds nothing) chat still works.
   let retrievalContext: string | null = null;
@@ -228,7 +242,12 @@ async function answerMessage(
       ? [{ role: "system" as const, content: UNTRUSTED_RULE }]
       : []),
     ...(earlierSummary
-      ? [{ role: "system" as const, content: wrapUntrusted(`Summary of the earlier conversation:\n${earlierSummary}`) }]
+      ? [
+          {
+            role: "system" as const,
+            content: wrapUntrusted(`Summary of the earlier conversation:\n${earlierSummary}`),
+          },
+        ]
       : []),
     ...(retrievalContext ? [{ role: "system" as const, content: retrievalContext }] : []),
   ];
@@ -338,7 +357,9 @@ export const clearConversationMessages = createServerFn({ method: "POST" })
     await loadOwnedConversation(userId, data.conversationId);
     await db
       .delete(aiMessages)
-      .where(and(eq(aiMessages.conversationId, data.conversationId), eq(aiMessages.userId, userId)));
+      .where(
+        and(eq(aiMessages.conversationId, data.conversationId), eq(aiMessages.userId, userId)),
+      );
     await db
       .update(aiConversations)
       .set({ updatedAt: new Date() })

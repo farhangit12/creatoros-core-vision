@@ -10,9 +10,18 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiAssets, aiGenerations } from "@/db/schema";
 import { generateThumbnails } from "@/lib/ai/image-service";
-import { checkGlobalImageCapacity, getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
+import {
+  checkGlobalImageCapacity,
+  getOrInitCreditAccount,
+  withCredits,
+} from "@/lib/server/credits";
 import { imageCost, type PlanId } from "@/lib/credits";
-import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature, maxThumbnailBatch } from "@/lib/plan-features";
+import {
+  BatchLimitExceededError,
+  FeatureNotAvailableError,
+  hasFeature,
+  maxThumbnailBatch,
+} from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import type { ThumbnailVariation } from "@/lib/ai/types";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";

@@ -61,7 +61,9 @@ export class BatchLimitExceededError extends UserError {
     public limit: number,
     public requested: number,
   ) {
-    super(`Your plan allows up to ${limit} at a time (requested ${requested}) -- upgrade to generate more per batch.`);
+    super(
+      `Your plan allows up to ${limit} at a time (requested ${requested}) -- upgrade to generate more per batch.`,
+    );
     this.name = "BatchLimitExceededError";
   }
 }

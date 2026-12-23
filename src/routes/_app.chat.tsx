@@ -87,14 +87,24 @@ const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
 export const Route = createFileRoute("/_app/chat")({
   validateSearch: (search: Record<string, unknown>): { conversationId?: string } => ({
-    ...(typeof search["conversationId"] === "string" ? { conversationId: search["conversationId"] } : {}),
+    ...(typeof search["conversationId"] === "string"
+      ? { conversationId: search["conversationId"] }
+      : {}),
   }),
   head: () => ({
     meta: [
       { title: "AI Chat — CreatorOS AI" },
-      { name: "description", content: "A conversational workspace for ideation, rewriting and research — with your brand voice in context." },
+      {
+        name: "description",
+        content:
+          "A conversational workspace for ideation, rewriting and research — with your brand voice in context.",
+      },
       { property: "og:title", content: "AI Chat — CreatorOS AI" },
-      { property: "og:description", content: "A conversational workspace for ideation, rewriting and research — with your brand voice in context." },
+      {
+        property: "og:description",
+        content:
+          "A conversational workspace for ideation, rewriting and research — with your brand voice in context.",
+      },
     ],
   }),
   component: ChatPage,
@@ -364,7 +374,9 @@ function ChatPageImpl() {
         setVisuallyStopped(false);
         return;
       }
-      toast.error(error instanceof Error ? error.message : "Couldn't send that message. Try again.");
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't send that message. Try again.",
+      );
       setPendingMessages([]);
       setVisuallyStopped(false);
     },
@@ -383,7 +395,8 @@ function ChatPageImpl() {
   }
 
   const renameMutation = useMutation({
-    mutationFn: (vars: { conversationId: string; title: string }) => renameConversationFn({ data: vars }),
+    mutationFn: (vars: { conversationId: string; title: string }) =>
+      renameConversationFn({ data: vars }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CHAT_CONVERSATIONS_KEY });
       setRenameTarget(null);
@@ -445,7 +458,12 @@ function ChatPageImpl() {
       mimeType,
     }));
     setPendingMessages([
-      { id: `local-${Date.now()}`, role: "user", content, ...(hasAttachments ? { attachments } : {}) },
+      {
+        id: `local-${Date.now()}`,
+        role: "user",
+        content,
+        ...(hasAttachments ? { attachments } : {}),
+      },
     ]);
     setVisuallyStopped(false);
     setDraft("");
@@ -487,7 +505,9 @@ function ChatPageImpl() {
         continue;
       }
       if (file.size > MAX_FILE_SIZE_BYTES) {
-        toast.error(`${file.name}: file is too large (max ${formatFileSize(MAX_FILE_SIZE_BYTES)}).`);
+        toast.error(
+          `${file.name}: file is too large (max ${formatFileSize(MAX_FILE_SIZE_BYTES)}).`,
+        );
         continue;
       }
 
@@ -501,7 +521,9 @@ function ChatPageImpl() {
         const signature = await getAttachmentSignatureFn();
         const result = await uploadFileToCloudinary(file, signature, () => {});
         setPendingAttachments((prev) =>
-          prev.map((a) => (a.localId === localId ? { ...a, url: result.url, uploading: false } : a)),
+          prev.map((a) =>
+            a.localId === localId ? { ...a, url: result.url, uploading: false } : a,
+          ),
         );
       } catch {
         toast.error(`Couldn't upload ${file.name}.`);
@@ -520,7 +542,9 @@ function ChatPageImpl() {
       <div
         className={cn(
           "w-[280px] shrink-0 flex-col rounded-xl border border-border bg-surface",
-          mobileRailOpen ? "fixed inset-y-4 left-4 z-40 flex w-[85vw] max-w-[320px] lg:static lg:w-[280px]" : "hidden lg:flex",
+          mobileRailOpen
+            ? "fixed inset-y-4 left-4 z-40 flex w-[85vw] max-w-[320px] lg:static lg:w-[280px]"
+            : "hidden lg:flex",
         )}
       >
         <div className="flex items-center justify-between gap-2 border-b border-border-subtle p-3">
@@ -763,7 +787,11 @@ function ChatPageImpl() {
                             disabled={sendMutation.isPending}
                             onClick={() => {
                               setPendingMessages([
-                                { id: `local-${Date.now()}`, role: "user", content: precedingUserMessage.content },
+                                {
+                                  id: `local-${Date.now()}`,
+                                  role: "user",
+                                  content: precedingUserMessage.content,
+                                },
                               ]);
                               sendMutation.mutate({
                                 content: precedingUserMessage.content,
@@ -888,7 +916,10 @@ function ChatPageImpl() {
                 </SelectContent>
               </Select>
               <div className="ml-auto flex items-center gap-3">
-                <CostHint credits={CREDIT_COSTS.chat} balance={planUnlimited ? undefined : creditAccount?.balance} />
+                <CostHint
+                  credits={CREDIT_COSTS.chat}
+                  balance={planUnlimited ? undefined : creditAccount?.balance}
+                />
                 {isGenerating ? (
                   <Button size="sm" variant="outline" onClick={stopGeneration} className="gap-1.5">
                     <Square className="size-3.5" /> Stop
@@ -936,7 +967,8 @@ function ChatPageImpl() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
             <AlertDialogDescription>
-              "{deleteTarget?.title ?? "New chat"}" will be permanently removed. This can't be undone.
+              "{deleteTarget?.title ?? "New chat"}" will be permanently removed. This can't be
+              undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -952,8 +984,8 @@ function ChatPageImpl() {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear all messages?</AlertDialogTitle>
             <AlertDialogDescription>
-              Every message in "{active?.title ?? "New chat"}" will be permanently removed. This can't be
-              undone.
+              Every message in "{active?.title ?? "New chat"}" will be permanently removed. This
+              can't be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

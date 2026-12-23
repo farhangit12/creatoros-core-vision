@@ -41,7 +41,10 @@ export interface TextProvider {
    * chunk as it arrives (chat only). The router falls back to generate() for
    * providers that don't implement it.
    */
-  generateStream?(request: TextProviderRequest, onDelta: (text: string) => void): Promise<TextProviderResult>;
+  generateStream?(
+    request: TextProviderRequest,
+    onDelta: (text: string) => void,
+  ): Promise<TextProviderResult>;
 }
 
 /**

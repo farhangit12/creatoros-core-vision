@@ -67,6 +67,7 @@ export async function streamChatMessage(
       }
     }
   }
-  if (!conversationId) throw new Error("The reply was interrupted. Refresh to see if it was saved.");
+  if (!conversationId)
+    throw new Error("The reply was interrupted. Refresh to see if it was saved.");
   return { conversationId };
 }

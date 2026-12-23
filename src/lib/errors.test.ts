@@ -11,13 +11,21 @@ describe("toClientError", () => {
   });
 
   it("hides SQL, keys and provider text", () => {
-    expect(messageFor(new Error('Failed query: select * from "user"\nparams: a@b.co'))).toBe(GENERIC_ERROR_MESSAGE);
-    expect(messageFor(new Error("GROQ_API_KEY is not configured on the server."))).toBe(GENERIC_ERROR_MESSAGE);
-    expect(messageFor(new ProviderHttpError("org_123 over quota", 429))).toBe(AI_UNAVAILABLE_MESSAGE);
+    expect(messageFor(new Error('Failed query: select * from "user"\nparams: a@b.co'))).toBe(
+      GENERIC_ERROR_MESSAGE,
+    );
+    expect(messageFor(new Error("GROQ_API_KEY is not configured on the server."))).toBe(
+      GENERIC_ERROR_MESSAGE,
+    );
+    expect(messageFor(new ProviderHttpError("org_123 over quota", 429))).toBe(
+      AI_UNAVAILABLE_MESSAGE,
+    );
   });
 
   it("turns a validation error into its first readable message", () => {
-    const { error } = z.object({ name: z.string().min(1, "Name is required.") }).safeParse({ name: "" });
+    const { error } = z
+      .object({ name: z.string().min(1, "Name is required.") })
+      .safeParse({ name: "" });
     expect(messageFor(error)).toBe("Name is required.");
   });
 

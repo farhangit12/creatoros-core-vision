@@ -77,7 +77,8 @@ export const listProjects = createServerFn({ method: "GET" }).handler(async () =
     .select()
     .from(projects)
     .where(eq(projects.userId, userId))
-    .orderBy(desc(projects.updatedAt)).limit(MAX_LIST_ROWS);
+    .orderBy(desc(projects.updatedAt))
+    .limit(MAX_LIST_ROWS);
 });
 
 export const getProject = createServerFn({ method: "GET" })
@@ -186,7 +187,12 @@ export const duplicateProject = createServerFn({ method: "POST" })
       })
       .returning();
     const project = assertRow(created, "Failed to duplicate project.");
-    await recordActivity({ projectId: project.id, userId, action: "Project duplicated", detail: `from ${source.name}` });
+    await recordActivity({
+      projectId: project.id,
+      userId,
+      action: "Project duplicated",
+      detail: `from ${source.name}`,
+    });
     return project;
   });
 

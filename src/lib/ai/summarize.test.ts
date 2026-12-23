@@ -3,12 +3,17 @@ import { MIN_DROPPED_TO_SUMMARIZE, REFRESH_AFTER_NEW_DROPPED, summarizeDropped }
 import type { ChatMessage } from "./types";
 
 const msgs = (n: number): ChatMessage[] =>
-  Array.from({ length: n }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `message ${i}` }));
+  Array.from({ length: n }, (_, i) => ({
+    role: i % 2 ? "assistant" : "user",
+    content: `message ${i}`,
+  }));
 
 describe("summarizeDropped", () => {
   it("does nothing until enough turns have dropped out", async () => {
     const generate = vi.fn();
-    expect(await summarizeDropped("c-few", msgs(MIN_DROPPED_TO_SUMMARIZE - 1), generate)).toBeNull();
+    expect(
+      await summarizeDropped("c-few", msgs(MIN_DROPPED_TO_SUMMARIZE - 1), generate),
+    ).toBeNull();
     expect(generate).not.toHaveBeenCalled();
   });
 

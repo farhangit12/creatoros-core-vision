@@ -6,12 +6,7 @@ import { cn } from "@/lib/utils";
  */
 export function Monogram({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={cn("size-7", className)}
-    >
+    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" className={cn("size-7", className)}>
       <rect
         x="1.25"
         y="1.25"
@@ -39,12 +34,7 @@ export function Monogram({ className }: { className?: string }) {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span
-      className={cn(
-        "text-[15px] font-medium tracking-[-0.02em] text-foreground",
-        className,
-      )}
-    >
+    <span className={cn("text-[15px] font-medium tracking-[-0.02em] text-foreground", className)}>
       CreatorOS
       <span className="ml-1 font-mono text-[10px] tracking-[0.14em] text-accent-brand align-[2px]">
         AI

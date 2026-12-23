@@ -8,7 +8,12 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendEmailVerification, sendPasswordResetEmail } from "@/lib/server/email";
-import { deleteFromCloudinary, destroyImageFromCloudinary, isUploadIn, uploadFolder } from "@/lib/server/files-storage";
+import {
+  deleteFromCloudinary,
+  destroyImageFromCloudinary,
+  isUploadIn,
+  uploadFolder,
+} from "@/lib/server/files-storage";
 import { initCreditAccountForNewUser } from "@/lib/server/credits";
 import { polarClient } from "@/lib/server/polar-client";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
@@ -42,15 +47,14 @@ async function cleanupAiAssets(userId: string): Promise<void> {
     .select({ url: schema.aiAssets.url })
     .from(schema.aiAssets)
     .where(eq(schema.aiAssets.userId, userId));
-  await Promise.all(
-    rows.map((row) => destroyImageFromCloudinary(row.url)),
-  );
+  await Promise.all(rows.map((row) => destroyImageFromCloudinary(row.url)));
 }
 
 /** Best-effort cleanup of the user's avatar before account deletion. Only deletes an image this user
  * uploaded: `user.image` can also be a Google-hosted picture. */
 async function cleanupAvatar(userId: string, image: string | null | undefined): Promise<void> {
-  if (image && isUploadIn(uploadFolder("avatars", userId), image)) await destroyImageFromCloudinary(image);
+  if (image && isUploadIn(uploadFolder("avatars", userId), image))
+    await destroyImageFromCloudinary(image);
 }
 
 /** Bounds a best-effort Polar SDK call so it can never hang the request it's
@@ -83,16 +87,27 @@ async function withPolarTimeout<T>(promise: Promise<T>, label: string): Promise<
  * swallow-and-log step that can never block account creation -- same
  * best-effort posture as cleanupUserFiles/cleanupAiAssets/cleanupAvatar
  * above. */
-async function createPolarCustomerBestEffort(user: { id: string; email: string; name: string }): Promise<void> {
+async function createPolarCustomerBestEffort(user: {
+  id: string;
+  email: string;
+  name: string;
+}): Promise<void> {
   try {
     await withPolarTimeout(
       (async () => {
         const { result } = await polarClient.customers.list({ email: user.email });
         const existing = result.items[0];
         if (!existing) {
-          await polarClient.customers.create({ email: user.email, name: user.name, externalId: user.id });
+          await polarClient.customers.create({
+            email: user.email,
+            name: user.name,
+            externalId: user.id,
+          });
         } else if (existing.externalId !== user.id) {
-          await polarClient.customers.update({ id: existing.id, customerUpdate: { externalId: user.id } });
+          await polarClient.customers.update({
+            id: existing.id,
+            customerUpdate: { externalId: user.id },
+          });
         }
       })(),
       "Polar customer creation",
@@ -108,7 +123,11 @@ async function createPolarCustomerBestEffort(user: { id: string; email: string; 
  * above (confirmed by reading the plugin source: all four of its hooks share
  * that one option), so disabling it silently would have desynced Polar's
  * customer record from real account changes going forward. */
-async function updatePolarCustomerBestEffort(user: { id: string; email: string; name: string }): Promise<void> {
+async function updatePolarCustomerBestEffort(user: {
+  id: string;
+  email: string;
+  name: string;
+}): Promise<void> {
   try {
     await withPolarTimeout(
       polarClient.customers.updateExternal({

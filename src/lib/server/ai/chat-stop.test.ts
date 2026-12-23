@@ -21,17 +21,26 @@ function dbChain(): unknown {
 vi.mock("@/db", () => ({ db: dbChain() }));
 vi.mock("@/lib/auth", () => ({ auth: {} }));
 vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => ({ validator: () => ({ handler: () => undefined }), handler: () => undefined }),
+  createServerFn: () => ({
+    validator: () => ({ handler: () => undefined }),
+    handler: () => undefined,
+  }),
 }));
 vi.mock("@tanstack/react-start/server", () => ({ getRequest: () => ({ headers: new Headers() }) }));
 vi.mock("@/lib/ai/text-service", () => ({ chat: h.chat }));
 vi.mock("@/lib/ai/router", () => ({ generateText: vi.fn() }));
 vi.mock("@/lib/ai/summarize", () => ({ summarizeDropped: vi.fn().mockResolvedValue(null) }));
-vi.mock("@/lib/server/knowledge", () => ({ buildRetrievalContext: vi.fn().mockResolvedValue(null) }));
+vi.mock("@/lib/server/knowledge", () => ({
+  buildRetrievalContext: vi.fn().mockResolvedValue(null),
+}));
 vi.mock("@/lib/server/ai/chat-attachments", () => ({ buildAttachmentContext: vi.fn() }));
 vi.mock("@/lib/server/files-storage", () => ({ createUploadSignature: vi.fn() }));
-vi.mock("@/lib/server/rate-limit", () => ({ enforceAiRateLimit: vi.fn().mockResolvedValue(undefined) }));
-vi.mock("@/lib/server/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
+vi.mock("@/lib/server/rate-limit", () => ({
+  enforceAiRateLimit: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock("@/lib/server/logger", () => ({
+  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+}));
 vi.mock("@/lib/server/credits", () => ({
   getOrInitCreditAccount: vi.fn().mockResolvedValue({ planId: "free", balance: 100 }),
   // Same contract as the real one (see security.dbtest.ts): a charge only stands if the work succeeds.
@@ -72,9 +81,9 @@ beforeEach(() => {
 describe("runChatTurn when the user stops", () => {
   it("charges nothing when the model call is cancelled", async () => {
     h.chat.mockRejectedValue(new GenerationCancelledError());
-    await expect(runChatTurn("u1", { content: "hi" }, undefined, new AbortController().signal)).rejects.toBeInstanceOf(
-      GenerationCancelledError,
-    );
+    await expect(
+      runChatTurn("u1", { content: "hi" }, undefined, new AbortController().signal),
+    ).rejects.toBeInstanceOf(GenerationCancelledError);
     expect(h.charged).not.toHaveBeenCalled();
   });
 
@@ -84,9 +93,9 @@ describe("runChatTurn when the user stops", () => {
       controller.abort();
       return { message: { role: "assistant", content: "done" }, generation };
     });
-    await expect(runChatTurn("u1", { content: "hi" }, undefined, controller.signal)).rejects.toBeInstanceOf(
-      GenerationCancelledError,
-    );
+    await expect(
+      runChatTurn("u1", { content: "hi" }, undefined, controller.signal),
+    ).rejects.toBeInstanceOf(GenerationCancelledError);
     expect(h.charged).not.toHaveBeenCalled();
   });
 

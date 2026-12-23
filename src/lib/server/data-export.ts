@@ -47,15 +47,39 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
 
   const tables = {
     projects: db.select().from(projects).where(eq(projects.userId, userId)).limit(ROW_LIMIT),
-    projectActivity: db.select().from(projectActivity).where(eq(projectActivity.userId, userId)).limit(ROW_LIMIT),
-    plannerItems: db.select().from(plannerItems).where(eq(plannerItems.userId, userId)).limit(ROW_LIMIT),
-    conversations: db.select().from(aiConversations).where(eq(aiConversations.userId, userId)).limit(ROW_LIMIT),
+    projectActivity: db
+      .select()
+      .from(projectActivity)
+      .where(eq(projectActivity.userId, userId))
+      .limit(ROW_LIMIT),
+    plannerItems: db
+      .select()
+      .from(plannerItems)
+      .where(eq(plannerItems.userId, userId))
+      .limit(ROW_LIMIT),
+    conversations: db
+      .select()
+      .from(aiConversations)
+      .where(eq(aiConversations.userId, userId))
+      .limit(ROW_LIMIT),
     messages: db.select().from(aiMessages).where(eq(aiMessages.userId, userId)).limit(ROW_LIMIT),
-    generations: db.select().from(aiGenerations).where(eq(aiGenerations.userId, userId)).limit(ROW_LIMIT),
+    generations: db
+      .select()
+      .from(aiGenerations)
+      .where(eq(aiGenerations.userId, userId))
+      .limit(ROW_LIMIT),
     assets: db.select().from(aiAssets).where(eq(aiAssets.userId, userId)).limit(ROW_LIMIT),
     files: db.select().from(files).where(eq(files.userId, userId)).limit(ROW_LIMIT),
-    settings: db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(ROW_LIMIT),
-    creditHistory: db.select().from(creditLedger).where(eq(creditLedger.userId, userId)).limit(ROW_LIMIT),
+    settings: db
+      .select()
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId))
+      .limit(ROW_LIMIT),
+    creditHistory: db
+      .select()
+      .from(creditLedger)
+      .where(eq(creditLedger.userId, userId))
+      .limit(ROW_LIMIT),
     memories: db
       .select()
       .from(aiMemory)
@@ -73,5 +97,9 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
 
   await recordAuditEvent({ userId, event: "data_export" });
   // Returned as a JSON string (Dates become ISO strings) so it is trivially serializable for the browser download.
-  return JSON.stringify({ exportedAt: new Date().toISOString(), profile: profile ?? null, truncated, data }, null, 2);
+  return JSON.stringify(
+    { exportedAt: new Date().toISOString(), profile: profile ?? null, truncated, data },
+    null,
+    2,
+  );
 });

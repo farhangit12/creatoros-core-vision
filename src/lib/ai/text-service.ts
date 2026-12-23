@@ -37,7 +37,11 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
   try {
     const routed = await generateText(
       "chat",
-      { messages: params.messages, metadata: { tone: params.tone }, ...(params.signal ? { signal: params.signal } : {}) },
+      {
+        messages: params.messages,
+        metadata: { tone: params.tone },
+        ...(params.signal ? { signal: params.signal } : {}),
+      },
       params.model,
       params.onDelta,
     );
@@ -51,7 +55,10 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
     });
     return { message, generation: completed };
   } catch (error) {
-    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Chat generation failed.");
+    usageLogger.fail(
+      generation.id,
+      error instanceof Error ? error.message : "Chat generation failed.",
+    );
     throw error;
   }
 }
@@ -116,7 +123,10 @@ export async function generateScript(params: GenerateScriptParams): Promise<Gene
     });
     return { options, generation: completed };
   } catch (error) {
-    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Script generation failed.");
+    usageLogger.fail(
+      generation.id,
+      error instanceof Error ? error.message : "Script generation failed.",
+    );
     throw error;
   }
 }
@@ -163,7 +173,10 @@ export async function rewriteScript(params: RewriteScriptParams): Promise<Rewrit
     });
     return { text: routed.result.content, generation: completed };
   } catch (error) {
-    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Script rewrite failed.");
+    usageLogger.fail(
+      generation.id,
+      error instanceof Error ? error.message : "Script rewrite failed.",
+    );
     throw error;
   }
 }

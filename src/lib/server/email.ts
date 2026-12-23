@@ -39,7 +39,12 @@ function buildPasswordResetEmailHtml(params: { name: string; url: string }): str
   `;
 }
 
-async function sendEmail(message: { to: string; subject: string; html: string; reply_to?: string }): Promise<void> {
+async function sendEmail(message: {
+  to: string;
+  subject: string;
+  html: string;
+  reply_to?: string;
+}): Promise<void> {
   const apiKey = process.env["RESEND_API_KEY"];
   if (!apiKey) throw new Error("RESEND_API_KEY is not configured.");
   const response = await fetch(RESEND_API_URL, {

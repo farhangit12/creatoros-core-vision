@@ -31,7 +31,13 @@ describe("reportServerError", () => {
     await reportServerError(error, "req-2");
     expect(h.init).toHaveBeenCalledTimes(1);
     expect(h.init.mock.calls[0]![0]).toMatchObject({
-      dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
+      dataCollection: {
+        userInfo: false,
+        cookies: false,
+        httpHeaders: false,
+        httpBodies: [],
+        urlQueryParams: false,
+      },
     });
     expect(h.captureException).toHaveBeenNthCalledWith(1, error, { tags: { requestId: "req-1" } });
     expect(h.flush).toHaveBeenCalled();

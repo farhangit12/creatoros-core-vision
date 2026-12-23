@@ -5,7 +5,9 @@ import { aiGenerations, type aiFeatureValues } from "@/db/schema";
 
 export class DuplicateSubmissionError extends UserError {
   constructor() {
-    super("Looks like that already went through a moment ago — check your history before retrying.");
+    super(
+      "Looks like that already went through a moment ago — check your history before retrying.",
+    );
     this.name = "DuplicateSubmissionError";
   }
 }

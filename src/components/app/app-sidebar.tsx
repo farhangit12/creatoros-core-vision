@@ -4,11 +4,7 @@ import { navigation } from "@/lib/navigation";
 import { Monogram, Wordmark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/lib/auth-client";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 function initialsFor(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -60,10 +56,7 @@ export function SidebarNav({
         </Link>
       </div>
 
-      <nav
-        aria-label="Primary"
-        className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-5"
-      >
+      <nav aria-label="Primary" className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-5">
         {navigation.map((group, gi) => (
           <div key={group.label} className={cn(gi > 0 && "mt-6")}>
             {isCollapsed ? (
@@ -100,9 +93,7 @@ export function SidebarNav({
                     />
                     {!isCollapsed && (
                       <>
-                        <span className="min-w-0 flex-1 truncate">
-                          {item.label}
-                        </span>
+                        <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         {item.badge ? (
                           <span className="shrink-0 rounded-full bg-accent-brand px-1.5 py-px font-mono text-[10px] text-primary-foreground">
                             {item.badge}
@@ -127,9 +118,7 @@ export function SidebarNav({
                         <TooltipContent side="right" className="font-medium">
                           {item.label}
                           {item.status === "later" ? (
-                            <span className="ml-2 text-text-subtle">
-                              · later phase
-                            </span>
+                            <span className="ml-2 text-text-subtle">· later phase</span>
                           ) : null}
                         </TooltipContent>
                       </Tooltip>
@@ -194,9 +183,7 @@ export function SidebarNav({
               </span>
             </span>
           )}
-          {!isCollapsed && (
-            <ChevronRight className="size-4 shrink-0 text-text-subtle" />
-          )}
+          {!isCollapsed && <ChevronRight className="size-4 shrink-0 text-text-subtle" />}
         </Link>
         {!isCollapsed && (
           <Link

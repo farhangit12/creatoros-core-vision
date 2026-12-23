@@ -13,10 +13,12 @@ const checks = [
   { path: "/signup", expect: 200 },
   { path: "/terms", expect: 200 },
   // Deny by default: signed-out visitors are redirected away from the app, including the AI Memory/Knowledge Base/Agents screens.
-  ...["/dashboard", "/chat", "/ai-memory", "/knowledge-base", "/agents", "/settings"].map((path) => ({
-    path,
-    redirectTo: "/login",
-  })),
+  ...["/dashboard", "/chat", "/ai-memory", "/knowledge-base", "/agents", "/settings"].map(
+    (path) => ({
+      path,
+      redirectTo: "/login",
+    }),
+  ),
   // Baseline security headers are present on pages.
   { path: "/", headers: ["content-security-policy", "x-content-type-options", "x-frame-options"] },
 ];
@@ -35,7 +37,10 @@ for (const check of checks) {
     }
     if (check.redirectTo) {
       const location = response.headers.get("location") ?? "";
-      ok = response.status >= 300 && response.status < 400 && new URL(location, baseUrl).pathname === check.redirectTo;
+      ok =
+        response.status >= 300 &&
+        response.status < 400 &&
+        new URL(location, baseUrl).pathname === check.redirectTo;
       detail = `${response.status} -> ${location || "(no location)"}, expected redirect to ${check.redirectTo}`;
     }
     if (check.headers) {

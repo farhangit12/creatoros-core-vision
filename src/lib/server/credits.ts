@@ -64,7 +64,12 @@ async function loadOrCreateAccount(userId: string): Promise<CreditAccountRecord>
   const created = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(userCredits)
-      .values({ userId, planId: plan.id, balance: plan.monthlyCredits, renewsAt: addMonths(new Date(), 1) })
+      .values({
+        userId,
+        planId: plan.id,
+        balance: plan.monthlyCredits,
+        renewsAt: addMonths(new Date(), 1),
+      })
       .onConflictDoNothing()
       .returning();
     if (row) {
@@ -104,12 +109,19 @@ async function applyMonthlyResetIfDue(account: CreditAccountRecord): Promise<Cre
   return db.transaction(async (tx) => {
     const [updated] = await tx
       .update(userCredits)
-      .set({ balance: plan.monthlyCredits, renewsAt: addMonths(new Date(), 1), updatedAt: new Date() })
+      .set({
+        balance: plan.monthlyCredits,
+        renewsAt: addMonths(new Date(), 1),
+        updatedAt: new Date(),
+      })
       .where(and(eq(userCredits.userId, account.userId), lte(userCredits.renewsAt, new Date())))
       .returning();
     if (!updated) {
       // A concurrent request already reset this account; don't grant twice.
-      const [current] = await tx.select().from(userCredits).where(eq(userCredits.userId, account.userId));
+      const [current] = await tx
+        .select()
+        .from(userCredits)
+        .where(eq(userCredits.userId, account.userId));
       return current ?? account;
     }
     await tx.insert(creditLedger).values({
@@ -163,7 +175,12 @@ async function getTodaysCreditSpend(tx: Tx, userId: string): Promise<number> {
     .where(
       and(
         eq(creditLedger.userId, userId),
-        inArray(creditLedger.reason, ["ai_generation", "ai_generation_refund", "agent_step", "agent_step_refund"]),
+        inArray(creditLedger.reason, [
+          "ai_generation",
+          "ai_generation_refund",
+          "agent_step",
+          "agent_step_refund",
+        ]),
         gte(creditLedger.createdAt, utcMidnightToday()),
       ),
     );
@@ -173,11 +190,19 @@ async function getTodaysCreditSpend(tx: Tx, userId: string): Promise<number> {
 /** Takes the credits BEFORE the AI call and returns the ledger row id. The account row is locked, so
  * parallel requests are charged one at a time and can't start more work than the balance covers.
  * Unlimited plans (Scale) keep their balance but stop at SCALE_DAILY_CREDIT_CAP. */
-export async function chargeCredits(params: { userId: string; cost: number; reason: string }): Promise<string> {
+export async function chargeCredits(params: {
+  userId: string;
+  cost: number;
+  reason: string;
+}): Promise<string> {
   const { userId, cost, reason } = params;
   await getOrInitCreditAccount(userId);
   return db.transaction(async (tx) => {
-    const [account] = await tx.select().from(userCredits).where(eq(userCredits.userId, userId)).for("update");
+    const [account] = await tx
+      .select()
+      .from(userCredits)
+      .where(eq(userCredits.userId, userId))
+      .for("update");
     if (!account) throw new Error("Credit account not found.");
     let balanceAfter = account.balance;
     if (PLANS[account.planId as PlanId]?.unlimited) {
@@ -211,9 +236,11 @@ export async function withCredits<T extends { generation: { id: string } }>(
   try {
     result = await work();
   } catch (error) {
-    await refundCredits({ userId, cost, reason: "ai_generation_refund" }).catch((refundError: unknown) => {
-      logger.error("Credit refund failed", { userId, cost }, refundError);
-    });
+    await refundCredits({ userId, cost, reason: "ai_generation_refund" }).catch(
+      (refundError: unknown) => {
+        logger.error("Credit refund failed", { userId, cost }, refundError);
+      },
+    );
     throw error;
   }
   await db
@@ -226,7 +253,11 @@ export async function withCredits<T extends { generation: { id: string } }>(
 /** Gives back credits for a charge whose work failed (e.g. an agent planner call
  * that errored or timed out). Writes a positive ledger row; unlimited plans have
  * no stored balance to restore, so only the ledger row is written. */
-export async function refundCredits(params: { userId: string; cost: number; reason: string }): Promise<void> {
+export async function refundCredits(params: {
+  userId: string;
+  cost: number;
+  reason: string;
+}): Promise<void> {
   const account = await getOrInitCreditAccount(params.userId);
   if (PLANS[account.planId as PlanId]?.unlimited) {
     await db.insert(creditLedger).values({

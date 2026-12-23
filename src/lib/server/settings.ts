@@ -6,7 +6,13 @@ import { z } from "zod";
 import { db } from "@/db";
 import { user, userSettings } from "@/db/schema";
 import { tones } from "@/lib/creator-data";
-import { createUploadSignature, destroyImageFromCloudinary, isUploadIn, uploadFolder, type UploadSignature } from "@/lib/server/files-storage";
+import {
+  createUploadSignature,
+  destroyImageFromCloudinary,
+  isUploadIn,
+  uploadFolder,
+  type UploadSignature,
+} from "@/lib/server/files-storage";
 
 export type UserSettingsRecord = typeof userSettings.$inferSelect;
 
@@ -40,7 +46,11 @@ async function loadOrCreateSettings(userId: string): Promise<UserSettingsRecord>
     return existing;
   }
   // Two pages can load settings at once for a new user; the loser of that race rereads the row.
-  const [created] = await db.insert(userSettings).values({ userId }).onConflictDoNothing().returning();
+  const [created] = await db
+    .insert(userSettings)
+    .values({ userId })
+    .onConflictDoNothing()
+    .returning();
   if (created) return created;
   const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
   return assertRow(row, "Failed to initialize settings.");
