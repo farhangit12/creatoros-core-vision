@@ -30,3 +30,10 @@ export function getRequestWaitUntil(
 ): ((promise: Promise<unknown>) => void) | undefined {
   return (request as unknown as { waitUntil?: (promise: Promise<unknown>) => void }).waitUntil;
 }
+
+/** Runs work after the response on Vercel; elsewhere it just runs without being waited for. */
+export function runInBackground(promise: Promise<unknown>): void {
+  const waitUntil = executionContextStorage.getStore();
+  if (waitUntil) waitUntil(promise);
+  else void promise;
+}

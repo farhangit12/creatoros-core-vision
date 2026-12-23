@@ -48,5 +48,13 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Page size budget
+        run: npm run check:size
+
+      - name: Accessibility check (WCAG 2.2 AA)
+        run: npm run check:a11y
+        env:
+          TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
+
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high

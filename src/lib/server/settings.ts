@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
+import { assertStorageSpace } from "@/lib/server/free-limits";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -87,6 +88,7 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 export const getAvatarUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
+    await assertStorageSpace("files");
     return createUploadSignature(uploadFolder("avatars", userId));
   },
 );

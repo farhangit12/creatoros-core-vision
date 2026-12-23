@@ -694,3 +694,11 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Sign-up limit:** 5 per hour per IP address. **Turnstile** bot check on sign-up, sign-in and password reset, off until its keys are set.
 - **Security log:** entries older than 90 days are deleted after each sign-in.
 - **Backup workflow** for a private repository (`docs/backup/backup.yml`), which test-restores every backup. Not running until the owner sets it up.
+
+## 2026-12-23 -- Phase 2e: guards (`claude/phase2-guards`)
+
+- **Free-limit guards:** the owner is emailed at 80% and 95%; uploads, images and indexing pause with a clear message when storage is full. See `docs/OPERATIONS.md`, Free limits.
+- **Accessibility:** new CI check over 27 pages. Fixed what it found: unnamed controls, low-contrast text and buttons (button blue is slightly darker), tables that could not be scrolled by keyboard.
+- **Page size:** new CI budget. Chat, Files and Projects now load on demand; the JavaScript every page loads went from 269 KB to 183 KB compressed.
+- **Prompt tests:** exact prompt text, prompt-injection boundaries and reply formats, all with fake models. Groq and OpenRouter share one implementation and one copy of each prompt.
+- **Bugs fixed:** a closed idle database connection could stop the server process; malformed or empty AI replies were saved and charged.

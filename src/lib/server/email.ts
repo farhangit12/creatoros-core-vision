@@ -1,3 +1,5 @@
+import { logger } from "@/lib/server/logger";
+
 const RESEND_API_URL = "https://api.resend.com/emails";
 
 // Resend's shared testing domain. Swap for a verified custom domain's address
@@ -54,7 +56,10 @@ async function sendEmail(message: {
     signal: AbortSignal.timeout(10_000),
   });
   // The response body can repeat the recipient's address, so only the status is reported.
-  if (!response.ok) throw new Error(`Resend request failed (${response.status}).`);
+  if (!response.ok) {
+    if (response.status === 429) logger.error("Resend refused an email: free limit reached");
+    throw new Error(`Resend request failed (${response.status}).`);
+  }
 }
 
 export async function sendPasswordResetEmail(params: {
@@ -125,6 +130,8 @@ function buildFeedbackEmailHtml(params: {
   `;
 }
 
+const ownerAddress = () => process.env["SUPPORT_EMAIL"] || "edev351@gmail.com";
+
 /**
  * Sends an in-app feedback/bug-report submission to the support inbox via
  * the same Resend REST call every other transactional email in this file
@@ -136,9 +143,8 @@ export async function sendFeedbackEmail(params: {
   route: string;
   message: string;
 }): Promise<void> {
-  const supportAddress = process.env["SUPPORT_EMAIL"] || "edev351@gmail.com";
   await sendEmail({
-    to: supportAddress,
+    to: ownerAddress(),
     reply_to: params.fromEmail,
     subject: `CreatorOS feedback from ${params.fromName}`,
     html: buildFeedbackEmailHtml(params),
@@ -161,5 +167,18 @@ export async function sendEmailVerification(params: {
     to: params.to,
     subject: "Verify your CreatorOS email address",
     html: buildEmailVerificationHtml({ name: params.name, url: params.url }),
+  });
+}
+
+export async function sendLimitWarningEmail(params: {
+  service: string;
+  percent: number;
+  period: "day" | "month";
+}): Promise<void> {
+  const service = escapeHtml(params.service);
+  await sendEmail({
+    to: ownerAddress(),
+    subject: `CreatorOS: ${params.service} is at ${params.percent}% of its free limit`,
+    html: `<p>${service} has used ${params.percent}% of what the free plan allows this ${params.period}. What to do: docs/OPERATIONS.md, "Free limits".</p>`,
   });
 }

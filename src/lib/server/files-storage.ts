@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { z } from "zod";
 
 /**
  * The only module that reads CLOUDINARY_* env vars. CLOUDINARY_API_SECRET is
@@ -27,6 +28,22 @@ function signParams(params: Record<string, string>, apiSecret: string): string {
   return createHash("sha1")
     .update(sorted + apiSecret)
     .digest("hex");
+}
+
+const usageSchema = z.object({
+  credits: z.object({ usage: z.number(), limit: z.number().positive() }),
+});
+
+/** Share of the account's monthly Cloudinary credits that is used, 0 to 1. */
+export async function getStorageCredits(): Promise<number> {
+  const { cloudName, apiKey, apiSecret } = getConfig();
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/usage`, {
+    headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString("base64")}` },
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!response.ok) throw new Error(`Cloudinary usage check failed (${response.status}).`);
+  const { credits } = usageSchema.parse(await response.json());
+  return credits.usage / credits.limit;
 }
 
 export interface UploadSignature {

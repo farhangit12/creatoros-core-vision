@@ -71,6 +71,17 @@ describe("generateText routing", () => {
     );
   });
 
+  it("says so when every model's daily limit is used up", async () => {
+    vi.resetModules();
+    const { generateText: generate } = await import("./router");
+    const { ProviderHttpError: FreshError } = await import("./providers/types");
+    for (const provider of [h.primary, h.fallback, h.last])
+      provider.generate.mockRejectedValue(
+        new FreshError("Rate limit reached: requests per day", 429),
+      );
+    await expect(generate("chat", { prompt: "hi" })).rejects.toThrow("Try again tomorrow");
+  });
+
   it("skips a model that keeps failing", async () => {
     vi.resetModules();
     const { generateText: generate } = await import("./router");

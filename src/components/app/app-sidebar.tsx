@@ -49,7 +49,7 @@ export function SidebarNav({
           to="/dashboard"
           onClick={onNavigate}
           className="flex min-w-0 items-center gap-2.5 rounded-md"
-          aria-label="CreatorOS AI — Dashboard"
+          {...(isCollapsed ? { "aria-label": "CreatorOS AI" } : {})}
         >
           <Monogram className="size-7 shrink-0" />
           {!isCollapsed && <Wordmark />}

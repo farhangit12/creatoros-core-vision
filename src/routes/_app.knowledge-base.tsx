@@ -57,7 +57,7 @@ function KnowledgeBasePage() {
       {loading ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : failed ? (
-        <p className="text-sm text-destructive">Couldn't load your files. Try refreshing.</p>
+        <p className="text-sm text-danger">Couldn't load your files. Try refreshing.</p>
       ) : indexable.length === 0 ? (
         <EmptyState
           icon={Database}

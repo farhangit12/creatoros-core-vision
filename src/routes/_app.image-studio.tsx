@@ -585,7 +585,7 @@ function ImageStudioPage() {
                   >
                     <UploadCloud className="size-5 text-text-subtle" />
                     <p className="text-[12px] text-text-subtle">Drag an image or browse</p>
-                    <p className="text-[10px] text-text-subtle/70">JPEG, PNG or WebP, up to 8MB</p>
+                    <p className="text-[10px] text-text-subtle">JPEG, PNG or WebP, up to 8MB</p>
                   </div>
                 )}
               </PaidFeatureLock>
@@ -836,6 +836,7 @@ function ImageStudioPage() {
                   <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                     <Field label={`Exposure — ${exposure}`}>
                       <Slider
+                        aria-label="Exposure"
                         value={[exposure]}
                         min={-50}
                         max={50}
@@ -844,6 +845,7 @@ function ImageStudioPage() {
                     </Field>
                     <Field label={`Contrast — ${contrast}`}>
                       <Slider
+                        aria-label="Contrast"
                         value={[contrast]}
                         min={-50}
                         max={50}
@@ -852,6 +854,7 @@ function ImageStudioPage() {
                     </Field>
                     <Field label={`Saturation — ${saturation}`}>
                       <Slider
+                        aria-label="Saturation"
                         value={[saturation]}
                         min={-50}
                         max={50}
@@ -860,6 +863,7 @@ function ImageStudioPage() {
                     </Field>
                     <Field label={`Warmth — ${warmth}`}>
                       <Slider
+                        aria-label="Warmth"
                         value={[warmth]}
                         min={-50}
                         max={50}
@@ -876,6 +880,7 @@ function ImageStudioPage() {
                   <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                     <Field label={`Shadows — ${shadows}`} hint="Lifts shadow detail.">
                       <Slider
+                        aria-label="Shadows"
                         value={[shadows]}
                         min={0}
                         max={100}
@@ -887,6 +892,7 @@ function ImageStudioPage() {
                       hint="Negative recovers blown highlights."
                     >
                       <Slider
+                        aria-label="Highlights"
                         value={[highlights]}
                         min={-50}
                         max={50}

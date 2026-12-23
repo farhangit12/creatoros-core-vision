@@ -225,7 +225,7 @@ export function OptionCard({
         <div className="flex items-center gap-2">
           {recommended ? <RecommendedBadge /> : null}
           {selected ? (
-            <span className="grid size-5 place-items-center rounded-full bg-accent-brand text-primary-foreground">
+            <span className="grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
               <Check className="size-3" />
             </span>
           ) : null}

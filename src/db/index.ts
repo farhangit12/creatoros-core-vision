@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import { logger } from "@/lib/server/logger";
 import * as schema from "./schema";
 
 // `query_timeout` (client-side, a plain `setTimeout` armed when the query is
@@ -68,6 +69,12 @@ pool.on("release", (err, client) => {
   } catch {
     // best-effort -- the client is already being discarded either way.
   }
+});
+
+// Neon closes idle connections when it goes to sleep. The pool replaces them by itself, but without a
+// listener Node treats this event as an uncaught error and stops the whole server process.
+pool.on("error", (error) => {
+  logger.warn("Idle database connection closed", { reason: error.message });
 });
 
 export const db = drizzle(pool, { schema });

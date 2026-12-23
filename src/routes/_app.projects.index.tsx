@@ -136,7 +136,7 @@ function lastModifiedLabel(date: Date) {
 
 type SortKey = "modified" | "name" | "status" | "progress";
 
-export function ProjectsPage() {
+function ProjectsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const listProjectsFn = useServerFn(listProjects);
@@ -344,7 +344,7 @@ export function ProjectsPage() {
                   <div className="space-y-2">
                     <Label className="text-[12px] text-text-muted">Cover pattern</Label>
                     <Select value={newPattern} onValueChange={setNewPattern}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Cover pattern">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -369,7 +369,7 @@ export function ProjectsPage() {
                   <div className="space-y-2">
                     <Label className="text-[12px] text-text-muted">Template</Label>
                     <Select value={newTemplate} onValueChange={setNewTemplate}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Template">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -411,7 +411,7 @@ export function ProjectsPage() {
           />
         </div>
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Sort by" className="w-[180px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -706,7 +706,11 @@ function ProjectCard({
           </span>
         </div>
         <div className="space-y-1.5">
-          <Progress value={project.progress} className="h-1.5" />
+          <Progress
+            aria-label={`${project.name} progress`}
+            value={project.progress}
+            className="h-1.5"
+          />
           <p className="font-mono text-[10px] text-text-subtle">{project.progress}% complete</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -754,7 +758,11 @@ function ProjectRow({
         </p>
       </div>
       <div className="hidden w-32 sm:block">
-        <Progress value={project.progress} className="h-1.5" />
+        <Progress
+          aria-label={`${project.name} progress`}
+          value={project.progress}
+          className="h-1.5"
+        />
       </div>
       <StatusPill
         tone={statusTone[project.status as ProjectStatus]}

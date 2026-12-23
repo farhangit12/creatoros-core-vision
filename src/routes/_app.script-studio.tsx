@@ -385,7 +385,7 @@ function ScriptStudioPage() {
             </Field>
             <Field label="Content type">
               <Select value={contentType} onValueChange={setContentType}>
-                <SelectTrigger className="h-9 bg-surface-2 text-[13px]">
+                <SelectTrigger aria-label="Content type" className="h-9 bg-surface-2 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -399,7 +399,7 @@ function ScriptStudioPage() {
             </Field>
             <Field label="Tone">
               <Select value={tone} onValueChange={setTone}>
-                <SelectTrigger className="h-9 bg-surface-2 text-[13px]">
+                <SelectTrigger aria-label="Tone" className="h-9 bg-surface-2 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -413,7 +413,7 @@ function ScriptStudioPage() {
             </Field>
             <Field label="Language">
               <Select value={language} onValueChange={setLanguage}>
-                <SelectTrigger className="h-9 bg-surface-2 text-[13px]">
+                <SelectTrigger aria-label="Language" className="h-9 bg-surface-2 text-[13px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -426,7 +426,13 @@ function ScriptStudioPage() {
               </Select>
             </Field>
             <Field label={`Creativity — ${creativity[0]}%`}>
-              <Slider value={creativity} onValueChange={setCreativity} max={100} step={5} />
+              <Slider
+                aria-label="Creativity"
+                value={creativity}
+                onValueChange={setCreativity}
+                max={100}
+                step={5}
+              />
             </Field>
             <Field label="Target duration" className="sm:col-span-2 xl:col-span-2">
               <ChipGroup options={platform.durations} value={duration} onChange={setDuration} />
@@ -435,6 +441,7 @@ function ScriptStudioPage() {
               <span className="text-[12px] text-text-muted">Generate 3 options</span>
               <PaidFeatureLock enabled={canMultiOption} label="multi-option generate">
                 <Switch
+                  aria-label="Generate 3 options"
                   checked={multiOption}
                   onCheckedChange={setMultiOption}
                   disabled={!canMultiOption}

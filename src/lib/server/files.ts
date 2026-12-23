@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
+import { assertStorageSpace } from "@/lib/server/free-limits";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -53,6 +54,7 @@ export const listFiles = createServerFn({ method: "GET" }).handler(async () => {
 export const getUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
+    await assertStorageSpace("files");
     return createUploadSignature(uploadFolder("files", userId));
   },
 );
