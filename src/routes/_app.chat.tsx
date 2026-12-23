@@ -712,7 +712,12 @@ function ChatPageImpl() {
           </DropdownMenu>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-6">
+        <div
+          className="flex-1 space-y-5 overflow-y-auto px-5 py-6"
+          tabIndex={0}
+          role="region"
+          aria-label="Messages"
+        >
           {messages.length === 0 ? (
             <EmptyState
               icon={MessagesSquare}
