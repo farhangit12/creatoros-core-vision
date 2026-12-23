@@ -1,0 +1,135 @@
+import {
+  ProviderHttpError,
+  type TextProvider,
+  type TextProviderRequest,
+  type TextProviderResult,
+} from "../types";
+import type { TextOperation } from "../../operations";
+import {
+  buildChatMessages,
+  buildRewritePrompt,
+  buildScriptPrompt,
+  type PromptMessage,
+} from "../../prompts";
+import { warnIfProviderNearLimit } from "@/lib/server/free-limits";
+import { streamChatCompletion, type StreamedCompletion } from "./openai-stream";
+
+// Output-token ceilings. script.generate covers the worst case (3 options at ~900 tokens each, plus JSON).
+const MAX_TOKENS: Record<TextOperation, number> = {
+  chat: 2048,
+  "script.generate": 4096,
+  "script.rewrite": 1024,
+};
+
+function toResult(completion: StreamedCompletion, label: string): TextProviderResult {
+  const { finishReason, usage } = completion;
+  const content = completion.content.trim();
+  // Reasoning models can spend the whole token limit before writing anything. Never charge for that:
+  // as a 502 it makes the router try the next model.
+  if (!content) throw new ProviderHttpError(`${label} returned an empty reply.`, 502);
+  const promptTokens = usage?.prompt_tokens ?? 0;
+  const completionTokens = usage?.completion_tokens ?? 0;
+  return {
+    content,
+    finishReason:
+      finishReason === "length"
+        ? "length"
+        : !finishReason || finishReason === "stop"
+          ? "stop"
+          : "error",
+    usage: {
+      promptTokens,
+      completionTokens,
+      totalTokens: usage?.total_tokens ?? promptTokens + completionTokens,
+    },
+  };
+}
+
+function buildMessages(request: TextProviderRequest): PromptMessage[] {
+  switch (request.operation) {
+    case "chat":
+      return buildChatMessages(request);
+    case "script.generate":
+      return [{ role: "user", content: buildScriptPrompt(request) }];
+    case "script.rewrite":
+      return [{ role: "user", content: buildRewritePrompt(request) }];
+  }
+}
+
+/**
+ * A text provider for any service with an OpenAI-style chat-completions API (Groq, OpenRouter). The key is
+ * only read here, on the server. The model comes from registry.ts through the request.
+ */
+export function createOpenAiCompatibleProvider(config: {
+  id: string;
+  label: string;
+  url: string;
+  apiKeyEnv: string;
+  extraBody?: Record<string, unknown>;
+}): TextProvider {
+  const { id, label, url } = config;
+  const getApiKey = () => {
+    const apiKey = process.env[config.apiKeyEnv];
+    if (!apiKey) throw new Error(`${config.apiKeyEnv} is not configured on the server.`);
+    return apiKey;
+  };
+  const buildBody = (request: TextProviderRequest) => ({
+    model: request.model,
+    messages: buildMessages(request),
+    max_tokens: MAX_TOKENS[request.operation],
+    ...config.extraBody,
+  });
+
+  return {
+    id,
+    label,
+
+    async generate(request) {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getApiKey()}`, "Content-Type": "application/json" },
+        body: JSON.stringify(buildBody(request)),
+        signal: request.signal ?? null,
+      });
+      const json = (await response.json().catch(() => ({}))) as {
+        choices?: Array<{ message?: { content?: string }; finish_reason?: string | null }>;
+        usage?: StreamedCompletion["usage"];
+        error?: { message?: string };
+      };
+      const errorMessage = json.error?.message ?? "";
+      warnIfProviderNearLimit(`${label} (${request.model})`, response, errorMessage);
+      if (!response.ok) {
+        throw new ProviderHttpError(
+          errorMessage || `${label} request failed with status ${response.status}.`,
+          response.status,
+        );
+      }
+      const choice = json.choices?.[0];
+      return toResult(
+        {
+          content: choice?.message?.content ?? "",
+          finishReason: choice?.finish_reason,
+          usage: json.usage,
+        },
+        label,
+      );
+    },
+
+    async generateStream(request, onDelta) {
+      if (request.operation !== "chat") {
+        throw new Error(`${label} text provider does not stream operation "${request.operation}".`);
+      }
+      const completion = await streamChatCompletion({
+        url,
+        apiKey: getApiKey(),
+        label,
+        body: buildBody(request),
+        signal: request.signal,
+        onDelta,
+        onResponse: (response, errorMessage) =>
+          warnIfProviderNearLimit(`${label} (${request.model})`, response, errorMessage),
+      });
+      return toResult(completion, label);
+    },
+  };
+}

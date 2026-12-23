@@ -2,6 +2,7 @@ import { resolveOperation } from "./registry";
 import { generateText } from "./router";
 import { usageLogger } from "./usage";
 import { estimateTextCostMicros } from "./cost";
+import { parseScriptOptions } from "./script-output";
 import type { ChatMessage, GenerationRecord, ScriptOption } from "./types";
 
 export interface ChatParams {
@@ -113,7 +114,7 @@ export async function generateScript(params: GenerateScriptParams): Promise<Gene
       },
       params.model,
     );
-    const options = JSON.parse(routed.result.content) as ScriptOption[];
+    const options = parseScriptOptions(routed.result.content);
     const completed = usageLogger.complete(generation.id, {
       output: options,
       usage: routed.result.usage,

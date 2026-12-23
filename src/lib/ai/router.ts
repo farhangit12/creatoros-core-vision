@@ -7,6 +7,8 @@ import {
   type TextProviderResult,
 } from "./providers/types";
 import type { TextOperation } from "./operations";
+import { DAILY_AI_LIMIT_MESSAGE, UserError } from "@/lib/errors";
+import { isDailyLimitMessage } from "@/lib/server/free-limits";
 import { logger } from "@/lib/server/logger";
 
 /**
@@ -224,6 +226,9 @@ export async function generateText(
     }
   }
 
+  if (failures.every(({ error }) => error instanceof Error && isDailyLimitMessage(error.message))) {
+    throw new UserError(DAILY_AI_LIMIT_MESSAGE);
+  }
   throw new ProviderHttpError(
     failures
       .map(({ target, error }) => {

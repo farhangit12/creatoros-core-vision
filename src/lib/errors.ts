@@ -8,6 +8,9 @@ export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 export const AI_UNAVAILABLE_MESSAGE =
   "The AI service is busy or unavailable. Try again in a minute.";
 
+export const DAILY_AI_LIMIT_MESSAGE =
+  "Today's free AI limit, shared by everyone, is used up. You weren't charged. Try again tomorrow.";
+
 /** What a failed server function may tell the browser. Redirects and not-found results are not Errors and pass through. */
 export function toClientError(error: unknown): unknown {
   if (!(error instanceof Error) || error instanceof UserError) return error;
