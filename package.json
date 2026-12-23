@@ -65,7 +65,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.28.0",
+    "@lovable.dev/vite-tanstack-config": "2.13.1",
     "@sentry/vite-plugin": "^11.27.0",
     "@types/node": "^22.16.5",
     "@types/pg": "^8.21.0",
