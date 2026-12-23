@@ -210,7 +210,7 @@ function ContentItemDialog({
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Platform</Label>
               <Select value={platform} onValueChange={(v) => setPlatform(v as PlatformId)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Platform">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -225,7 +225,7 @@ function ContentItemDialog({
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Project</Label>
               <Select value={projectId} onValueChange={setProjectId}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Project">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -243,7 +243,7 @@ function ContentItemDialog({
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Stage</Label>
               <Select value={stage} onValueChange={(v) => setStage(v as Stage)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Stage">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -710,7 +710,7 @@ function ContentPlannerPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Select value={platformFilter} onValueChange={setPlatformFilter}>
-            <SelectTrigger className="w-[150px]">
+            <SelectTrigger aria-label="Filter by platform" className="w-[150px]">
               <SelectValue placeholder="Platform" />
             </SelectTrigger>
             <SelectContent>
@@ -723,7 +723,7 @@ function ContentPlannerPage() {
             </SelectContent>
           </Select>
           <Select value={projectFilter} onValueChange={setProjectFilter}>
-            <SelectTrigger className="w-[170px]">
+            <SelectTrigger aria-label="Filter by project" className="w-[170px]">
               <SelectValue placeholder="Project" />
             </SelectTrigger>
             <SelectContent>
@@ -736,7 +736,7 @@ function ContentPlannerPage() {
             </SelectContent>
           </Select>
           <Select value={stageFilter} onValueChange={setStageFilter}>
-            <SelectTrigger className="w-[150px]">
+            <SelectTrigger aria-label="Filter by stage" className="w-[150px]">
               <SelectValue placeholder="Stage" />
             </SelectTrigger>
             <SelectContent>
@@ -799,7 +799,7 @@ function ContentPlannerPage() {
                   onDrop={(e) => handleDropOnDate(e, date)}
                   className={cn(
                     "min-h-[104px] space-y-1.5 bg-surface p-1.5 transition-colors duration-100",
-                    !inCurrentMonth && "opacity-40",
+                    !inCurrentMonth && "bg-background",
                     dragOverDay === key && "bg-accent-tint",
                   )}
                 >
@@ -812,7 +812,7 @@ function ContentPlannerPage() {
                     {date.getDate()}
                   </p>
                   {dayCards.length === 0 ? (
-                    <p className="px-0.5 text-[10px] text-text-subtle/60">No content</p>
+                    <p className="px-0.5 text-[10px] text-text-subtle">No content</p>
                   ) : (
                     dayCards.map((c) => renderCard(c))
                   )}
@@ -848,7 +848,7 @@ function ContentPlannerPage() {
                   )}
                 >
                   {dayCards.length === 0 ? (
-                    <p className="px-0.5 text-[10px] text-text-subtle/60">No content</p>
+                    <p className="px-0.5 text-[10px] text-text-subtle">No content</p>
                   ) : (
                     dayCards.map((c) => renderCard(c))
                   )}

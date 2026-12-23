@@ -173,7 +173,7 @@ function AgentsPage() {
         {runs.isLoading ? (
           <p className="text-sm text-text-muted">Loading…</p>
         ) : runs.isError ? (
-          <p className="text-sm text-destructive">Couldn't load past runs.</p>
+          <p className="text-sm text-danger">Couldn't load past runs.</p>
         ) : runs.data && runs.data.length > 0 ? (
           <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
             {runs.data.map((run) => (

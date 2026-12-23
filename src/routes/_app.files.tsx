@@ -127,7 +127,7 @@ interface UploadItem {
   error?: string;
 }
 
-export function FilesPage() {
+function FilesPage() {
   const queryClient = useQueryClient();
   const listFilesFn = useServerFn(listFiles);
   const getUploadSignatureFn = useServerFn(getUploadSignature);
@@ -369,7 +369,11 @@ export function FilesPage() {
                 {u.status === "error" ? (
                   <p className="mt-1 text-[11px] text-danger">{u.error}</p>
                 ) : (
-                  <Progress value={u.progress} className="mt-2 h-1.5" />
+                  <Progress
+                    aria-label="Upload progress"
+                    value={u.progress}
+                    className="mt-2 h-1.5"
+                  />
                 )}
               </div>
               {u.status === "uploading" ? (
@@ -400,7 +404,7 @@ export function FilesPage() {
           />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger aria-label="Filter by type" className="w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -412,7 +416,7 @@ export function FilesPage() {
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={setSort}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger aria-label="Sort by" className="w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

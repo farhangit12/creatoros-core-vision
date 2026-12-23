@@ -245,7 +245,7 @@ function BillingPage() {
               )}
             >
               {p.recommended ? (
-                <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-accent-brand px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-primary-foreground shadow-sm">
+                <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-primary-foreground shadow-sm">
                   Recommended
                 </span>
               ) : null}
@@ -278,7 +278,7 @@ function BillingPage() {
                 <Button
                   size="sm"
                   variant={p.recommended ? "default" : "outline"}
-                  className={cn("w-full", p.recommended && "bg-accent-brand hover:bg-accent-hover")}
+                  className="w-full"
                   disabled={account?.planId === p.id || (p.id !== "free" && !CHECKOUT_ENABLED)}
                   onClick={
                     p.id === "pro"
@@ -303,7 +303,7 @@ function BillingPage() {
       <section>
         <SectionLabel>Plan comparison</SectionLabel>
         <div className="overflow-hidden rounded-xl border border-border bg-surface">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Plan comparison">
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border-subtle text-text-subtle">

@@ -196,7 +196,7 @@ function savePinnedIds(ids: Set<string>) {
 
 const STREAMING_ID = "local-streaming-reply";
 
-export default function ChatPage() {
+function ChatPage() {
   return <ChatPageImpl />;
 }
 
@@ -748,7 +748,7 @@ function ChatPageImpl() {
                           </div>
                         ) : null}
                         {m.content ? (
-                          <div className="rounded-xl bg-accent-brand px-4 py-2.5 text-[13px] leading-relaxed text-primary-foreground">
+                          <div className="rounded-xl bg-primary px-4 py-2.5 text-[13px] leading-relaxed text-primary-foreground">
                             {m.content}
                           </div>
                         ) : null}
@@ -904,7 +904,7 @@ function ChatPageImpl() {
                 </Button>
               </PaidFeatureLock>
               <Select value={toneValue} onValueChange={setToneValue}>
-                <SelectTrigger className="h-8 w-[140px] text-[12px]">
+                <SelectTrigger aria-label="Tone" className="h-8 w-[140px] text-[12px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

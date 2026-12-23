@@ -91,7 +91,7 @@ function AiMemoryPage() {
       {memories.isLoading ? (
         <p className="text-sm text-text-muted">Loading…</p>
       ) : memories.isError ? (
-        <p className="text-sm text-destructive">Couldn't load your memories. Try refreshing.</p>
+        <p className="text-sm text-danger">Couldn't load your memories. Try refreshing.</p>
       ) : memories.data && memories.data.length > 0 ? (
         <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
           {memories.data.map((memory) => (

@@ -89,7 +89,7 @@ type GenerationRow = Awaited<ReturnType<typeof listGenerations>>[number];
 function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyMessage: string }) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="AI generations">
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className="border-b border-border-subtle text-text-subtle">

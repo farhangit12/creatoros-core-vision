@@ -826,6 +826,7 @@ function SettingsPage() {
                     description="Shown on shared links and exports."
                     control={
                       <Input
+                        aria-label="Display name"
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
                         className="h-9 w-56"
@@ -881,7 +882,7 @@ function SettingsPage() {
                           )}
                         >
                           {selected ? (
-                            <span className="absolute right-4 top-4 grid size-5 place-items-center rounded-full bg-accent-brand text-primary-foreground">
+                            <span className="absolute right-4 top-4 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
                               <Check className="size-3" />
                             </span>
                           ) : null}
@@ -907,6 +908,7 @@ function SettingsPage() {
                     description="New features, improvements and meaningful releases."
                     control={
                       <Switch
+                        aria-label="Product updates"
                         checked={notifyProductUpdates}
                         onCheckedChange={setNotifyProductUpdates}
                       />
@@ -916,7 +918,11 @@ function SettingsPage() {
                     title="AI generation updates"
                     description="Alerts when background scripts, frames and batch generations complete."
                     control={
-                      <Switch checked={notifyAiUpdates} onCheckedChange={setNotifyAiUpdates} />
+                      <Switch
+                        aria-label="AI generation updates"
+                        checked={notifyAiUpdates}
+                        onCheckedChange={setNotifyAiUpdates}
+                      />
                     }
                   />
                   <Row
@@ -924,6 +930,7 @@ function SettingsPage() {
                     description="Alert me when CreatorOS credit balance drops below threshold."
                     control={
                       <Switch
+                        aria-label="Credit warnings"
                         checked={notifyCreditWarnings}
                         onCheckedChange={setNotifyCreditWarnings}
                       />
@@ -934,6 +941,7 @@ function SettingsPage() {
                     description="Upcoming publishing dates and content deadlines."
                     control={
                       <Switch
+                        aria-label="Planner/scheduling reminders"
                         checked={notifyPlannerReminders}
                         onCheckedChange={setNotifyPlannerReminders}
                       />
@@ -942,7 +950,9 @@ function SettingsPage() {
                   <Row
                     title="Security/account alerts"
                     description="Not available yet — no security alert emails are sent by CreatorOS today."
-                    control={<Switch checked={false} disabled />}
+                    control={
+                      <Switch aria-label="Security/account alerts" checked={false} disabled />
+                    }
                   />
                 </>
               ) : null}
@@ -961,7 +971,7 @@ function SettingsPage() {
                     description="Applied to new generations across studios when you don't pick a tone explicitly."
                     control={
                       <Select value={defaultAiTone} onValueChange={setDefaultAiTone}>
-                        <SelectTrigger className="h-9 w-56">
+                        <SelectTrigger aria-label="Default AI tone" className="h-9 w-56">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -978,7 +988,11 @@ function SettingsPage() {
                     title="Keyboard-first mode"
                     description="Prioritise shortcuts and the command palette."
                     control={
-                      <Switch checked={keyboardFirstMode} onCheckedChange={setKeyboardFirstMode} />
+                      <Switch
+                        aria-label="Keyboard-first mode"
+                        checked={keyboardFirstMode}
+                        onCheckedChange={setKeyboardFirstMode}
+                      />
                     }
                   />
                 </>

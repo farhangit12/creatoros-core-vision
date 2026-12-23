@@ -549,7 +549,7 @@ function ThumbnailStudioPage() {
                   >
                     <UploadCloud className="size-5 text-text-subtle" />
                     <p className="text-[12px] text-text-subtle">Drag an image or browse</p>
-                    <p className="text-[10px] text-text-subtle/70">JPEG, PNG or WebP, up to 8MB</p>
+                    <p className="text-[10px] text-text-subtle">JPEG, PNG or WebP, up to 8MB</p>
                   </div>
                 )}
               </PaidFeatureLock>
@@ -742,6 +742,7 @@ function ThumbnailStudioPage() {
                   </Field>
                   <Field label={`Font size — ${fontSize}px`}>
                     <Slider
+                      aria-label="Font size"
                       value={[fontSize]}
                       min={12}
                       max={48}
@@ -846,6 +847,7 @@ function ThumbnailStudioPage() {
                   <div className="grid grid-cols-2 gap-x-4 gap-y-5">
                     <Field label={`Shadows — ${shadows}`} hint="Lifts shadow detail.">
                       <Slider
+                        aria-label="Shadows"
                         value={[shadows]}
                         min={0}
                         max={100}
@@ -857,6 +859,7 @@ function ThumbnailStudioPage() {
                       hint="Negative recovers blown highlights."
                     >
                       <Slider
+                        aria-label="Highlights"
                         value={[highlights]}
                         min={-50}
                         max={50}

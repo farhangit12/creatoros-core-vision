@@ -238,7 +238,7 @@ function LinkExistingDialog<T extends { id: string }>({
   );
 }
 
-export function ProjectDetailPage() {
+function ProjectDetailPage() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -652,7 +652,11 @@ export function ProjectDetailPage() {
               ) : null}
             </div>
             <div className="mt-3 flex items-center gap-3">
-              <Progress value={project.progress} className="h-1.5 w-40" />
+              <Progress
+                aria-label="Project progress"
+                value={project.progress}
+                className="h-1.5 w-40"
+              />
               <span className="font-mono text-[11px] text-text-subtle">
                 {project.progress}% · updated{" "}
                 {formatDistanceToNow(project.updatedAt, { addSuffix: true })}
@@ -755,7 +759,10 @@ export function ProjectDetailPage() {
             ) : (
               <p className="mt-2 text-[13px] text-text-muted">
                 Nothing scheduled yet.{" "}
-                <Link to="/content-planner" className="text-accent-brand hover:underline">
+                <Link
+                  to="/content-planner"
+                  className="text-accent-brand underline underline-offset-2"
+                >
                   Plan something
                 </Link>
               </p>
@@ -1168,7 +1175,7 @@ export function ProjectDetailPage() {
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Visibility</Label>
               <Select value={visibility} onValueChange={setVisibility}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger aria-label="Visibility" className="w-48">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
