@@ -1,21 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
-import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { aiGenerations, creditLedger, userCredits } from "@/db/schema";
 import { PLANS, type PlanId } from "@/lib/credits";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
 
 export type CreditAccountRecord = typeof userCredits.$inferSelect;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
 
 function addMonths(date: Date, months: number): Date {
   const d = new Date(date);
@@ -23,7 +15,7 @@ function addMonths(date: Date, months: number): Date {
   return d;
 }
 
-export class InsufficientCreditsError extends Error {
+export class InsufficientCreditsError extends UserError {
   constructor(
     public required: number,
     public available: number,
@@ -33,7 +25,7 @@ export class InsufficientCreditsError extends Error {
   }
 }
 
-export class DailyImageCapacityError extends Error {
+export class DailyImageCapacityError extends UserError {
   constructor() {
     super(
       "We've hit today's shared image-generation capacity across all users. It resets at midnight UTC — try Script Studio or Chat in the meantime.",
@@ -42,7 +34,7 @@ export class DailyImageCapacityError extends Error {
   }
 }
 
-export class DailyCreditCapExceededError extends Error {
+export class DailyCreditCapExceededError extends UserError {
   constructor(
     public cap: number,
     public spentToday: number,
@@ -54,14 +46,9 @@ export class DailyCreditCapExceededError extends Error {
   }
 }
 
-// Fair-use ceiling for unlimited (Scale) accounts only -- without it, a
-// single Scale user could consume most of the shared SAFE_DAILY_IMAGE_CAP
-// alone, starving every other user for the rest of the day. Deliberately
-// generous relative to real observed usage (see the credits-system live
-// verification in CLAUDE.md) so it's never hit in normal use. Env-overridable
-// for the same reseller reason as DAILY_IMAGE_CAP below -- a buyer who scales
-// their own infra should be able to raise it without a code change.
-const SCALE_DAILY_CREDIT_CAP = Number(process.env["SCALE_DAILY_CREDIT_CAP"] ?? 500);
+// Fair-use ceiling for unlimited (Scale) accounts, so one user can't take the whole shared free AI
+// quota for the day.
+const SCALE_DAILY_CREDIT_CAP = Number(process.env["SCALE_DAILY_CREDIT_CAP"]) || 500;
 
 /** Mirrors settings.ts's loadOrCreateSettings pattern: lazily creates a
  * Free-tier account on first read, so an account created before the
@@ -117,17 +104,21 @@ async function applyMonthlyResetIfDue(account: CreditAccountRecord): Promise<Cre
     const [updated] = await tx
       .update(userCredits)
       .set({ balance: plan.monthlyCredits, renewsAt: addMonths(new Date(), 1), updatedAt: new Date() })
-      .where(eq(userCredits.userId, account.userId))
+      .where(and(eq(userCredits.userId, account.userId), lte(userCredits.renewsAt, new Date())))
       .returning();
-    const finalRow = updated ?? account;
+    if (!updated) {
+      // A concurrent request already reset this account; don't grant twice.
+      const [current] = await tx.select().from(userCredits).where(eq(userCredits.userId, account.userId));
+      return current ?? account;
+    }
     await tx.insert(creditLedger).values({
       id: crypto.randomUUID(),
       userId: account.userId,
       delta: plan.monthlyCredits - account.balance,
       reason: "monthly_reset",
-      balanceAfter: finalRow.balance,
+      balanceAfter: updated.balance,
     });
-    return finalRow;
+    return updated;
   });
 }
 
@@ -161,10 +152,7 @@ export async function initCreditAccountForNewUser(userId: string): Promise<void>
   await loadOrCreateAccount(userId);
 }
 
-/** Sums today's (UTC) real ai_generation ledger deltas for a user -- reuses
- * credit_ledger directly (already written for unlimited plans by
- * deductCredits below), no new counter table needed. Mirrors
- * checkGlobalImageCapacity's reuse-the-existing-table approach. */
+/** Credits spent today (UTC), from the ledger. Agent steps count too, net of refunds. */
 async function getTodaysCreditSpend(userId: string): Promise<number> {
   const [row] = await db
     .select({ value: sql<number>`COALESCE(SUM(-${creditLedger.delta}), 0)` })
@@ -172,7 +160,7 @@ async function getTodaysCreditSpend(userId: string): Promise<number> {
     .where(
       and(
         eq(creditLedger.userId, userId),
-        eq(creditLedger.reason, "ai_generation"),
+        inArray(creditLedger.reason, ["ai_generation", "agent_step", "agent_step_refund"]),
         gte(creditLedger.createdAt, utcMidnightToday()),
       ),
     );
@@ -282,27 +270,24 @@ export async function refundCredits(params: { userId: string; cost: number; reas
   });
 }
 
-// Conservative 25% headroom under the researched ~2,000/day Cloudflare
-// Workers AI free-tier estimate for this app's image sizes -- see the
-// billing/credits plan for the full capacity research. Env-overridable
-// because this codebase is sold as a one-time product: a buyer who upgrades
-// their own Cloudflare Workers AI plan can raise this ceiling themselves via
-// DAILY_IMAGE_CAP without needing a code change from the original developer.
-const SAFE_DAILY_IMAGE_CAP = Number(process.env["DAILY_IMAGE_CAP"] ?? 1500);
+// Cloudflare's free plan gives the whole account 10,000 neurons a day, priced at $0.011 per 1,000, so
+// today's recorded image cost (costMicros, see ai/cost.ts) measures how much of it is used. A 1024px
+// image is ~104 neurons: about 96 images a day across all users. 10% is kept for embeddings.
+const FREE_DAILY_NEURONS = 10_000;
+const MICROS_PER_NEURON = 11;
+const DAILY_IMAGE_BUDGET_MICROS = FREE_DAILY_NEURONS * MICROS_PER_NEURON * 0.9;
 
 function utcMidnightToday(): Date {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-/** Global, account-wide safety valve -- independent of any single user's
- * balance. Protects the shared Cloudflare Workers AI free-tier quota from
- * being exhausted by app-wide demand, not just one heavy user. Reuses
- * ai_generations directly (already indexed on createdAt); no new counter
- * table needed. */
+/** Stops image generation for everyone once the shared free quota is nearly used, instead of letting
+ * requests fail at the provider. shortcut: deleting creations lowers the total; needs its own counter
+ * table if that matters. */
 export async function checkGlobalImageCapacity(): Promise<void> {
   const [row] = await db
-    .select({ value: count() })
+    .select({ micros: sql<number>`COALESCE(SUM(${aiGenerations.costMicros}), 0)` })
     .from(aiGenerations)
     .where(
       and(
@@ -311,7 +296,7 @@ export async function checkGlobalImageCapacity(): Promise<void> {
         gte(aiGenerations.createdAt, utcMidnightToday()),
       ),
     );
-  if ((row?.value ?? 0) >= SAFE_DAILY_IMAGE_CAP) {
+  if (Number(row?.micros ?? 0) >= DAILY_IMAGE_BUDGET_MICROS) {
     throw new DailyImageCapacityError();
   }
 }

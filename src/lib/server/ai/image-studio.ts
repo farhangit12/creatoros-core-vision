@@ -1,48 +1,24 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import {
+  assertOwnedConversation,
+  recordFailedGeneration,
+  toDbGeneration,
+  toSerializableGeneration,
+} from "@/lib/server/ai/generation-records";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
-import { aiAssets, aiConversations, aiGenerations } from "@/db/schema";
+import { aiAssets, aiGenerations } from "@/db/schema";
 import { createVariation, generateImages } from "@/lib/ai/image-service";
-import { resolveOperation } from "@/lib/ai/registry";
-import { uploadImageToCloudinary } from "@/lib/ai/providers/image/cloudinary-upload";
+import { createUploadSignature, uploadFolder, type UploadSignature } from "@/lib/server/files-storage";
 import { checkAndReserveCredits, checkGlobalImageCapacity, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
 import { imageCost, type PlanId } from "@/lib/credits";
 import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature, maxImageBatch } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
-import type { GenerationRecord, ImageAsset } from "@/lib/ai/types";
-import type { ImageOperation } from "@/lib/ai/operations";
+import type { ImageAsset } from "@/lib/ai/types";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
-
-const REFERENCE_IMAGE_FOLDER = "creatoros-ai-assets/references";
-const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
-const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
-function toSerializableGeneration(generation: GenerationRecord) {
-  return { ...generation, input: generation.input as Json, output: generation.output as Json };
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
-
-async function assertOwnedConversation(userId: string, conversationId: string): Promise<void> {
-  const [conversation] = await db
-    .select({ id: aiConversations.id })
-    .from(aiConversations)
-    .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
-  if (!conversation) {
-    throw new Error("Conversation not found.");
-  }
-}
 
 async function loadOwnedAsset(userId: string, assetId: string): Promise<typeof aiAssets.$inferSelect> {
   const [asset] = await db
@@ -50,33 +26,9 @@ async function loadOwnedAsset(userId: string, assetId: string): Promise<typeof a
     .from(aiAssets)
     .where(and(eq(aiAssets.id, assetId), eq(aiAssets.userId, userId)));
   if (!asset) {
-    throw new Error("Source asset not found.");
+    throw new UserError("Source asset not found.");
   }
   return asset;
-}
-
-function toDbGeneration(userId: string, generation: GenerationRecord) {
-  return {
-    id: generation.id,
-    userId,
-    conversationId: generation.conversationId,
-    feature: generation.feature,
-    operation: generation.operation,
-    provider: generation.provider,
-    model: generation.model,
-    status: generation.status,
-    input: generation.input,
-    output: generation.output,
-    errorMessage: generation.errorMessage,
-    promptTokens: generation.usage?.promptTokens ?? null,
-    completionTokens: generation.usage?.completionTokens ?? null,
-    totalTokens: generation.usage?.totalTokens ?? null,
-    costCents: generation.costCents,
-    costMicros: generation.costMicros,
-    durationMs: generation.durationMs,
-    createdAt: new Date(generation.createdAt),
-    completedAt: generation.completedAt ? new Date(generation.completedAt) : null,
-  };
 }
 
 async function persistImageAssets(
@@ -101,34 +53,6 @@ async function persistImageAssets(
   );
 }
 
-async function recordFailedGeneration(params: {
-  userId: string;
-  operation: ImageOperation;
-  conversationId?: string | null;
-  input: unknown;
-  error: unknown;
-  startedAt: Date;
-}): Promise<void> {
-  const config = resolveOperation(params.operation);
-  const completedAt = new Date();
-  await db.insert(aiGenerations).values({
-    id: crypto.randomUUID(),
-    userId: params.userId,
-    conversationId: params.conversationId ?? null,
-    feature: config.feature,
-    operation: config.operation,
-    provider: config.provider,
-    model: config.model,
-    status: "failed",
-    input: params.input,
-    output: null,
-    errorMessage: params.error instanceof Error ? params.error.message : "Generation failed.",
-    durationMs: completedAt.getTime() - params.startedAt.getTime(),
-    createdAt: params.startedAt,
-    completedAt,
-  });
-}
-
 const generateImageSchema = z.object({
   prompt: z.string().trim().min(1, "Prompt is required.").max(2000),
   count: z.number().int().min(1).max(8),
@@ -141,11 +65,6 @@ const generateImageSchema = z.object({
   overlayText: z.string().trim().min(1).max(120).optional(),
 });
 
-const uploadReferenceImageSchema = z.object({
-  dataUrl: z.string().min(1).max(Math.ceil((MAX_REFERENCE_IMAGE_BYTES * 4) / 3) + 200),
-  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-});
-
 const createVariationSchema = z.object({
   sourceAssetId: z.string().min(1),
   aspectRatio: z.string().trim().min(1).max(20),
@@ -154,32 +73,14 @@ const createVariationSchema = z.object({
   conversationId: z.string().min(1).optional(),
 });
 
-/**
- * Uploads a user-supplied reference image (e.g. for image.generate img2img)
- * to Cloudinary via the AI pipeline's own server-only upload helper -- the
- * browser sends bytes as a data URL in the request body rather than doing a
- * signed direct-to-Cloudinary upload, since the file only needs to become a
- * fetchable URL for the provider, not a persisted "asset" in its own right.
- */
-export const uploadReferenceImageAction = createServerFn({ method: "POST" })
-  .validator((input: unknown) => uploadReferenceImageSchema.parse(input))
-  .handler(async ({ data }) => {
-    await requireUserId();
-    const commaIndex = data.dataUrl.indexOf(",");
-    if (!data.dataUrl.startsWith("data:") || commaIndex === -1) {
-      throw new Error("Invalid image data.");
-    }
-    const base64 = data.dataUrl.slice(commaIndex + 1);
-    const bytes = Buffer.from(base64, "base64");
-    if (bytes.byteLength > MAX_REFERENCE_IMAGE_BYTES) {
-      throw new Error("Reference image must be 8MB or smaller.");
-    }
-    if (!ALLOWED_REFERENCE_MIME_TYPES.has(data.mimeType)) {
-      throw new Error("Unsupported image type.");
-    }
-    const uploaded = await uploadImageToCloudinary(bytes, data.mimeType, REFERENCE_IMAGE_FOLDER);
-    return { url: uploaded.url };
-  });
+/** Signs a direct browser upload for a reference image. Sending the bytes through a server function
+ * failed above ~3 MB: Vercel caps request bodies at 4.5 MB. */
+export const getReferenceImageUploadSignature = createServerFn({ method: "POST" }).handler(
+  async (): Promise<UploadSignature> => {
+    const userId = await requireUserId();
+    return createUploadSignature(uploadFolder("references", userId));
+  },
+);
 
 export const generateImageAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateImageSchema.parse(input))

@@ -1,4 +1,5 @@
 import { extractText } from "unpdf";
+import { UserError } from "@/lib/errors";
 import { isOwnCloudinaryUrl } from "@/lib/server/files-storage";
 
 // Only .txt and .pdf get real content extraction -- both are genuinely
@@ -64,7 +65,7 @@ export async function extractPlainText(url: string, mimeType: string, maxChars: 
     const { text } = await extractText(new Uint8Array(bytes), { mergePages: true });
     return text.trim().slice(0, maxChars);
   }
-  throw new Error("Only .txt and .pdf files can be indexed.");
+  throw new UserError("Only .txt and .pdf files can be indexed.");
 }
 
 /** Builds a context block to prepend to the outgoing user message sent to the AI. */

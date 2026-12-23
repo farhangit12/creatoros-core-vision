@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,7 +46,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { generateThumbnailAction } from "@/lib/server/ai/thumbnail-studio";
-import { uploadReferenceImageAction } from "@/lib/server/ai/image-studio";
+import { getReferenceImageUploadSignature } from "@/lib/server/ai/image-studio";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
@@ -58,15 +59,6 @@ import { platforms } from "@/lib/creator-data";
 
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read that file."));
-    reader.readAsDataURL(file);
-  });
-}
 
 /** Same Cloudinary "force download" + format/resize transform pattern used
  * by Image Studio's export -- no new backend needed. */
@@ -299,7 +291,7 @@ function ThumbnailStudioPage() {
   }, [search.reedit]);
 
   const generateThumbnailFn = useServerFn(generateThumbnailAction);
-  const uploadReferenceImageFn = useServerFn(uploadReferenceImageAction);
+  const getReferenceSignatureFn = useServerFn(getReferenceImageUploadSignature);
 
   async function handleReferenceFile(file: File) {
     if (!ALLOWED_REFERENCE_MIME_TYPES.has(file.type)) {
@@ -314,8 +306,7 @@ function ThumbnailStudioPage() {
     setReferencePreview(localPreview);
     setReferenceUploading(true);
     try {
-      const dataUrl = await readFileAsDataUrl(file);
-      const result = await uploadReferenceImageFn({ data: { dataUrl, mimeType: file.type } });
+      const result = await uploadFileToCloudinary(file, await getReferenceSignatureFn(), () => {});
       setReferenceImageUrl(result.url);
     } catch {
       toast.error("Couldn't upload that reference image. Try again.");

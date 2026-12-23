@@ -1,95 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
-import { and, eq } from "drizzle-orm";
+import {
+  assertOwnedConversation,
+  recordFailedGeneration,
+  toDbGeneration,
+  toSerializableGeneration,
+} from "@/lib/server/ai/generation-records";
+import { requireUserId } from "@/lib/server/require-user";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
-import { aiConversations, aiGenerations } from "@/db/schema";
+import { aiGenerations } from "@/db/schema";
 import { generateScript, rewriteScript } from "@/lib/ai/text-service";
-import { resolveOperation } from "@/lib/ai/registry";
 import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
 import { scriptGenerateCost, scriptRewriteCost, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
-import type { GenerationRecord } from "@/lib/ai/types";
-import type { TextOperation } from "@/lib/ai/operations";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
-
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
-function toSerializableGeneration(generation: GenerationRecord) {
-  return { ...generation, input: generation.input as Json, output: generation.output as Json };
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
-
-async function assertOwnedConversation(userId: string, conversationId: string): Promise<void> {
-  const [conversation] = await db
-    .select({ id: aiConversations.id })
-    .from(aiConversations)
-    .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
-  if (!conversation) {
-    throw new Error("Conversation not found.");
-  }
-}
-
-function toDbGeneration(userId: string, generation: GenerationRecord) {
-  return {
-    id: generation.id,
-    userId,
-    conversationId: generation.conversationId,
-    feature: generation.feature,
-    operation: generation.operation,
-    provider: generation.provider,
-    model: generation.model,
-    status: generation.status,
-    input: generation.input,
-    output: generation.output,
-    errorMessage: generation.errorMessage,
-    promptTokens: generation.usage?.promptTokens ?? null,
-    completionTokens: generation.usage?.completionTokens ?? null,
-    totalTokens: generation.usage?.totalTokens ?? null,
-    costCents: generation.costCents,
-    costMicros: generation.costMicros,
-    durationMs: generation.durationMs,
-    createdAt: new Date(generation.createdAt),
-    completedAt: generation.completedAt ? new Date(generation.completedAt) : null,
-  };
-}
-
-async function recordFailedGeneration(params: {
-  userId: string;
-  operation: TextOperation;
-  conversationId?: string | null;
-  input: unknown;
-  error: unknown;
-  startedAt: Date;
-}): Promise<void> {
-  const config = resolveOperation(params.operation);
-  const completedAt = new Date();
-  await db.insert(aiGenerations).values({
-    id: crypto.randomUUID(),
-    userId: params.userId,
-    conversationId: params.conversationId ?? null,
-    feature: config.feature,
-    operation: config.operation,
-    provider: config.provider,
-    model: config.model,
-    status: "failed",
-    input: params.input,
-    output: null,
-    errorMessage: params.error instanceof Error ? params.error.message : "Generation failed.",
-    durationMs: completedAt.getTime() - params.startedAt.getTime(),
-    createdAt: params.startedAt,
-    completedAt,
-  });
-}
 
 const generateScriptSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required.").max(300),

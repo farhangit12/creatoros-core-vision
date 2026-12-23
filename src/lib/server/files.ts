@@ -1,22 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { files, fileTypeValues, projectActivity, projects } from "@/db/schema";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE_BYTES, classifyMimeType } from "@/lib/files";
-import { createUploadSignature, deleteFromCloudinary, type UploadSignature } from "./files-storage";
+import { createUploadSignature, isUploadIn, uploadFolder, deleteFromCloudinary, type UploadSignature } from "./files-storage";
 
 export type FileRecord = typeof files.$inferSelect;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
 
 function assertRow<T>(row: T | undefined, message: string): T {
   if (!row) {
@@ -31,7 +23,7 @@ async function loadOwnedFile(userId: string, fileId: string): Promise<FileRecord
     .from(files)
     .where(and(eq(files.id, fileId), eq(files.userId, userId)));
   if (!file) {
-    throw new Error("File not found.");
+    throw new UserError("File not found.");
   }
   return file;
 }
@@ -49,7 +41,7 @@ export const listFiles = createServerFn({ method: "GET" }).handler(async () => {
 export const getUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
-    return createUploadSignature(userId);
+    return createUploadSignature(uploadFolder("files", userId));
   },
 );
 
@@ -59,11 +51,6 @@ const createFileSchema = z.object({
   size: z.number().int().positive().max(MAX_FILE_SIZE_BYTES),
   url: z.string().trim().url(),
   storageKey: z.string().trim().min(1).max(300),
-  /** Cloudinary's own real, server-side-detected resource_type ("image",
-   * "video", "raw") -- see files-upload-client.ts. Cross-checked below
-   * against what the claimed mimeType implies, since the browser-reported
-   * mimeType alone (derived from the filename, not content) can be spoofed. */
-  cloudinaryResourceType: z.string().trim().max(20).optional(),
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   projectId: z.string().min(1).optional(),
@@ -76,22 +63,19 @@ export const createFileRecord = createServerFn({ method: "POST" })
     const userId = await requireUserId();
     const classification = classifyMimeType(data.mimeType);
     if (!classification) {
-      throw new Error(`Unsupported file type: ${data.mimeType}`);
+      throw new UserError(`Unsupported file type: ${data.mimeType}`);
     }
-    // Real security check, not cosmetic: the claimed mimeType is
-    // browser-reported (spoofable -- an attacker can rename a disguised
-    // file so the browser reports whatever extension-derived MIME type they
-    // want). cloudinaryResourceType comes from Cloudinary's own real content
-    // inspection at upload time, so a mismatch here is a genuine signal the
-    // upload isn't what it claims to be -- reject and delete the asset
-    // rather than leave a suspicious file sitting in storage.
-    if (data.cloudinaryResourceType && data.cloudinaryResourceType !== classification.resourceType) {
-      await deleteFromCloudinary(data.storageKey, data.cloudinaryResourceType).catch(() => {
-        // Best-effort cleanup -- the rejection below is what matters.
-      });
-      throw new Error(
-        `File content doesn't match its claimed type (expected ${classification.resourceType}, got ${data.cloudinaryResourceType}).`,
-      );
+    // The browser reports the URL and key, so both must point at this user's own upload -- otherwise
+    // deleting the record would delete someone else's asset.
+    const folder = uploadFolder("files", userId);
+    if (!isUploadIn(folder, data.url) || !data.storageKey.startsWith(`${folder}/`) || !data.url.includes(`/${data.storageKey}`)) {
+      throw new UserError("That upload couldn't be verified. Try uploading the file again.");
+    }
+    // Cloudinary files each upload under the type it detected, so a mismatch means the content isn't
+    // what the browser-reported MIME type claims.
+    const detectedType = new URL(data.url).pathname.split("/")[2];
+    if (detectedType !== classification.resourceType) {
+      throw new UserError("That file's content doesn't match its type.");
     }
     if (data.projectId) {
       const [project] = await db
@@ -99,7 +83,7 @@ export const createFileRecord = createServerFn({ method: "POST" })
         .from(projects)
         .where(and(eq(projects.id, data.projectId), eq(projects.userId, userId)));
       if (!project) {
-        throw new Error("Project not found.");
+        throw new UserError("Project not found.");
       }
     }
     const [created] = await db

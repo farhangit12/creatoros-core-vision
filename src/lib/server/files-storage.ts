@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 
 /**
- * Only this file may read CLOUDINARY_* env vars for the general user-files
- * feature. Deliberately separate from src/lib/ai/providers/image/cloudinary-upload.ts
- * (the AI image-generation pipeline's Cloudinary usage) -- that file is not
- * imported here and is never modified by this feature, per scope protection.
- * CLOUDINARY_API_SECRET never leaves this module.
+ * The only module that reads CLOUDINARY_* env vars. CLOUDINARY_API_SECRET is
+ * only ever used to compute a signature and never leaves this module.
  */
+const TIMEOUT_MS = 15_000;
+
 function getConfig(): { cloudName: string; apiKey: string; apiSecret: string } {
   const cloudName = process.env["CLOUDINARY_CLOUD_NAME"];
   const apiKey = process.env["CLOUDINARY_API_KEY"];
@@ -37,14 +36,12 @@ export interface UploadSignature {
 }
 
 /**
- * Signs a direct browser-to-Cloudinary upload for one user's files folder
- * (or a custom folder, e.g. avatars, when provided). The browser never sees
+ * Signs a direct browser-to-Cloudinary upload into one folder. The browser never sees
  * CLOUDINARY_API_SECRET -- only the resulting signature, which is only valid
  * for this exact timestamp+folder pair.
  */
-export function createUploadSignature(userId: string, folderOverride?: string): UploadSignature {
+export function createUploadSignature(folder: string): UploadSignature {
   const { cloudName, apiKey, apiSecret } = getConfig();
-  const folder = folderOverride ?? `creatoros-files/${userId}`;
   const timestamp = String(Math.floor(Date.now() / 1000));
   const signature = signParams({ timestamp, folder }, apiSecret);
   return { cloudName, apiKey, timestamp, signature, folder };
@@ -70,20 +67,31 @@ export function isOwnCloudinaryUrl(url: string): boolean {
   }
 }
 
-// Cloudinary secure_urls from this uploader always look like
+/** The folder a user's uploads of one kind are signed for. Cloudinary puts it at the start of the
+ * public_id, so it also proves who uploaded an asset. */
+export function uploadFolder(kind: "files" | "avatars" | "chat-attachments" | "references", userId: string): string {
+  return `creatoros-${kind}/${userId}`;
+}
+
 // https://res.cloudinary.com/<cloud>/<type>/upload/[<transformations>/]v<digits>/<folder>/<id>.<ext>
 // -- the public_id is the folder-qualified path with the extension stripped.
-// Same derivation approach already used by the AI image pipeline's own
-// cleanup (src/lib/ai/providers/image/cloudinary-upload.ts), kept as a
-// separate copy here per this module's scope-protection convention rather
-// than importing across the two Cloudinary usages.
 const CLOUDINARY_URL_PUBLIC_ID_PATTERN = /\/upload\/(?:[^/]+\/)*v\d+\/(.+)\.[a-zA-Z0-9]+$/;
+
+function publicIdFromUrl(url: string): string | undefined {
+  return CLOUDINARY_URL_PUBLIC_ID_PATTERN.exec(url)?.[1];
+}
+
+/** True only for an asset on our cloud that was uploaded into `folder`. URLs come from the browser,
+ * so this must pass before one is stored for, or deleted on behalf of, a user. */
+export function isUploadIn(folder: string, url: string): boolean {
+  return isOwnCloudinaryUrl(url) && publicIdFromUrl(url)?.startsWith(`${folder}/`) === true;
+}
 
 /** Deletes a Cloudinary asset given its full secure_url instead of a
  * separately-stored public_id -- used for the avatar, which has no
  * dedicated storageKey column. */
 export async function deleteFromCloudinaryByUrl(url: string, resourceType: string): Promise<void> {
-  const publicId = CLOUDINARY_URL_PUBLIC_ID_PATTERN.exec(url)?.[1];
+  const publicId = publicIdFromUrl(url);
   if (!publicId) return;
   await deleteFromCloudinary(publicId, resourceType);
 }
@@ -102,11 +110,65 @@ export async function deleteFromCloudinary(publicId: string, resourceType: strin
 
   const response = await fetch(
     `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/destroy`,
-    { method: "POST", body: form },
+    { method: "POST", body: form, signal: AbortSignal.timeout(TIMEOUT_MS) },
   );
   const json = (await response.json()) as { result?: string; error?: { message?: string } };
   if (!response.ok || (json.result !== "ok" && json.result !== "not found")) {
     const message = json.error?.message ?? `Cloudinary delete failed with status ${response.status}.`;
     throw new Error(message);
+  }
+}
+
+interface CloudinaryUploadResult {
+  url: string;
+  width: number;
+  height: number;
+}
+
+/** Stores generated image bytes and returns their public URL (Workers AI only returns raw bytes). */
+export async function uploadImageToCloudinary(
+  imageBytes: Buffer,
+  mimeType: string,
+  folder: string,
+): Promise<CloudinaryUploadResult> {
+  const { cloudName, apiKey, apiSecret } = getConfig();
+  const dataUri = `data:${mimeType};base64,${imageBytes.toString("base64")}`;
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = signParams({ timestamp, folder }, apiSecret);
+
+  const form = new FormData();
+  form.append("file", dataUri);
+  form.append("api_key", apiKey);
+  form.append("timestamp", timestamp);
+  form.append("folder", folder);
+  form.append("signature", signature);
+
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+    method: "POST",
+    body: form,
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+
+  const json = (await response.json()) as {
+    secure_url?: string;
+    width?: number;
+    height?: number;
+    error?: { message?: string };
+  };
+
+  if (!response.ok || !json.secure_url) {
+    const message = json.error?.message ?? `Cloudinary upload failed with status ${response.status}.`;
+    throw new Error(message);
+  }
+
+  return { url: json.secure_url, width: json.width ?? 0, height: json.height ?? 0 };
+}
+
+/** Best-effort delete: a failed call must not stop the user's own record from being deleted. */
+export async function destroyImageFromCloudinary(url: string): Promise<void> {
+  try {
+    await deleteFromCloudinaryByUrl(url, "image");
+  } catch {
+    // The orphaned asset is harmless; the database row is the source of truth.
   }
 }

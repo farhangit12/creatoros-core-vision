@@ -33,12 +33,24 @@ function redact(value: unknown, depth = 0): unknown {
 
 import { reportServerError } from "./sentry";
 
+/** Drizzle puts the bound values (user content, emails) in its error text; keep the SQL, drop the values. */
+export function withoutQueryValues(error: unknown): unknown {
+  if (!(error instanceof Error)) return error;
+  const cut = error.message.indexOf("\nparams: ");
+  if (cut === -1) return error;
+  const clean = new Error(error.message.slice(0, cut), { cause: error.cause });
+  clean.name = error.name;
+  clean.stack = `${clean.name}: ${clean.message}${error.stack?.split(error.message).pop() ?? ""}`;
+  return clean;
+}
+
 interface LogContext {
   requestId?: string;
   [key: string]: unknown;
 }
 
-function write(level: "error" | "warn" | "info", message: string, context?: LogContext, error?: unknown): void {
+function write(level: "error" | "warn" | "info", message: string, context?: LogContext, rawError?: unknown): void {
+  const error = withoutQueryValues(rawError);
   const payload = {
     timestamp: new Date().toISOString(),
     level,

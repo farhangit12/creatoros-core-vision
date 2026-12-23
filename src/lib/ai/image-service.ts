@@ -137,9 +137,7 @@ export async function generateThumbnails(params: GenerateThumbnailsParams): Prom
       id: crypto.randomUUID(),
       label: `Variation ${THUMBNAIL_LABELS[i] ?? String(i + 1)}`,
       recommended: asset.recommended,
-      rationale: asset.recommended
-        ? "High-contrast face + bold text tests best for CTR on this topic."
-        : "Alternative composition generated from the same prompt.",
+      rationale: i === 0 ? "First version from your topic." : "Another version from the same topic.",
       asset: toImageAsset(asset),
     }));
     const completed = usageLogger.complete(generation.id, {

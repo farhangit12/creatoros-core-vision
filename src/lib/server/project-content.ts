@@ -1,9 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import {
   aiAssets,
   aiConversations,
@@ -26,21 +26,13 @@ function toSerializableAsset<T extends { metadata: unknown }>(row: T) {
   return { ...row, metadata: row.metadata as Json };
 }
 
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
-
 async function assertOwnedProject(userId: string, projectId: string): Promise<void> {
   const [project] = await db
     .select({ id: projects.id })
     .from(projects)
     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
   if (!project) {
-    throw new Error("Project not found.");
+    throw new UserError("Project not found.");
   }
 }
 
@@ -229,10 +221,12 @@ export const linkScriptToProject = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
-    await db
+    const [updated] = await db
       .update(aiGenerations)
       .set({ projectId: data.projectId })
-      .where(and(eq(aiGenerations.id, data.generationId), eq(aiGenerations.userId, userId)));
+      .where(and(eq(aiGenerations.id, data.generationId), eq(aiGenerations.userId, userId)))
+      .returning({ id: aiGenerations.id });
+    if (!updated) throw new UserError("Script not found.");
     await recordActivity({ projectId: data.projectId, userId, action: "Script linked" });
     return { id: data.generationId };
   });
@@ -241,10 +235,19 @@ export const unlinkScriptFromProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => unlinkScriptSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    await db
+    await assertOwnedProject(userId, data.projectId);
+    const [updated] = await db
       .update(aiGenerations)
       .set({ projectId: null })
-      .where(and(eq(aiGenerations.id, data.generationId), eq(aiGenerations.userId, userId)));
+      .where(
+        and(
+          eq(aiGenerations.id, data.generationId),
+          eq(aiGenerations.userId, userId),
+          eq(aiGenerations.projectId, data.projectId),
+        ),
+      )
+      .returning({ id: aiGenerations.id });
+    if (!updated) throw new UserError("Script not found.");
     await recordActivity({ projectId: data.projectId, userId, action: "Script unlinked" });
     return { id: data.generationId };
   });
@@ -262,10 +265,11 @@ export const linkAssetToProject = createServerFn({ method: "POST" })
       .set({ projectId: data.projectId })
       .where(and(eq(aiAssets.id, data.assetId), eq(aiAssets.userId, userId)))
       .returning({ assetType: aiAssets.assetType });
+    if (!updated) throw new UserError("Image not found.");
     await recordActivity({
       projectId: data.projectId,
       userId,
-      action: updated?.assetType === "thumbnail" ? "Thumbnail linked" : "Image linked",
+      action: updated.assetType === "thumbnail" ? "Thumbnail linked" : "Image linked",
     });
     return { id: data.assetId };
   });
@@ -274,15 +278,17 @@ export const unlinkAssetFromProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => unlinkAssetSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    await assertOwnedProject(userId, data.projectId);
     const [updated] = await db
       .update(aiAssets)
       .set({ projectId: null })
-      .where(and(eq(aiAssets.id, data.assetId), eq(aiAssets.userId, userId)))
+      .where(and(eq(aiAssets.id, data.assetId), eq(aiAssets.userId, userId), eq(aiAssets.projectId, data.projectId)))
       .returning({ assetType: aiAssets.assetType });
+    if (!updated) throw new UserError("Image not found.");
     await recordActivity({
       projectId: data.projectId,
       userId,
-      action: updated?.assetType === "thumbnail" ? "Thumbnail unlinked" : "Image unlinked",
+      action: updated.assetType === "thumbnail" ? "Thumbnail unlinked" : "Image unlinked",
     });
     return { id: data.assetId };
   });
@@ -295,10 +301,12 @@ export const linkFileToProject = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
-    await db
+    const [updated] = await db
       .update(files)
       .set({ projectId: data.projectId })
-      .where(and(eq(files.id, data.fileId), eq(files.userId, userId)));
+      .where(and(eq(files.id, data.fileId), eq(files.userId, userId)))
+      .returning({ id: files.id });
+    if (!updated) throw new UserError("File not found.");
     await recordActivity({ projectId: data.projectId, userId, action: "File linked" });
     return { id: data.fileId };
   });
@@ -307,10 +315,19 @@ export const unlinkFileFromProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => unlinkFileSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    await db
+    await assertOwnedProject(userId, data.projectId);
+    const [updated] = await db
       .update(files)
       .set({ projectId: null })
-      .where(and(eq(files.id, data.fileId), eq(files.userId, userId)));
+      .where(
+        and(
+          eq(files.id, data.fileId),
+          eq(files.userId, userId),
+          eq(files.projectId, data.projectId),
+        ),
+      )
+      .returning({ id: files.id });
+    if (!updated) throw new UserError("File not found.");
     await recordActivity({ projectId: data.projectId, userId, action: "File unlinked" });
     return { id: data.fileId };
   });
@@ -323,10 +340,12 @@ export const linkChatToProject = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
-    await db
+    const [updated] = await db
       .update(aiConversations)
       .set({ projectId: data.projectId })
-      .where(and(eq(aiConversations.id, data.conversationId), eq(aiConversations.userId, userId)));
+      .where(and(eq(aiConversations.id, data.conversationId), eq(aiConversations.userId, userId)))
+      .returning({ id: aiConversations.id });
+    if (!updated) throw new UserError("Chat not found.");
     await recordActivity({ projectId: data.projectId, userId, action: "Chat linked" });
     return { id: data.conversationId };
   });
@@ -335,10 +354,19 @@ export const unlinkChatFromProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => unlinkChatSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    await db
+    await assertOwnedProject(userId, data.projectId);
+    const [updated] = await db
       .update(aiConversations)
       .set({ projectId: null })
-      .where(and(eq(aiConversations.id, data.conversationId), eq(aiConversations.userId, userId)));
+      .where(
+        and(
+          eq(aiConversations.id, data.conversationId),
+          eq(aiConversations.userId, userId),
+          eq(aiConversations.projectId, data.projectId),
+        ),
+      )
+      .returning({ id: aiConversations.id });
+    if (!updated) throw new UserError("Chat not found.");
     await recordActivity({ projectId: data.projectId, userId, action: "Chat unlinked" });
     return { id: data.conversationId };
   });
@@ -353,7 +381,7 @@ export const listProjectActivity = createServerFn({ method: "GET" })
     return db
       .select()
       .from(projectActivity)
-      .where(eq(projectActivity.projectId, data.projectId))
+      .where(and(eq(projectActivity.projectId, data.projectId), eq(projectActivity.userId, userId)))
       .orderBy(desc(projectActivity.createdAt))
       .limit(50);
   });

@@ -8,8 +8,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendEmailVerification, sendPasswordResetEmail } from "@/lib/server/email";
-import { deleteFromCloudinary, deleteFromCloudinaryByUrl, isOwnCloudinaryUrl } from "@/lib/server/files-storage";
-import { destroyImageFromCloudinary } from "@/lib/ai/providers/image/cloudinary-upload";
+import { deleteFromCloudinary, destroyImageFromCloudinary, isUploadIn, uploadFolder } from "@/lib/server/files-storage";
 import { initCreditAccountForNewUser } from "@/lib/server/credits";
 import { polarClient } from "@/lib/server/polar-client";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
@@ -44,28 +43,14 @@ async function cleanupAiAssets(userId: string): Promise<void> {
     .from(schema.aiAssets)
     .where(eq(schema.aiAssets.userId, userId));
   await Promise.all(
-    rows.map(async (row) => {
-      try {
-        await destroyImageFromCloudinary(row.url);
-      } catch {
-        // Best-effort -- an orphaned Cloudinary asset must never block account deletion.
-      }
-    }),
+    rows.map((row) => destroyImageFromCloudinary(row.url)),
   );
 }
 
-/** Best-effort cleanup of the user's avatar on Cloudinary before account
- * deletion. Only ever attempts deletion for a URL that actually belongs to
- * this account's Cloudinary cloud name -- `user.image` can also be a
- * Google-hosted OAuth profile picture, which must never be mistaken for our
- * own asset and sent to our Cloudinary destroy endpoint. */
-async function cleanupAvatar(image: string | null | undefined): Promise<void> {
-  if (!image || !isOwnCloudinaryUrl(image)) return;
-  try {
-    await deleteFromCloudinaryByUrl(image, "image");
-  } catch {
-    // Best-effort -- an orphaned Cloudinary asset must never block account deletion.
-  }
+/** Best-effort cleanup of the user's avatar before account deletion. Only deletes an image this user
+ * uploaded: `user.image` can also be a Google-hosted picture. */
+async function cleanupAvatar(userId: string, image: string | null | undefined): Promise<void> {
+  if (image && isUploadIn(uploadFolder("avatars", userId), image)) await destroyImageFromCloudinary(image);
 }
 
 /** Bounds a best-effort Polar SDK call so it can never hang the request it's
@@ -197,7 +182,7 @@ export const auth = betterAuth({
         await recordAuditEvent({ userId: user.id, event: "account_deleted" });
         await cleanupUserFiles(user.id);
         await cleanupAiAssets(user.id);
-        await cleanupAvatar(user.image);
+        await cleanupAvatar(user.id, user.image);
         await deletePolarCustomerBestEffort(user.id);
       },
     },
@@ -323,7 +308,6 @@ export const auth = betterAuth({
     }),
   },
   plugins: [
-    tanstackStartCookies(),
     // TOTP-based 2FA (authenticator apps -- Google Authenticator, 1Password,
     // etc.). Verified against the real plugin source
     // (node_modules/better-auth/dist/plugins/two-factor/*.mjs) before
@@ -380,5 +364,7 @@ export const auth = betterAuth({
           : []),
       ],
     }),
+    // Must stay last: cookies set by plugins after it would be dropped.
+    tanstackStartCookies(),
   ],
 });

@@ -8,17 +8,13 @@ const h = vi.hoisted(() => ({
 
 vi.mock("@/lib/auth", () => ({ auth: { api: { getSession: h.getSession } } }));
 vi.mock("@/lib/server/logger", () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
-vi.mock("@/lib/server/credits", () => ({
-  InsufficientCreditsError: class InsufficientCreditsError extends Error {},
-  DailyCreditCapExceededError: class DailyCreditCapExceededError extends Error {},
-}));
-vi.mock("@/lib/plan-features", () => ({ FeatureNotAvailableError: class FeatureNotAvailableError extends Error {} }));
 vi.mock("./chat", () => ({
   runChatTurn: h.runChatTurn,
   sendMessageSchema: z.object({ content: z.string().min(1).max(8000) }),
 }));
 
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
+import { UserError } from "@/lib/errors";
 import { handleChatStream } from "./chat-stream";
 
 function post(body: unknown, headers: Record<string, string> = {}): Request {
@@ -82,13 +78,13 @@ describe("POST /api/chat/stream", () => {
   });
 
   it("shows known messages but hides internal error details", async () => {
-    h.runChatTurn.mockRejectedValueOnce(new Error("Too many requests. Try again in 5s."));
+    h.runChatTurn.mockRejectedValueOnce(new UserError("Too many requests. Try again in 5s."));
     expect(await readEvents(await handleChatStream(post({ content: "hi" }), "r"))).toEqual([
       { type: "error", message: "Too many requests. Try again in 5s." },
     ]);
     h.runChatTurn.mockRejectedValueOnce(new Error('relation "ai_messages" does not exist (SELECT secret)'));
     const [event] = await readEvents(await handleChatStream(post({ content: "hi" }), "r"));
-    expect(event).toEqual({ type: "error", message: "Couldn't send that message. Try again." });
+    expect(event).toEqual({ type: "error", message: "Something went wrong. Please try again." });
   });
 
   it("aborts the model call when the browser disconnects (Stop) and sends no result", async () => {

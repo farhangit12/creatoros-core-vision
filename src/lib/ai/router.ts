@@ -243,8 +243,9 @@ export async function generateText(
       recordCircuitOutcome(fallback.provider, operation, false);
       const primaryMessage = primaryError instanceof Error ? primaryError.message : String(primaryError);
       const fallbackMessage = fallbackError instanceof Error ? fallbackError.message : String(fallbackError);
-      throw new Error(
+      throw new ProviderHttpError(
         `Primary provider "${config.provider}" failed: ${primaryMessage}. Fallback provider "${fallback.provider}" also failed: ${fallbackMessage}.`,
+        503,
       );
     }
   }

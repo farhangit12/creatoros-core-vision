@@ -1,16 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import {
+  type Json,
+  recordFailedGeneration,
+  toDbGeneration,
+  toSerializableGeneration,
+} from "@/lib/server/ai/generation-records";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { aiConversations, aiGenerations, aiMessages } from "@/db/schema";
 import { chat } from "@/lib/ai/text-service";
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
-import { resolveOperation } from "@/lib/ai/registry";
-import type { ChatMessage, ChatRole, GenerationRecord } from "@/lib/ai/types";
+import type { ChatMessage, ChatRole } from "@/lib/ai/types";
 import { buildAttachmentContext } from "@/lib/server/ai/chat-attachments";
-import { createUploadSignature, type UploadSignature } from "@/lib/server/files-storage";
+import { createUploadSignature, uploadFolder, type UploadSignature } from "@/lib/server/files-storage";
 import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
 import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
@@ -29,22 +33,8 @@ export type MessageRecord = typeof aiMessages.$inferSelect;
 const CHAT_CONTEXT_BUDGET_TOKENS = 6000;
 const MAX_ASSISTANT_CHARS = 20_000;
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
 function toSerializableMessage(row: MessageRecord) {
   return { ...row, metadata: row.metadata as Json };
-}
-
-function toSerializableGeneration(generation: GenerationRecord) {
-  return { ...generation, input: generation.input as Json, output: generation.output as Json };
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
 }
 
 function assertRow<T>(row: T | undefined, message: string): T {
@@ -71,57 +61,6 @@ async function loadOwnedConversation(userId: string, conversationId: string): Pr
     .from(aiConversations)
     .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
   return assertRow(conversation, "Conversation not found.");
-}
-
-function toDbGeneration(userId: string, generation: GenerationRecord) {
-  return {
-    id: generation.id,
-    userId,
-    conversationId: generation.conversationId,
-    feature: generation.feature,
-    operation: generation.operation,
-    provider: generation.provider,
-    model: generation.model,
-    status: generation.status,
-    input: generation.input,
-    output: generation.output,
-    errorMessage: generation.errorMessage,
-    promptTokens: generation.usage?.promptTokens ?? null,
-    completionTokens: generation.usage?.completionTokens ?? null,
-    totalTokens: generation.usage?.totalTokens ?? null,
-    costCents: generation.costCents,
-    costMicros: generation.costMicros,
-    durationMs: generation.durationMs,
-    createdAt: new Date(generation.createdAt),
-    completedAt: generation.completedAt ? new Date(generation.completedAt) : null,
-  };
-}
-
-async function recordFailedGeneration(params: {
-  userId: string;
-  conversationId: string;
-  input: unknown;
-  error: unknown;
-  startedAt: Date;
-}): Promise<void> {
-  const config = resolveOperation("chat");
-  const completedAt = new Date();
-  await db.insert(aiGenerations).values({
-    id: crypto.randomUUID(),
-    userId: params.userId,
-    conversationId: params.conversationId,
-    feature: config.feature,
-    operation: config.operation,
-    provider: config.provider,
-    model: config.model,
-    status: "failed",
-    input: params.input,
-    output: null,
-    errorMessage: params.error instanceof Error ? params.error.message : "Chat generation failed.",
-    durationMs: completedAt.getTime() - params.startedAt.getTime(),
-    createdAt: params.startedAt,
-    completedAt,
-  });
 }
 
 const conversationIdSchema = z.object({ conversationId: z.string().min(1) });
@@ -174,7 +113,7 @@ export const getConversationMessages = createServerFn({ method: "GET" })
 export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
-    return createUploadSignature(userId, `creatoros-chat-attachments/${userId}`);
+    return createUploadSignature(uploadFolder("chat-attachments", userId));
   },
 );
 
@@ -323,6 +262,7 @@ export async function runChatTurn(
   } catch (error) {
     await recordFailedGeneration({
       userId,
+      operation: "chat",
       conversationId: conversation.id,
       input: { messages: history, tone: data.tone },
       error,

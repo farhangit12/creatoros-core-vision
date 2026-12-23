@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -54,7 +55,7 @@ import { cn } from "@/lib/utils";
 import {
   createImageVariationAction,
   generateImageAction,
-  uploadReferenceImageAction,
+  getReferenceImageUploadSignature,
 } from "@/lib/server/ai/image-studio";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
@@ -70,15 +71,6 @@ import { platforms } from "@/lib/creator-data";
 
 const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
 const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read that file."));
-    reader.readAsDataURL(file);
-  });
-}
 
 /** Same Cloudinary "force download" pattern already used by the Files module,
  * generalized to also apply a format conversion and target dimensions via
@@ -291,7 +283,7 @@ function ImageStudioPage() {
 
   const generateImageFn = useServerFn(generateImageAction);
   const createVariationFn = useServerFn(createImageVariationAction);
-  const uploadReferenceImageFn = useServerFn(uploadReferenceImageAction);
+  const getReferenceSignatureFn = useServerFn(getReferenceImageUploadSignature);
   const listProjectsFn = useServerFn(listProjects);
   const linkAssetToProjectFn = useServerFn(linkAssetToProject);
 
@@ -324,8 +316,7 @@ function ImageStudioPage() {
     setReferencePreview(localPreview);
     setReferenceUploading(true);
     try {
-      const dataUrl = await readFileAsDataUrl(file);
-      const result = await uploadReferenceImageFn({ data: { dataUrl, mimeType: file.type } });
+      const result = await uploadFileToCloudinary(file, await getReferenceSignatureFn(), () => {});
       setReferenceImageUrl(result.url);
     } catch {
       toast.error("Couldn't upload that reference image. Try again.");

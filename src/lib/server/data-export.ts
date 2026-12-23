@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import {
   agentRun,
   agentStep,
@@ -23,12 +22,6 @@ import { recordAuditEvent } from "@/lib/server/audit-log";
 
 // A user can export at most this many rows per table; the export says so if a table was cut off.
 const ROW_LIMIT = 5000;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) throw new Error("Not authenticated.");
-  return session.user.id;
-}
 
 /**
  * GDPR-style "download my data": returns the signed-in user's own records as JSON.
