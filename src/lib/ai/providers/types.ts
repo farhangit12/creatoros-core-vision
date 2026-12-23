@@ -48,8 +48,7 @@ export interface TextProvider {
  * Thrown by HTTP-based provider adapters (groq.ts, openrouter.ts) on a
  * non-2xx response, carrying the status code so callers (router.ts) can
  * classify failures as retryable (429/5xx) without string-matching error
- * messages. Adapters that don't hit an HTTP API directly (gemini.ts uses the
- * SDK) aren't required to use this.
+ * messages.
  */
 export class ProviderHttpError extends Error {
   status: number;

@@ -27,16 +27,13 @@ export interface CompleteGenerationParams {
 }
 
 /**
- * Contract a real, DB-backed logger must satisfy in Phase 3E (writing to the
- * `ai_generations` table from src/db/schema.ts). No persistence happens here —
- * this is the in-memory hook the task calls for; credit deduction is Phase 3H.
+ * Times one AI call and builds the record the server functions persist to
+ * `ai_generations`. Records live only while the call is in flight.
  */
 export interface UsageLogger {
   start(params: StartGenerationParams): GenerationRecord;
   complete(id: string, params?: CompleteGenerationParams): GenerationRecord;
   fail(id: string, errorMessage: string): GenerationRecord;
-  get(id: string): GenerationRecord | undefined;
-  list(filter?: { userId?: string; feature?: AiFeature; conversationId?: string }): GenerationRecord[];
 }
 
 class InMemoryUsageLogger implements UsageLogger {
@@ -67,7 +64,7 @@ class InMemoryUsageLogger implements UsageLogger {
   }
 
   complete(id: string, params: CompleteGenerationParams = {}): GenerationRecord {
-    const existing = this.getOrThrow(id);
+    const existing = this.takeOrThrow(id);
     const completedAt = new Date().toISOString();
     const updated: GenerationRecord = {
       ...existing,
@@ -81,12 +78,11 @@ class InMemoryUsageLogger implements UsageLogger {
       completedAt,
       durationMs: new Date(completedAt).getTime() - new Date(existing.createdAt).getTime(),
     };
-    this.records.set(id, updated);
     return updated;
   }
 
   fail(id: string, errorMessage: string): GenerationRecord {
-    const existing = this.getOrThrow(id);
+    const existing = this.takeOrThrow(id);
     const completedAt = new Date().toISOString();
     const updated: GenerationRecord = {
       ...existing,
@@ -95,34 +91,17 @@ class InMemoryUsageLogger implements UsageLogger {
       completedAt,
       durationMs: new Date(completedAt).getTime() - new Date(existing.createdAt).getTime(),
     };
-    this.records.set(id, updated);
     return updated;
   }
 
-  get(id: string): GenerationRecord | undefined {
-    return this.records.get(id);
-  }
-
-  list(filter: { userId?: string; feature?: AiFeature; conversationId?: string } = {}): GenerationRecord[] {
-    return Array.from(this.records.values()).filter((record) => {
-      if (filter.userId && record.userId !== filter.userId) return false;
-      if (filter.feature && record.feature !== filter.feature) return false;
-      if (filter.conversationId && record.conversationId !== filter.conversationId) return false;
-      return true;
-    });
-  }
-
-  private getOrThrow(id: string): GenerationRecord {
+  private takeOrThrow(id: string): GenerationRecord {
     const existing = this.records.get(id);
     if (!existing) {
       throw new Error(`Unknown generation id: ${id}`);
     }
+    this.records.delete(id);
     return existing;
   }
 }
 
 export const usageLogger: UsageLogger = new InMemoryUsageLogger();
-
-export function getGenerationStatus(id: string): GenerationRecord | undefined {
-  return usageLogger.get(id);
-}

@@ -1,4 +1,4 @@
-import { getTextProvider, resolveOperation } from "./registry";
+import { resolveOperation } from "./registry";
 import { generateText } from "./router";
 import { usageLogger } from "./usage";
 import { estimateTextCostMicros } from "./cost";
@@ -167,47 +167,3 @@ export async function rewriteScript(params: RewriteScriptParams): Promise<Rewrit
     throw error;
   }
 }
-
-export interface GenerateStructuredParams {
-  userId: string;
-  prompt: string;
-  fields: string[];
-  conversationId?: string;
-  model?: string;
-}
-
-export interface GenerateStructuredResult {
-  data: Record<string, string>;
-  generation: GenerationRecord;
-}
-
-export async function generateStructured(params: GenerateStructuredParams): Promise<GenerateStructuredResult> {
-  const config = resolveOperation("structured.generate");
-  const model = params.model ?? config.model;
-  const generation = usageLogger.start({
-    userId: params.userId,
-    feature: config.feature,
-    operation: config.operation,
-    provider: config.provider,
-    model,
-    conversationId: params.conversationId,
-    input: { prompt: params.prompt, fields: params.fields },
-  });
-
-  try {
-    const result = await getTextProvider("structured.generate").generate({
-      operation: "structured.generate",
-      model,
-      prompt: params.prompt,
-      metadata: { fields: params.fields },
-    });
-    const data = JSON.parse(result.content) as Record<string, string>;
-    const completed = usageLogger.complete(generation.id, { output: data, usage: result.usage });
-    return { data, generation: completed };
-  } catch (error) {
-    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Structured generation failed.");
-    throw error;
-  }
-}
-
-export { getGenerationStatus } from "./usage";
