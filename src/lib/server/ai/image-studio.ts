@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/ai/generation-records";
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
+import { assertStorageSpace } from "@/lib/server/free-limits";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -94,6 +95,7 @@ const createVariationSchema = z.object({
 export const getReferenceImageUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
+    await assertStorageSpace("files");
     return createUploadSignature(uploadFolder("references", userId));
   },
 );

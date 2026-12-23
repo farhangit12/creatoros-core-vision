@@ -21,7 +21,8 @@ import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
 import { deleteOldAuditEvents, recordAuditEvent } from "@/lib/server/audit-log";
 import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 import { logger } from "@/lib/server/logger";
-import { executionContextStorage } from "@/lib/server/execution-context";
+import { runInBackground } from "@/lib/server/execution-context";
+import { checkStorageLimits } from "@/lib/server/free-limits";
 
 /** Best-effort cleanup of the user's uploaded files on Cloudinary before the
  * account row (and everything FK-cascaded from it) is deleted. */
@@ -160,13 +161,6 @@ async function deletePolarCustomerBestEffort(userId: string): Promise<void> {
   }
 }
 
-/** Runs work after the response on Vercel; elsewhere it just runs without being waited for. */
-function runInBackground(promise: Promise<unknown>): void {
-  const waitUntil = executionContextStorage.getStore();
-  if (waitUntil) waitUntil(promise);
-  else void promise;
-}
-
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -253,7 +247,10 @@ export const auth = betterAuth({
     },
     session: {
       create: {
-        after: async () => runInBackground(deleteOldAuditEvents()),
+        after: async () => {
+          runInBackground(deleteOldAuditEvents());
+          runInBackground(checkStorageLimits());
+        },
       },
     },
   },

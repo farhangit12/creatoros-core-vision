@@ -10,6 +10,7 @@ import { getEmbedder } from "@/lib/ai/embeddings";
 import { renderPrompt } from "@/lib/ai/prompts";
 import { rankChunks, type Candidate } from "@/lib/rag/rank";
 import { extractPlainText } from "@/lib/server/ai/chat-attachments";
+import { assertStorageSpace } from "@/lib/server/free-limits";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
 // Requires drizzle/0011_ai_memory_rag_agents.sql. Every query filters by userId
@@ -94,6 +95,7 @@ export const indexFileAction = createServerFn({ method: "POST" })
       .limit(1);
     if (!file) throw new UserError("File not found."); // same answer for "not yours" and "missing"
 
+    await assertStorageSpace("database");
     const text = await extractPlainText(file.url, file.mimeType, MAX_INDEX_CHARS);
     const chunks = chunkText(text).slice(0, MAX_CHUNKS_PER_FILE);
     const vectors = chunks.length ? await getEmbedder().embed(chunks) : [];

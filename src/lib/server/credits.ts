@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { runInBackground } from "@/lib/server/execution-context";
+import { assertStorageSpace, warnOwnerNearLimit } from "@/lib/server/free-limits";
 import { db } from "@/db";
 import { aiGenerations, creditLedger, userCredits } from "@/db/schema";
 import { PLANS, type PlanId } from "@/lib/credits";
@@ -331,6 +333,7 @@ function utcMidnightToday(): Date {
  * requests fail at the provider. shortcut: deleting creations lowers the total; needs its own counter
  * table if that matters. */
 export async function checkGlobalImageCapacity(): Promise<void> {
+  await assertStorageSpace("files");
   const [row] = await db
     .select({ micros: sql<number>`COALESCE(SUM(${aiGenerations.costMicros}), 0)` })
     .from(aiGenerations)
@@ -341,7 +344,9 @@ export async function checkGlobalImageCapacity(): Promise<void> {
         gte(aiGenerations.createdAt, utcMidnightToday()),
       ),
     );
-  if (Number(row?.micros ?? 0) >= DAILY_IMAGE_BUDGET_MICROS) {
+  const used = Number(row?.micros ?? 0) / DAILY_IMAGE_BUDGET_MICROS;
+  runInBackground(warnOwnerNearLimit("Cloudflare AI images", used, "day"));
+  if (used >= 1) {
     throw new DailyImageCapacityError();
   }
 }

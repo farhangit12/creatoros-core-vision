@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/ai/generation-records";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
+import { assertStorageSpace } from "@/lib/server/free-limits";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -128,6 +129,7 @@ export const getConversationMessages = createServerFn({ method: "GET" })
 export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
+    await assertStorageSpace("files");
     return createUploadSignature(uploadFolder("chat-attachments", userId));
   },
 );
