@@ -1,23 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { plannerItems, projects } from "@/db/schema";
 
 export type PlannerItemRecord = typeof plannerItems.$inferSelect;
 
 const PLATFORM_IDS = ["youtube", "instagram", "tiktok", "linkedin", "x"] as const;
 const PLANNER_STAGES = ["Idea", "Draft", "Review", "Ready", "Scheduled", "Published"] as const;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
 
 function assertRow<T>(row: T | undefined, message: string): T {
   if (!row) {
@@ -32,7 +25,7 @@ async function assertOwnedProject(userId: string, projectId: string): Promise<vo
     .from(projects)
     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
   if (!project) {
-    throw new Error("Project not found.");
+    throw new UserError("Project not found.");
   }
 }
 
@@ -42,7 +35,7 @@ async function loadOwnedItem(userId: string, itemId: string): Promise<PlannerIte
     .from(plannerItems)
     .where(and(eq(plannerItems.id, itemId), eq(plannerItems.userId, userId)));
   if (!item) {
-    throw new Error("Content item not found.");
+    throw new UserError("Content item not found.");
   }
   return item;
 }
@@ -76,7 +69,8 @@ export const listPlannerItems = createServerFn({ method: "GET" }).handler(async 
     .select()
     .from(plannerItems)
     .where(eq(plannerItems.userId, userId))
-    .orderBy(desc(plannerItems.scheduledAt));
+    .orderBy(desc(plannerItems.scheduledAt))
+    .limit(MAX_LIST_ROWS);
 });
 
 export const createPlannerItem = createServerFn({ method: "POST" })

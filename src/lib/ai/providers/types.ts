@@ -41,15 +41,17 @@ export interface TextProvider {
    * chunk as it arrives (chat only). The router falls back to generate() for
    * providers that don't implement it.
    */
-  generateStream?(request: TextProviderRequest, onDelta: (text: string) => void): Promise<TextProviderResult>;
+  generateStream?(
+    request: TextProviderRequest,
+    onDelta: (text: string) => void,
+  ): Promise<TextProviderResult>;
 }
 
 /**
  * Thrown by HTTP-based provider adapters (groq.ts, openrouter.ts) on a
  * non-2xx response, carrying the status code so callers (router.ts) can
  * classify failures as retryable (429/5xx) without string-matching error
- * messages. Adapters that don't hit an HTTP API directly (gemini.ts uses the
- * SDK) aren't required to use this.
+ * messages.
  */
 export class ProviderHttpError extends Error {
   status: number;
@@ -101,7 +103,6 @@ export interface ImageProviderAsset {
   width: number;
   height: number;
   variantIndex: number;
-  recommended: boolean;
 }
 
 export interface ImageProviderResult {

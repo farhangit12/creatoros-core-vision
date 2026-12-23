@@ -1,4 +1,4 @@
-// Separate from vite.config.ts on purpose: that file wraps the Lovable/TanStack
+// Separate from vite.config.ts on purpose: that file loads the TanStack
 // Start plugin stack (SSR, nitro), which tests must not load.
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";

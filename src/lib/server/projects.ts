@@ -1,22 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { projectActivity, projectStatusValues, projects } from "@/db/schema";
 
 export type ProjectRecord = typeof projects.$inferSelect;
 
 const visibilityValues = ["private", "team", "public"] as const;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
 
 function assertRow<T>(row: T | undefined, message: string): T {
   if (!row) {
@@ -31,7 +24,7 @@ async function loadOwnedProject(userId: string, projectId: string): Promise<Proj
     .from(projects)
     .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
   if (!project) {
-    throw new Error("Project not found.");
+    throw new UserError("Project not found.");
   }
   return project;
 }
@@ -84,7 +77,8 @@ export const listProjects = createServerFn({ method: "GET" }).handler(async () =
     .select()
     .from(projects)
     .where(eq(projects.userId, userId))
-    .orderBy(desc(projects.updatedAt));
+    .orderBy(desc(projects.updatedAt))
+    .limit(MAX_LIST_ROWS);
 });
 
 export const getProject = createServerFn({ method: "GET" })
@@ -193,7 +187,12 @@ export const duplicateProject = createServerFn({ method: "POST" })
       })
       .returning();
     const project = assertRow(created, "Failed to duplicate project.");
-    await recordActivity({ projectId: project.id, userId, action: "Project duplicated", detail: `from ${source.name}` });
+    await recordActivity({
+      projectId: project.id,
+      userId,
+      action: "Project duplicated",
+      detail: `from ${source.name}`,
+    });
     return project;
   });
 

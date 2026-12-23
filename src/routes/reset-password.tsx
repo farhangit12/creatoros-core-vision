@@ -55,12 +55,10 @@ function ResetPasswordPage() {
       >
         <div className="rounded-xl border border-warning/25 bg-warning/10 p-5">
           <AlertTriangle className="size-5 text-warning" />
-          <p className="mt-3 text-[15px] font-medium text-foreground">
-            Link invalid or expired
-          </p>
+          <p className="mt-3 text-[15px] font-medium text-foreground">Link invalid or expired</p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">
-            Reset links expire after 1 hour and can only be used once. Request
-            a new one to continue.
+            Reset links expire after 1 hour and can only be used once. Request a new one to
+            continue.
           </p>
           <Button asChild size="sm" className="mt-5">
             <Link to="/forgot-password">Request a new link</Link>
@@ -109,9 +107,7 @@ function ResetPasswordPage() {
       {state === "done" ? (
         <div className="rounded-xl border border-success/25 bg-success/10 p-5">
           <CheckCircle2 className="size-5 text-success" />
-          <p className="mt-3 text-[15px] font-medium text-foreground">
-            Password updated
-          </p>
+          <p className="mt-3 text-[15px] font-medium text-foreground">Password updated</p>
           <p className="mt-1.5 text-[13px] text-text-muted">
             You can now sign in with your new password.
           </p>

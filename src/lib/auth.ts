@@ -2,20 +2,27 @@ import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
-import { twoFactor } from "better-auth/plugins";
+import { captcha, twoFactor } from "better-auth/plugins";
 import { checkout, polar, portal, webhooks } from "@polar-sh/better-auth";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendEmailVerification, sendPasswordResetEmail } from "@/lib/server/email";
-import { deleteFromCloudinary, deleteFromCloudinaryByUrl, isOwnCloudinaryUrl } from "@/lib/server/files-storage";
-import { destroyImageFromCloudinary } from "@/lib/ai/providers/image/cloudinary-upload";
+import {
+  deleteFromCloudinary,
+  destroyImageFromCloudinary,
+  isUploadIn,
+  uploadFolder,
+} from "@/lib/server/files-storage";
 import { initCreditAccountForNewUser } from "@/lib/server/credits";
+import { CHECKOUT_ENABLED } from "@/lib/credits";
 import { polarClient } from "@/lib/server/polar-client";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
-import { recordAuditEvent } from "@/lib/server/audit-log";
+import { deleteOldAuditEvents, recordAuditEvent } from "@/lib/server/audit-log";
+import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 import { logger } from "@/lib/server/logger";
-import { executionContextStorage } from "@/lib/server/execution-context";
+import { runInBackground } from "@/lib/server/execution-context";
+import { checkStorageLimits } from "@/lib/server/free-limits";
 
 /** Best-effort cleanup of the user's uploaded files on Cloudinary before the
  * account row (and everything FK-cascaded from it) is deleted. */
@@ -43,29 +50,14 @@ async function cleanupAiAssets(userId: string): Promise<void> {
     .select({ url: schema.aiAssets.url })
     .from(schema.aiAssets)
     .where(eq(schema.aiAssets.userId, userId));
-  await Promise.all(
-    rows.map(async (row) => {
-      try {
-        await destroyImageFromCloudinary(row.url);
-      } catch {
-        // Best-effort -- an orphaned Cloudinary asset must never block account deletion.
-      }
-    }),
-  );
+  await Promise.all(rows.map((row) => destroyImageFromCloudinary(row.url)));
 }
 
-/** Best-effort cleanup of the user's avatar on Cloudinary before account
- * deletion. Only ever attempts deletion for a URL that actually belongs to
- * this account's Cloudinary cloud name -- `user.image` can also be a
- * Google-hosted OAuth profile picture, which must never be mistaken for our
- * own asset and sent to our Cloudinary destroy endpoint. */
-async function cleanupAvatar(image: string | null | undefined): Promise<void> {
-  if (!image || !isOwnCloudinaryUrl(image)) return;
-  try {
-    await deleteFromCloudinaryByUrl(image, "image");
-  } catch {
-    // Best-effort -- an orphaned Cloudinary asset must never block account deletion.
-  }
+/** Best-effort cleanup of the user's avatar before account deletion. Only deletes an image this user
+ * uploaded: `user.image` can also be a Google-hosted picture. */
+async function cleanupAvatar(userId: string, image: string | null | undefined): Promise<void> {
+  if (image && isUploadIn(uploadFolder("avatars", userId), image))
+    await destroyImageFromCloudinary(image);
 }
 
 /** Bounds a best-effort Polar SDK call so it can never hang the request it's
@@ -98,16 +90,27 @@ async function withPolarTimeout<T>(promise: Promise<T>, label: string): Promise<
  * swallow-and-log step that can never block account creation -- same
  * best-effort posture as cleanupUserFiles/cleanupAiAssets/cleanupAvatar
  * above. */
-async function createPolarCustomerBestEffort(user: { id: string; email: string; name: string }): Promise<void> {
+async function createPolarCustomerBestEffort(user: {
+  id: string;
+  email: string;
+  name: string;
+}): Promise<void> {
   try {
     await withPolarTimeout(
       (async () => {
         const { result } = await polarClient.customers.list({ email: user.email });
         const existing = result.items[0];
         if (!existing) {
-          await polarClient.customers.create({ email: user.email, name: user.name, externalId: user.id });
+          await polarClient.customers.create({
+            email: user.email,
+            name: user.name,
+            externalId: user.id,
+          });
         } else if (existing.externalId !== user.id) {
-          await polarClient.customers.update({ id: existing.id, customerUpdate: { externalId: user.id } });
+          await polarClient.customers.update({
+            id: existing.id,
+            customerUpdate: { externalId: user.id },
+          });
         }
       })(),
       "Polar customer creation",
@@ -123,7 +126,11 @@ async function createPolarCustomerBestEffort(user: { id: string; email: string; 
  * above (confirmed by reading the plugin source: all four of its hooks share
  * that one option), so disabling it silently would have desynced Polar's
  * customer record from real account changes going forward. */
-async function updatePolarCustomerBestEffort(user: { id: string; email: string; name: string }): Promise<void> {
+async function updatePolarCustomerBestEffort(user: {
+  id: string;
+  email: string;
+  name: string;
+}): Promise<void> {
   try {
     await withPolarTimeout(
       polarClient.customers.updateExternal({
@@ -197,7 +204,7 @@ export const auth = betterAuth({
         await recordAuditEvent({ userId: user.id, event: "account_deleted" });
         await cleanupUserFiles(user.id);
         await cleanupAiAssets(user.id);
-        await cleanupAvatar(user.image);
+        await cleanupAvatar(user.id, user.image);
         await deletePolarCustomerBestEffort(user.id);
       },
     },
@@ -238,6 +245,14 @@ export const auth = betterAuth({
         },
       },
     },
+    session: {
+      create: {
+        after: async () => {
+          runInBackground(deleteOldAuditEvents());
+          runInBackground(checkStorageLimits());
+        },
+      },
+    },
   },
   // Without this, any better-auth-level failure (e.g. the OAuth-callback DB
   // stall documented in server.ts's /api/auth branch) redirects to
@@ -275,6 +290,8 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     storage: "database",
+    // Per IP address. Every new account gets free AI credits, so mass sign-up is what to stop.
+    customRules: { "/sign-up/email": { window: 60 * 60, max: 5 } },
   },
   // Without this, better-auth can't determine the real client IP behind
   // Vercel's proxy -- its own default only checks `x-forwarded-for`
@@ -296,14 +313,7 @@ export const auth = betterAuth({
     // Falls back to a plain `await` (better-auth's own default) wherever no
     // such runtime property exists -- same as before this was wired up.
     backgroundTasks: {
-      handler: (promise: Promise<unknown>) => {
-        const waitUntil = executionContextStorage.getStore();
-        if (waitUntil) {
-          waitUntil(promise);
-        } else {
-          void promise;
-        }
-      },
+      handler: runInBackground,
     },
   },
   // Best-effort audit trail for the two sensitive self-service account
@@ -323,7 +333,6 @@ export const auth = betterAuth({
     }),
   },
   plugins: [
-    tanstackStartCookies(),
     // TOTP-based 2FA (authenticator apps -- Google Authenticator, 1Password,
     // etc.). Verified against the real plugin source
     // (node_modules/better-auth/dist/plugins/two-factor/*.mjs) before
@@ -339,6 +348,16 @@ export const auth = betterAuth({
     twoFactor({
       issuer: "CreatorOS",
     }),
+    // Bot check on sign-up, sign-in and password reset (the plugin's default endpoints).
+    // Off until both Turnstile keys are set; see docs/OPERATIONS.md.
+    ...(TURNSTILE_SITE_KEY && process.env["TURNSTILE_SECRET_KEY"]
+      ? [
+          captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: process.env["TURNSTILE_SECRET_KEY"],
+          }),
+        ]
+      : []),
     polar({
       client: polarClient,
       // false, not true: see createPolarCustomerBestEffort above for why --
@@ -347,14 +366,18 @@ export const auth = betterAuth({
       // ourselves, best-effort, from our own after-create hook instead.
       createCustomerOnSignUp: false,
       use: [
-        checkout({
-          products: [
-            { productId: process.env["POLAR_PRO_PRODUCT_ID"] as string, slug: "pro" },
-            { productId: process.env["POLAR_SCALE_PRODUCT_ID"] as string, slug: "scale" },
-          ],
-          successUrl: "/billing?checkout=success",
-        }),
         portal(),
+        ...(CHECKOUT_ENABLED
+          ? [
+              checkout({
+                products: [
+                  { productId: process.env["POLAR_PRO_PRODUCT_ID"] as string, slug: "pro" },
+                  { productId: process.env["POLAR_SCALE_PRODUCT_ID"] as string, slug: "scale" },
+                ],
+                successUrl: "/billing?checkout=success",
+              }),
+            ]
+          : []),
         // Only wired once a webhook is actually registered in Polar's
         // dashboard and POLAR_WEBHOOK_SECRET is set -- webhooks() requires a
         // real secret string, and there's nothing to receive from Polar
@@ -380,5 +403,7 @@ export const auth = betterAuth({
           : []),
       ],
     }),
+    // Must stay last: cookies set by plugins after it would be dropped.
+    tanstackStartCookies(),
   ],
 });

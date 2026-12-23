@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Bot } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app/primitives";
+import { AiNotice } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -102,7 +103,8 @@ function AgentsPage() {
           placeholder="e.g. Find what I wrote about thumbnails and remember my preferred style."
           aria-label="Agent goal"
         />
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-3">
+          <AiNotice />
           <Button type="submit" disabled={!trimmed || startMutation.isPending}>
             {startMutation.isPending ? "Running…" : "Run agent"}
           </Button>
@@ -171,7 +173,7 @@ function AgentsPage() {
         {runs.isLoading ? (
           <p className="text-sm text-text-muted">Loading…</p>
         ) : runs.isError ? (
-          <p className="text-sm text-destructive">Couldn't load past runs.</p>
+          <p className="text-sm text-danger">Couldn't load past runs.</p>
         ) : runs.data && runs.data.length > 0 ? (
           <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
             {runs.data.map((run) => (

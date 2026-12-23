@@ -9,6 +9,7 @@ import type { PlanId } from "@/lib/credits";
  */
 export const polarClient = new Polar({
   accessToken: process.env["POLAR_ACCESS_TOKEN"],
+  timeoutMs: 6_000, // below the database client's 8 s limit, which a waiting sync runs under
   server: process.env["POLAR_SERVER"] === "production" ? "production" : "sandbox",
 });
 

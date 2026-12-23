@@ -21,7 +21,11 @@ interface StreamChunk {
 const MAX_STREAMED_CHARS = 40_000;
 
 /** Parses one SSE `data:` payload; returns false once the stream is done. */
-function applyChunk(raw: string, acc: StreamedCompletion, onDelta: (text: string) => void): boolean {
+function applyChunk(
+  raw: string,
+  acc: StreamedCompletion,
+  onDelta: (text: string) => void,
+): boolean {
   if (raw === "[DONE]") return false;
   let chunk: StreamChunk;
   try {
@@ -51,6 +55,8 @@ export async function streamChatCompletion(params: {
   body: Record<string, unknown>;
   signal: AbortSignal | undefined;
   onDelta: (text: string) => void;
+  /** Called once with the response, plus the error text when it failed. */
+  onResponse?: (response: Response, errorMessage: string) => void;
 }): Promise<StreamedCompletion> {
   const response = await fetch(params.url, {
     method: "POST",
@@ -71,8 +77,11 @@ export async function streamChatCompletion(params: {
     } catch {
       // keep the generic message
     }
+    params.onResponse?.(response, message);
     throw new ProviderHttpError(message, response.ok ? 502 : response.status);
   }
+
+  params.onResponse?.(response, "");
 
   const acc: StreamedCompletion = { content: "", finishReason: undefined, usage: undefined };
   const reader = response.body.getReader();

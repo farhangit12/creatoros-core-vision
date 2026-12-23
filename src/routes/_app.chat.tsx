@@ -27,7 +27,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { EmptyState } from "@/components/app/primitives";
-import { CostHint, GeneratingState } from "@/components/app/studio-kit";
+import { AiNotice, CostHint, GeneratingState } from "@/components/app/studio-kit";
 import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,14 +87,24 @@ const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
 export const Route = createFileRoute("/_app/chat")({
   validateSearch: (search: Record<string, unknown>): { conversationId?: string } => ({
-    ...(typeof search["conversationId"] === "string" ? { conversationId: search["conversationId"] } : {}),
+    ...(typeof search["conversationId"] === "string"
+      ? { conversationId: search["conversationId"] }
+      : {}),
   }),
   head: () => ({
     meta: [
       { title: "AI Chat — CreatorOS AI" },
-      { name: "description", content: "A conversational workspace for ideation, rewriting and research — with your brand voice in context." },
+      {
+        name: "description",
+        content:
+          "A conversational workspace for ideation, rewriting and research — with your brand voice in context.",
+      },
       { property: "og:title", content: "AI Chat — CreatorOS AI" },
-      { property: "og:description", content: "A conversational workspace for ideation, rewriting and research — with your brand voice in context." },
+      {
+        property: "og:description",
+        content:
+          "A conversational workspace for ideation, rewriting and research — with your brand voice in context.",
+      },
     ],
   }),
   component: ChatPage,
@@ -133,7 +143,7 @@ const suggestedPrompts = [
   "Draft 5 hooks for my next video",
   "Turn this transcript into a script outline",
   "Rewrite my caption in a bolder tone",
-  "Summarise my last 3 uploads' comments",
+  "Summarise the comments I paste in",
 ];
 
 const CHAT_CONVERSATIONS_KEY = ["ai-chat-conversations"] as const;
@@ -186,7 +196,7 @@ function savePinnedIds(ids: Set<string>) {
 
 const STREAMING_ID = "local-streaming-reply";
 
-export default function ChatPage() {
+function ChatPage() {
   return <ChatPageImpl />;
 }
 
@@ -235,6 +245,8 @@ function ChatPageImpl() {
     if (settings?.defaultAiTone && tones.includes(settings.defaultAiTone)) {
       setToneValue(settings.defaultAiTone);
     }
+    // Only when the record changes: a background refetch must not overwrite what the user is typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.userId]);
 
   const navigate = useNavigate();
@@ -362,7 +374,9 @@ function ChatPageImpl() {
         setVisuallyStopped(false);
         return;
       }
-      toast.error(error instanceof Error ? error.message : "Couldn't send that message. Try again.");
+      toast.error(
+        error instanceof Error ? error.message : "Couldn't send that message. Try again.",
+      );
       setPendingMessages([]);
       setVisuallyStopped(false);
     },
@@ -381,7 +395,8 @@ function ChatPageImpl() {
   }
 
   const renameMutation = useMutation({
-    mutationFn: (vars: { conversationId: string; title: string }) => renameConversationFn({ data: vars }),
+    mutationFn: (vars: { conversationId: string; title: string }) =>
+      renameConversationFn({ data: vars }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: CHAT_CONVERSATIONS_KEY });
       setRenameTarget(null);
@@ -443,7 +458,12 @@ function ChatPageImpl() {
       mimeType,
     }));
     setPendingMessages([
-      { id: `local-${Date.now()}`, role: "user", content, ...(hasAttachments ? { attachments } : {}) },
+      {
+        id: `local-${Date.now()}`,
+        role: "user",
+        content,
+        ...(hasAttachments ? { attachments } : {}),
+      },
     ]);
     setVisuallyStopped(false);
     setDraft("");
@@ -485,7 +505,9 @@ function ChatPageImpl() {
         continue;
       }
       if (file.size > MAX_FILE_SIZE_BYTES) {
-        toast.error(`${file.name}: file is too large (max ${formatFileSize(MAX_FILE_SIZE_BYTES)}).`);
+        toast.error(
+          `${file.name}: file is too large (max ${formatFileSize(MAX_FILE_SIZE_BYTES)}).`,
+        );
         continue;
       }
 
@@ -499,7 +521,9 @@ function ChatPageImpl() {
         const signature = await getAttachmentSignatureFn();
         const result = await uploadFileToCloudinary(file, signature, () => {});
         setPendingAttachments((prev) =>
-          prev.map((a) => (a.localId === localId ? { ...a, url: result.url, uploading: false } : a)),
+          prev.map((a) =>
+            a.localId === localId ? { ...a, url: result.url, uploading: false } : a,
+          ),
         );
       } catch {
         toast.error(`Couldn't upload ${file.name}.`);
@@ -518,7 +542,9 @@ function ChatPageImpl() {
       <div
         className={cn(
           "w-[280px] shrink-0 flex-col rounded-xl border border-border bg-surface",
-          mobileRailOpen ? "fixed inset-y-4 left-4 z-40 flex w-[85vw] max-w-[320px] lg:static lg:w-[280px]" : "hidden lg:flex",
+          mobileRailOpen
+            ? "fixed inset-y-4 left-4 z-40 flex w-[85vw] max-w-[320px] lg:static lg:w-[280px]"
+            : "hidden lg:flex",
         )}
       >
         <div className="flex items-center justify-between gap-2 border-b border-border-subtle p-3">
@@ -686,7 +712,12 @@ function ChatPageImpl() {
           </DropdownMenu>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-6">
+        <div
+          className="flex-1 space-y-5 overflow-y-auto px-5 py-6"
+          tabIndex={0}
+          role="region"
+          aria-label="Messages"
+        >
           {messages.length === 0 ? (
             <EmptyState
               icon={MessagesSquare}
@@ -722,7 +753,7 @@ function ChatPageImpl() {
                           </div>
                         ) : null}
                         {m.content ? (
-                          <div className="rounded-xl bg-accent-brand px-4 py-2.5 text-[13px] leading-relaxed text-primary-foreground">
+                          <div className="rounded-xl bg-primary px-4 py-2.5 text-[13px] leading-relaxed text-primary-foreground">
                             {m.content}
                           </div>
                         ) : null}
@@ -761,7 +792,11 @@ function ChatPageImpl() {
                             disabled={sendMutation.isPending}
                             onClick={() => {
                               setPendingMessages([
-                                { id: `local-${Date.now()}`, role: "user", content: precedingUserMessage.content },
+                                {
+                                  id: `local-${Date.now()}`,
+                                  role: "user",
+                                  content: precedingUserMessage.content,
+                                },
                               ]);
                               sendMutation.mutate({
                                 content: precedingUserMessage.content,
@@ -874,7 +909,7 @@ function ChatPageImpl() {
                 </Button>
               </PaidFeatureLock>
               <Select value={toneValue} onValueChange={setToneValue}>
-                <SelectTrigger className="h-8 w-[140px] text-[12px]">
+                <SelectTrigger aria-label="Tone" className="h-8 w-[140px] text-[12px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -886,7 +921,10 @@ function ChatPageImpl() {
                 </SelectContent>
               </Select>
               <div className="ml-auto flex items-center gap-3">
-                <CostHint credits={CREDIT_COSTS.chat} balance={planUnlimited ? undefined : creditAccount?.balance} />
+                <CostHint
+                  credits={CREDIT_COSTS.chat}
+                  balance={planUnlimited ? undefined : creditAccount?.balance}
+                />
                 {isGenerating ? (
                   <Button size="sm" variant="outline" onClick={stopGeneration} className="gap-1.5">
                     <Square className="size-3.5" /> Stop
@@ -908,6 +946,7 @@ function ChatPageImpl() {
               </div>
             </div>
           </div>
+          <AiNotice className="mt-2 text-center" />
         </div>
       </div>
 
@@ -934,7 +973,8 @@ function ChatPageImpl() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
             <AlertDialogDescription>
-              "{deleteTarget?.title ?? "New chat"}" will be permanently removed. This can't be undone.
+              "{deleteTarget?.title ?? "New chat"}" will be permanently removed. This can't be
+              undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -950,8 +990,8 @@ function ChatPageImpl() {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear all messages?</AlertDialogTitle>
             <AlertDialogDescription>
-              Every message in "{active?.title ?? "New chat"}" will be permanently removed. This can't be
-              undone.
+              Every message in "{active?.title ?? "New chat"}" will be permanently removed. This
+              can't be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

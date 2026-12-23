@@ -1,3 +1,5 @@
+import { logger } from "@/lib/server/logger";
+
 const RESEND_API_URL = "https://api.resend.com/emails";
 
 // Resend's shared testing domain. Swap for a verified custom domain's address
@@ -39,34 +41,37 @@ function buildPasswordResetEmailHtml(params: { name: string; url: string }): str
   `;
 }
 
+async function sendEmail(message: {
+  to: string;
+  subject: string;
+  html: string;
+  reply_to?: string;
+}): Promise<void> {
+  const apiKey = process.env["RESEND_API_KEY"];
+  if (!apiKey) throw new Error("RESEND_API_KEY is not configured.");
+  const response = await fetch(RESEND_API_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM_ADDRESS, ...message }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  // The response body can repeat the recipient's address, so only the status is reported.
+  if (!response.ok) {
+    if (response.status === 429) logger.error("Resend refused an email: free limit reached");
+    throw new Error(`Resend request failed (${response.status}).`);
+  }
+}
+
 export async function sendPasswordResetEmail(params: {
   to: string;
   name: string;
   url: string;
 }): Promise<void> {
-  const apiKey = process.env["RESEND_API_KEY"];
-  if (!apiKey) {
-    throw new Error("RESEND_API_KEY is not configured.");
-  }
-
-  const response = await fetch(RESEND_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: params.to,
-      subject: "Reset your CreatorOS password",
-      html: buildPasswordResetEmailHtml({ name: params.name, url: params.url }),
-    }),
+  await sendEmail({
+    to: params.to,
+    subject: "Reset your CreatorOS password",
+    html: buildPasswordResetEmailHtml({ name: params.name, url: params.url }),
   });
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Resend request failed (${response.status}): ${body}`);
-  }
 }
 
 // Shared by two better-auth flows that both funnel through the single
@@ -125,6 +130,8 @@ function buildFeedbackEmailHtml(params: {
   `;
 }
 
+const ownerAddress = () => process.env["SUPPORT_EMAIL"] || "edev351@gmail.com";
+
 /**
  * Sends an in-app feedback/bug-report submission to the support inbox via
  * the same Resend REST call every other transactional email in this file
@@ -136,31 +143,12 @@ export async function sendFeedbackEmail(params: {
   route: string;
   message: string;
 }): Promise<void> {
-  const apiKey = process.env["RESEND_API_KEY"];
-  const supportAddress = process.env["SUPPORT_EMAIL"] || "edev351@gmail.com";
-  if (!apiKey) {
-    throw new Error("RESEND_API_KEY is not configured.");
-  }
-
-  const response = await fetch(RESEND_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: supportAddress,
-      reply_to: params.fromEmail,
-      subject: `CreatorOS feedback from ${params.fromName}`,
-      html: buildFeedbackEmailHtml(params),
-    }),
+  await sendEmail({
+    to: ownerAddress(),
+    reply_to: params.fromEmail,
+    subject: `CreatorOS feedback from ${params.fromName}`,
+    html: buildFeedbackEmailHtml(params),
   });
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Resend request failed (${response.status}): ${body}`);
-  }
 }
 
 /**
@@ -175,27 +163,22 @@ export async function sendEmailVerification(params: {
   name: string;
   url: string;
 }): Promise<void> {
-  const apiKey = process.env["RESEND_API_KEY"];
-  if (!apiKey) {
-    throw new Error("RESEND_API_KEY is not configured.");
-  }
-
-  const response = await fetch(RESEND_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: params.to,
-      subject: "Verify your CreatorOS email address",
-      html: buildEmailVerificationHtml({ name: params.name, url: params.url }),
-    }),
+  await sendEmail({
+    to: params.to,
+    subject: "Verify your CreatorOS email address",
+    html: buildEmailVerificationHtml({ name: params.name, url: params.url }),
   });
+}
 
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Resend request failed (${response.status}): ${body}`);
-  }
+export async function sendLimitWarningEmail(params: {
+  service: string;
+  percent: number;
+  period: "day" | "month";
+}): Promise<void> {
+  const service = escapeHtml(params.service);
+  await sendEmail({
+    to: ownerAddress(),
+    subject: `CreatorOS: ${params.service} is at ${params.percent}% of its free limit`,
+    html: `<p>${service} has used ${params.percent}% of what the free plan allows this ${params.period}. What to do: docs/OPERATIONS.md, "Free limits".</p>`,
+  });
 }

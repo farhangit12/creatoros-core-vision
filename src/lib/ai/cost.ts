@@ -22,7 +22,7 @@ import type { TokenUsage } from "./types";
  *   trackers -- a reasonable approximation, not Groq's literal itemized
  *   charge. Labeled "Estimated cost" in the UI for this reason.
  * - OpenRouter fallback: the app's fallback model
- *   ("nvidia/nemotron-3-ultra-550b-a55b:free") is a real $0 free-tier model
+ *   ("openrouter/free") is a real $0 free-tier model
  *   by definition -- no estimation needed, cost is genuinely zero.
  * - Cloudflare Workers AI (flux-2-klein-4b): real published per-tile price
  *   from Cloudflare's own model docs (developers.cloudflare.com/workers-ai/
@@ -43,7 +43,8 @@ const CLOUDFLARE_OUTPUT_TILE_MICROS = 287; // $0.000287
 export function estimateGroqCostMicros(usage: TokenUsage | null | undefined): number | null {
   if (!usage) return null;
   const inputMicros = (usage.promptTokens / 1_000_000) * GROQ_ESTIMATED_INPUT_PER_MILLION_MICROS;
-  const outputMicros = (usage.completionTokens / 1_000_000) * GROQ_ESTIMATED_OUTPUT_PER_MILLION_MICROS;
+  const outputMicros =
+    (usage.completionTokens / 1_000_000) * GROQ_ESTIMATED_OUTPUT_PER_MILLION_MICROS;
   return Math.round(inputMicros + outputMicros);
 }
 
@@ -57,7 +58,10 @@ export function openrouterFreeCostMicros(): number {
  * this with whichever provider actually served the request (router.ts can
  * fall back from Groq to OpenRouter mid-request), so the recorded cost
  * always matches who really generated the output. */
-export function estimateTextCostMicros(provider: string, usage: TokenUsage | null | undefined): number | null {
+export function estimateTextCostMicros(
+  provider: string,
+  usage: TokenUsage | null | undefined,
+): number | null {
   if (provider === "openrouter") return openrouterFreeCostMicros();
   if (provider === "groq") return estimateGroqCostMicros(usage);
   return null;
@@ -89,7 +93,8 @@ export function calculateCloudflareBatchCostMicros(
   hasReferenceImage: boolean,
 ): number {
   return assets.reduce(
-    (total, asset) => total + calculateCloudflareImageCostMicros(asset.width, asset.height, hasReferenceImage),
+    (total, asset) =>
+      total + calculateCloudflareImageCostMicros(asset.width, asset.height, hasReferenceImage),
     0,
   );
 }

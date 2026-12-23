@@ -1,6 +1,5 @@
 import { auth } from "@/lib/auth";
-import { InsufficientCreditsError, DailyCreditCapExceededError } from "@/lib/server/credits";
-import { FeatureNotAvailableError } from "@/lib/plan-features";
+import { GENERIC_ERROR_MESSAGE, UserError, toClientError } from "@/lib/errors";
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import { logger } from "@/lib/server/logger";
 import { runChatTurn, sendMessageSchema } from "./chat";
@@ -24,22 +23,6 @@ function json(status: number, message: string): Response {
     status,
     headers: { "content-type": "application/json" },
   });
-}
-
-const GENERIC_MESSAGE = "Couldn't send that message. Try again.";
-
-/** Only these carry text that is safe and useful to show the user; anything else is generic. */
-function userFacingMessage(error: unknown): string {
-  if (
-    error instanceof InsufficientCreditsError ||
-    error instanceof DailyCreditCapExceededError ||
-    error instanceof FeatureNotAvailableError ||
-    (error instanceof Error &&
-      (error.message.startsWith("Too many requests") || error.message === "Conversation not found."))
-  ) {
-    return error.message;
-  }
-  return GENERIC_MESSAGE;
 }
 
 export async function handleChatStream(request: Request, requestId: string): Promise<Response> {
@@ -79,17 +62,24 @@ export async function handleChatStream(request: Request, requestId: string): Pro
       // Opens the stream right away so proxies flush headers before the model replies.
       controller.enqueue(encoder.encode(": connected\n\n"));
       try {
-        const result = await runChatTurn(userId, parsed.data, (text) => send({ type: "delta", text }), abort.signal);
+        const result = await runChatTurn(
+          userId,
+          parsed.data,
+          (text) => send({ type: "delta", text }),
+          abort.signal,
+        );
         send({ type: "done", conversationId: result.conversationId });
       } catch (error) {
         if (error instanceof GenerationCancelledError) {
           logger.info("streaming chat turn stopped by user", { requestId });
           return;
         }
-        const message = userFacingMessage(error);
+        const safe = toClientError(error);
+        const message = safe instanceof Error ? safe.message : GENERIC_ERROR_MESSAGE;
         // Expected failures (credits, plan, rate limit) are not bugs: log only, don't alert.
-        if (message === GENERIC_MESSAGE) logger.error("streaming chat turn failed", { requestId, userId }, error);
-        else logger.warn("streaming chat turn rejected", { requestId, userId });
+        if (error instanceof UserError)
+          logger.warn("streaming chat turn rejected", { requestId, userId });
+        else logger.error("streaming chat turn failed", { requestId, userId }, error);
         send({ type: "error", message });
       } finally {
         if (open) controller.close();

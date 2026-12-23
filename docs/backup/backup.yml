@@ -1,0 +1,61 @@
+# Daily encrypted database backup. Runs in a separate PRIVATE repository, not in this one: copy this
+# file there as .github/workflows/backup.yml. Setup and restore steps: docs/OPERATIONS.md, "Backups".
+name: Database backup
+
+on:
+  schedule:
+    - cron: "41 2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Newer than or equal to the Neon server version: pg_dump refuses to read a newer server.
+    container: postgres:18
+    services:
+      restore-test:
+        image: postgres:18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - name: Back up, encrypt, and prove the backup restores
+        shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          RESTORE_TEST_URL: postgresql://postgres@restore-test:5432/postgres
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${DATABASE_URL:?Add the DATABASE_URL secret}"
+          : "${BACKUP_PASSPHRASE:?Add the BACKUP_PASSPHRASE secret}"
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+
+          # pg_dump needs Neon's direct address, so drop "-pooler" if the pooled one was given.
+          # Extensions are left out: the app's tables use none, and Neon's own cannot be restored elsewhere.
+          pg_dump "${DATABASE_URL/-pooler/}" --format=custom --no-owner --no-privileges \
+            --extension=plpgsql --file="$work/db.dump"
+          gpg --batch --quiet --symmetric --cipher-algo AES256 --pinentry-mode loopback \
+            --passphrase-fd 3 --output backup.dump.gpg "$work/db.dump" 3<<<"$BACKUP_PASSPHRASE"
+
+          # Test the encrypted file itself, not the original.
+          gpg --batch --quiet --decrypt --pinentry-mode loopback --passphrase-fd 3 \
+            --output "$work/check.dump" backup.dump.gpg 3<<<"$BACKUP_PASSPHRASE"
+          pg_restore --exit-on-error --no-owner --no-privileges \
+            --dbname="$RESTORE_TEST_URL" "$work/check.dump"
+          users=$(psql "$RESTORE_TEST_URL" --no-align --tuples-only --command='select count(*) from "user"')
+          [ "$users" -gt 0 ] || { echo "The restored backup has no users."; exit 1; }
+          echo "Backup restored successfully ($(stat -c %s backup.dump.gpg) bytes encrypted)."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: database-backup
+          path: backup.dump.gpg
+          if-no-files-found: error
+          # The privacy policy promises deleted data leaves backups within 30 days.
+          retention-days: 30

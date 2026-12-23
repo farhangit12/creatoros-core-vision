@@ -1,12 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
+import { assertStorageSpace } from "@/lib/server/free-limits";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { user, userSettings } from "@/db/schema";
 import { tones } from "@/lib/creator-data";
-import { createUploadSignature, deleteFromCloudinaryByUrl, isOwnCloudinaryUrl, type UploadSignature } from "@/lib/server/files-storage";
+import {
+  createUploadSignature,
+  destroyImageFromCloudinary,
+  isUploadIn,
+  uploadFolder,
+  type UploadSignature,
+} from "@/lib/server/files-storage";
 
 export type UserSettingsRecord = typeof userSettings.$inferSelect;
 
@@ -15,14 +22,6 @@ function assertRow<T>(row: T | undefined, message: string): T {
     throw new Error(message);
   }
   return row;
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
 }
 
 const updateProfileSchema = z.object({
@@ -38,7 +37,6 @@ const updateSettingsSchema = z.object({
   notifyCreditWarnings: z.boolean().optional(),
   notifyPlannerReminders: z.boolean().optional(),
   defaultAiTone: z.enum(tones as [string, ...string[]]).optional(),
-  autosaveDrafts: z.boolean().optional(),
   keyboardFirstMode: z.boolean().optional(),
   theme: z.enum(["dark", "light", "system"]).optional(),
 });
@@ -48,18 +46,22 @@ async function loadOrCreateSettings(userId: string): Promise<UserSettingsRecord>
   if (existing) {
     return existing;
   }
-  const [created] = await db.insert(userSettings).values({ userId }).returning();
-  if (!created) {
-    throw new Error("Failed to initialize settings.");
-  }
-  return created;
+  // Two pages can load settings at once for a new user; the loser of that race rereads the row.
+  const [created] = await db
+    .insert(userSettings)
+    .values({ userId })
+    .onConflictDoNothing()
+    .returning();
+  if (created) return created;
+  const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+  return assertRow(row, "Failed to initialize settings.");
 }
 
 export const getUserProfile = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await requireUserId();
   const [profile] = await db.select().from(user).where(eq(user.id, userId));
   if (!profile) {
-    throw new Error("Account not found.");
+    throw new UserError("Account not found.");
   }
   return profile;
 });
@@ -76,7 +78,6 @@ export const updateUserProfile = createServerFn({ method: "POST" })
     return assertRow(updated, "Failed to update profile.");
   });
 
-const ALLOWED_AVATAR_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 
 /**
@@ -87,7 +88,8 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 export const getAvatarUploadSignature = createServerFn({ method: "POST" }).handler(
   async (): Promise<UploadSignature> => {
     const userId = await requireUserId();
-    return createUploadSignature(userId, `creatoros-avatars/${userId}`);
+    await assertStorageSpace("files");
+    return createUploadSignature(uploadFolder("avatars", userId));
   },
 );
 
@@ -100,39 +102,36 @@ const updateAvatarSchema = z.object({
 export const updateUserAvatar = createServerFn({ method: "POST" })
   .validator((input: unknown) => updateAvatarSchema.parse(input))
   .handler(async ({ data }) => {
-    if (!ALLOWED_AVATAR_MIME_TYPES.has(data.mimeType)) {
-      throw new Error("Unsupported image type.");
-    }
     if (data.size > MAX_AVATAR_BYTES) {
-      throw new Error("Avatar image must be 5MB or smaller.");
+      throw new UserError("Avatar image must be 5MB or smaller.");
     }
     const userId = await requireUserId();
+    const folder = uploadFolder("avatars", userId);
+    if (!isUploadIn(folder, data.url)) {
+      throw new UserError("That upload couldn't be verified. Try uploading the image again.");
+    }
+    const [current] = await db.select({ image: user.image }).from(user).where(eq(user.id, userId));
     const [updated] = await db
       .update(user)
       .set({ image: data.url, updatedAt: new Date() })
       .where(eq(user.id, userId))
       .returning();
+    if (current?.image && current.image !== data.url && isUploadIn(folder, current.image)) {
+      await destroyImageFromCloudinary(current.image);
+    }
     return assertRow(updated, "Failed to update avatar.");
   });
 
 /**
  * Clears the user's avatar entirely -- e.g. someone who signed up with
  * Google and doesn't want their Google profile picture used here either.
- * Only ever attempts a Cloudinary delete for a URL that's actually ours
- * (isOwnCloudinaryUrl) -- user.image can also be a Google-hosted OAuth
- * picture, which must never be sent to our Cloudinary destroy endpoint.
- * Same guard already used for this exact reason during account deletion
- * (see auth.ts's cleanupAvatar).
+ * Only deletes an image this user uploaded: user.image can also be a Google-hosted picture.
  */
 export const removeUserAvatar = createServerFn({ method: "POST" }).handler(async () => {
   const userId = await requireUserId();
   const [current] = await db.select({ image: user.image }).from(user).where(eq(user.id, userId));
-  if (current?.image && isOwnCloudinaryUrl(current.image)) {
-    try {
-      await deleteFromCloudinaryByUrl(current.image, "image");
-    } catch {
-      // Best-effort -- an orphaned Cloudinary asset must never block removing the avatar.
-    }
+  if (current?.image && isUploadIn(uploadFolder("avatars", userId), current.image)) {
+    await destroyImageFromCloudinary(current.image);
   }
   const [updated] = await db
     .update(user)

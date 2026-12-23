@@ -33,12 +33,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -85,7 +80,12 @@ import {
   unlinkScriptFromProject,
 } from "@/lib/server/project-content";
 import { createFileRecord, getUploadSignature } from "@/lib/server/files";
-import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE_BYTES, classifyMimeType, formatFileSize } from "@/lib/files";
+import {
+  ALLOWED_MIME_TYPES,
+  MAX_FILE_SIZE_BYTES,
+  classifyMimeType,
+  formatFileSize,
+} from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import type { ScriptOption } from "@/lib/ai/types";
 
@@ -93,9 +93,15 @@ export const Route = createFileRoute("/_app/projects/$projectId")({
   head: ({ params }) => ({
     meta: [
       { title: `${projectTitle(params.projectId)} — CreatorOS AI` },
-      { name: "description", content: "Project workspace: assets, scripts, files, chats and activity in one place." },
+      {
+        name: "description",
+        content: "Project workspace: assets, scripts, files, chats and activity in one place.",
+      },
       { property: "og:title", content: `${projectTitle(params.projectId)} — CreatorOS AI` },
-      { property: "og:description", content: "Project workspace: assets, scripts, files, chats and activity in one place." },
+      {
+        property: "og:description",
+        content: "Project workspace: assets, scripts, files, chats and activity in one place.",
+      },
     ],
   }),
   component: ProjectDetailPage,
@@ -194,7 +200,9 @@ function LinkExistingDialog<T extends { id: string }>({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Attach something you already created to this project.</DialogDescription>
+          <DialogDescription>
+            Attach something you already created to this project.
+          </DialogDescription>
         </DialogHeader>
         <div className="max-h-80 space-y-2 overflow-y-auto py-2">
           {isLoading ? (
@@ -230,7 +238,7 @@ function LinkExistingDialog<T extends { id: string }>({
   );
 }
 
-export function ProjectDetailPage() {
+function ProjectDetailPage() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -338,6 +346,8 @@ export function ProjectDetailPage() {
       setTags(project.tags.join(", "));
       setVisibility(project.visibility);
     }
+    // Only when the record changes: a background refetch must not overwrite what the user is typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.id]);
 
   function saveSettings() {
@@ -395,7 +405,9 @@ export function ProjectDetailPage() {
   });
 
   // ---- Link-existing dialogs ----
-  const [linkDialog, setLinkDialog] = useState<null | "scripts" | "images" | "thumbnails" | "files" | "chats">(null);
+  const [linkDialog, setLinkDialog] = useState<
+    null | "scripts" | "images" | "thumbnails" | "files" | "chats"
+  >(null);
   const [linkingId, setLinkingId] = useState<string | null>(null);
 
   const linkableScriptsQuery = useQuery({
@@ -532,7 +544,10 @@ export function ProjectDetailPage() {
   }
 
   // ---- Script preview ----
-  const [scriptPreview, setScriptPreview] = useState<{ title: string; options: ScriptOption[] } | null>(null);
+  const [scriptPreview, setScriptPreview] = useState<{
+    title: string;
+    options: ScriptOption[];
+  } | null>(null);
 
   // ---- Live file upload ----
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -546,7 +561,9 @@ export function ProjectDetailPage() {
       return;
     }
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      toast.error(`"${file.name}" is larger than the ${formatFileSize(MAX_FILE_SIZE_BYTES)} limit.`);
+      toast.error(
+        `"${file.name}" is larger than the ${formatFileSize(MAX_FILE_SIZE_BYTES)} limit.`,
+      );
       return;
     }
     setUploading(true);
@@ -624,7 +641,9 @@ export function ProjectDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 max-w-2xl">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-[26px] font-medium tracking-[-0.03em] text-foreground">{title}</h1>
+              <h1 className="text-[26px] font-medium tracking-[-0.03em] text-foreground">
+                {title}
+              </h1>
               <StatusPill tone={statusTone[status]}>{status}</StatusPill>
               {project.template ? (
                 <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
@@ -633,9 +652,14 @@ export function ProjectDetailPage() {
               ) : null}
             </div>
             <div className="mt-3 flex items-center gap-3">
-              <Progress value={project.progress} className="h-1.5 w-40" />
+              <Progress
+                aria-label="Project progress"
+                value={project.progress}
+                className="h-1.5 w-40"
+              />
               <span className="font-mono text-[11px] text-text-subtle">
-                {project.progress}% · updated {formatDistanceToNow(project.updatedAt, { addSuffix: true })}
+                {project.progress}% · updated{" "}
+                {formatDistanceToNow(project.updatedAt, { addSuffix: true })}
               </span>
             </div>
           </div>
@@ -661,7 +685,12 @@ export function ProjectDetailPage() {
             >
               <Archive className="size-3.5" /> {project.archived ? "Unarchive" : "Archive"}
             </Button>
-            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setTab("settings")}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => setTab("settings")}
+            >
               <SettingsIcon className="size-3.5" /> Settings
             </Button>
           </div>
@@ -685,33 +714,55 @@ export function ProjectDetailPage() {
         <TabsContent value="overview" className="space-y-6 pt-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">Assets</p>
-              <p className="mt-2 text-[22px] font-medium text-foreground">{overview?.assetsCount ?? "—"}</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+                Assets
+              </p>
+              <p className="mt-2 text-[22px] font-medium text-foreground">
+                {overview?.assetsCount ?? "—"}
+              </p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">Scripts</p>
-              <p className="mt-2 text-[22px] font-medium text-foreground">{overview?.scriptsCount ?? "—"}</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+                Scripts
+              </p>
+              <p className="mt-2 text-[22px] font-medium text-foreground">
+                {overview?.scriptsCount ?? "—"}
+              </p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">Files</p>
-              <p className="mt-2 text-[22px] font-medium text-foreground">{overview?.filesCount ?? "—"}</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+                Files
+              </p>
+              <p className="mt-2 text-[22px] font-medium text-foreground">
+                {overview?.filesCount ?? "—"}
+              </p>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-surface p-5">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">Description</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+              Description
+            </p>
             <p className="mt-2 text-[13px] leading-relaxed text-text-muted">
               {project.description || "No description yet."}
             </p>
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">Next scheduled</p>
+            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+              Next scheduled
+            </p>
             {overview?.nextMilestone ? (
               <p className="mt-2 text-[13px] text-text-muted">
-                {overview.nextMilestone.title} — {formatDistanceToNow(new Date(overview.nextMilestone.scheduledAt), { addSuffix: true })}
+                {overview.nextMilestone.title} —{" "}
+                {formatDistanceToNow(new Date(overview.nextMilestone.scheduledAt), {
+                  addSuffix: true,
+                })}
               </p>
             ) : (
               <p className="mt-2 text-[13px] text-text-muted">
                 Nothing scheduled yet.{" "}
-                <Link to="/content-planner" className="text-accent-brand hover:underline">
+                <Link
+                  to="/content-planner"
+                  className="text-accent-brand underline underline-offset-2"
+                >
                   Plan something
                 </Link>
               </p>
@@ -719,13 +770,27 @@ export function ProjectDetailPage() {
           </div>
 
           <div>
-            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">Quick actions</p>
+            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+              Quick actions
+            </p>
             <ContextActions
               actions={[
-                { label: "New script", icon: FileText, onClick: () => navigate({ to: "/script-studio" }) },
-                { label: "Generate thumbnail", icon: Clapperboard, onClick: () => navigate({ to: "/thumbnail-studio" }) },
+                {
+                  label: "New script",
+                  icon: FileText,
+                  onClick: () => navigate({ to: "/script-studio" }),
+                },
+                {
+                  label: "Generate thumbnail",
+                  icon: Clapperboard,
+                  onClick: () => navigate({ to: "/thumbnail-studio" }),
+                },
                 { label: "Upload file", icon: Upload, onClick: () => setTab("files") },
-                { label: "Open chat", icon: MessagesSquare, onClick: () => navigate({ to: "/chat" }) },
+                {
+                  label: "Open chat",
+                  icon: MessagesSquare,
+                  onClick: () => navigate({ to: "/chat" }),
+                },
               ]}
             />
           </div>
@@ -733,7 +798,12 @@ export function ProjectDetailPage() {
 
         <TabsContent value="scripts" className="space-y-3 pt-6">
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setLinkDialog("scripts")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => setLinkDialog("scripts")}
+            >
               <Link2 className="size-3.5" /> Link existing
             </Button>
             <Button size="sm" variant="outline" className="gap-1.5" asChild>
@@ -758,13 +828,20 @@ export function ProjectDetailPage() {
             scriptsQuery.data.map((s) => {
               const options = (s.output as unknown as ScriptOption[] | null) ?? [];
               const inputRecord = s.input as Record<string, unknown> | null;
-              const topic = typeof inputRecord?.["topic"] === "string" ? (inputRecord["topic"] as string) : "Script";
+              const topic =
+                typeof inputRecord?.["topic"] === "string"
+                  ? (inputRecord["topic"] as string)
+                  : "Script";
               return (
                 <ContentRow
                   key={s.id}
                   title={topic}
                   meta={`${s.status} · ${timeAgo(s.createdAt)}`}
-                  onOpen={options.length > 0 ? () => setScriptPreview({ title: topic, options }) : undefined}
+                  onOpen={
+                    options.length > 0
+                      ? () => setScriptPreview({ title: topic, options })
+                      : undefined
+                  }
                   onUnlink={() => unlinkScript(s.id)}
                   unlinking={unlinkingId === s.id}
                 />
@@ -775,7 +852,12 @@ export function ProjectDetailPage() {
 
         <TabsContent value="images" className="pt-6">
           <div className="mb-3 flex justify-end gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setLinkDialog("images")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => setLinkDialog("images")}
+            >
               <Link2 className="size-3.5" /> Link existing
             </Button>
             <Button size="sm" variant="outline" className="gap-1.5" asChild>
@@ -791,17 +873,32 @@ export function ProjectDetailPage() {
               ))}
             </div>
           ) : !imagesQuery.data || imagesQuery.data.length === 0 ? (
-            <EmptyState icon={ImageIcon} title="No images yet" description="Generate or link an image to see it here." />
+            <EmptyState
+              icon={ImageIcon}
+              title="No images yet"
+              description="Generate or link an image to see it here."
+            />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {imagesQuery.data.map((img) => (
-                <div key={img.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-                  <img src={img.url} alt={img.prompt ?? "Generated image"} className="h-32 w-full object-cover" />
+                <div
+                  key={img.id}
+                  className="overflow-hidden rounded-xl border border-border bg-surface"
+                >
+                  <img
+                    src={img.url}
+                    alt={img.prompt ?? "Generated image"}
+                    className="h-32 w-full object-cover"
+                  />
                   <div className="flex items-center justify-between gap-2 px-4 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-foreground">{img.prompt ?? "Untitled"}</p>
+                      <p className="truncate text-[13px] font-medium text-foreground">
+                        {img.prompt ?? "Untitled"}
+                      </p>
                       <p className="font-mono text-[11px] text-text-subtle">
-                        {img.width && img.height ? `${img.width}×${img.height}` : timeAgo(img.createdAt)}
+                        {img.width && img.height
+                          ? `${img.width}×${img.height}`
+                          : timeAgo(img.createdAt)}
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-1">
@@ -834,7 +931,12 @@ export function ProjectDetailPage() {
 
         <TabsContent value="thumbnails" className="pt-6">
           <div className="mb-3 flex justify-end gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setLinkDialog("thumbnails")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => setLinkDialog("thumbnails")}
+            >
               <Link2 className="size-3.5" /> Link existing
             </Button>
             <Button size="sm" variant="outline" className="gap-1.5" asChild>
@@ -850,15 +952,28 @@ export function ProjectDetailPage() {
               ))}
             </div>
           ) : !thumbnailsQuery.data || thumbnailsQuery.data.length === 0 ? (
-            <EmptyState icon={Clapperboard} title="No thumbnails yet" description="Generate or link a thumbnail to see it here." />
+            <EmptyState
+              icon={Clapperboard}
+              title="No thumbnails yet"
+              description="Generate or link a thumbnail to see it here."
+            />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {thumbnailsQuery.data.map((t) => (
-                <div key={t.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-                  <img src={t.url} alt={t.prompt ?? "Generated thumbnail"} className="h-32 w-full object-cover" />
+                <div
+                  key={t.id}
+                  className="overflow-hidden rounded-xl border border-border bg-surface"
+                >
+                  <img
+                    src={t.url}
+                    alt={t.prompt ?? "Generated thumbnail"}
+                    className="h-32 w-full object-cover"
+                  />
                   <div className="flex items-center justify-between gap-2 px-4 py-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-foreground">{t.prompt ?? "Untitled"}</p>
+                      <p className="truncate text-[13px] font-medium text-foreground">
+                        {t.prompt ?? "Untitled"}
+                      </p>
                       <p className="font-mono text-[11px] text-text-subtle">
                         {t.width && t.height ? `${t.width}×${t.height}` : timeAgo(t.createdAt)}
                       </p>
@@ -893,7 +1008,12 @@ export function ProjectDetailPage() {
 
         <TabsContent value="files" className="space-y-4 pt-6">
           <div className="flex justify-end gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setLinkDialog("files")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => setLinkDialog("files")}
+            >
               <Link2 className="size-3.5" /> Link existing
             </Button>
           </div>
@@ -931,7 +1051,9 @@ export function ProjectDetailPage() {
               <Upload className="size-5 text-text-subtle" />
             )}
             <p className="text-[13px] text-foreground">Drag a file here or click to browse</p>
-            <p className="font-mono text-[11px] text-text-subtle">up to {formatFileSize(MAX_FILE_SIZE_BYTES)}</p>
+            <p className="font-mono text-[11px] text-text-subtle">
+              up to {formatFileSize(MAX_FILE_SIZE_BYTES)}
+            </p>
           </div>
           {filesQuery.isLoading ? (
             <div className="space-y-2">
@@ -940,7 +1062,11 @@ export function ProjectDetailPage() {
               ))}
             </div>
           ) : !filesQuery.data || filesQuery.data.length === 0 ? (
-            <EmptyState icon={FilesIcon} title="No files linked to this project" description="Upload one above or link a file you've already added to your workspace." />
+            <EmptyState
+              icon={FilesIcon}
+              title="No files linked to this project"
+              description="Upload one above or link a file you've already added to your workspace."
+            />
           ) : (
             filesQuery.data.map((f) => (
               <ContentRow
@@ -957,7 +1083,12 @@ export function ProjectDetailPage() {
 
         <TabsContent value="chats" className="pt-6">
           <div className="mb-3 flex justify-end gap-2">
-            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setLinkDialog("chats")}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() => setLinkDialog("chats")}
+            >
               <Link2 className="size-3.5" /> Link existing
             </Button>
             <Button size="sm" variant="outline" className="gap-1.5" asChild>
@@ -973,7 +1104,11 @@ export function ProjectDetailPage() {
               ))}
             </div>
           ) : !chatsQuery.data || chatsQuery.data.length === 0 ? (
-            <EmptyState icon={MessagesSquare} title="No chats linked to this project" description="Start a conversation and link it here, or attach an existing one." />
+            <EmptyState
+              icon={MessagesSquare}
+              title="No chats linked to this project"
+              description="Start a conversation and link it here, or attach an existing one."
+            />
           ) : (
             <div className="space-y-3">
               {chatsQuery.data.map((c) => (
@@ -998,7 +1133,11 @@ export function ProjectDetailPage() {
               ))}
             </div>
           ) : !activityQuery.data || activityQuery.data.length === 0 ? (
-            <EmptyState icon={History} title="Nothing has happened yet" description="Linking content, saving settings and archiving will appear here as a real, chronological trail." />
+            <EmptyState
+              icon={History}
+              title="Nothing has happened yet"
+              description="Linking content, saving settings and archiving will appear here as a real, chronological trail."
+            />
           ) : (
             <ol className="space-y-5 border-l border-border-subtle pl-5">
               {activityQuery.data.map((a) => (
@@ -1023,7 +1162,11 @@ export function ProjectDetailPage() {
             </div>
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Description</Label>
-              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
+              <Textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Tags</Label>
@@ -1032,7 +1175,7 @@ export function ProjectDetailPage() {
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Visibility</Label>
               <Select value={visibility} onValueChange={setVisibility}>
-                <SelectTrigger className="w-48">
+                <SelectTrigger aria-label="Visibility" className="w-48">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -1052,7 +1195,9 @@ export function ProjectDetailPage() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-[13px] text-foreground">Archive this project</p>
-                <p className="text-[12px] text-text-subtle">Hide it from the active list without deleting anything.</p>
+                <p className="text-[12px] text-text-subtle">
+                  Hide it from the active list without deleting anything.
+                </p>
               </div>
               <Button
                 variant="outline"
@@ -1066,7 +1211,9 @@ export function ProjectDetailPage() {
             <div className="flex items-center justify-between gap-4 border-t border-danger/20 pt-4">
               <div>
                 <p className="text-[13px] text-foreground">Delete this project</p>
-                <p className="text-[12px] text-text-subtle">Permanently remove the project and all associated assets.</p>
+                <p className="text-[12px] text-text-subtle">
+                  Permanently remove the project and all associated assets.
+                </p>
               </div>
               <Button
                 variant="destructive"
@@ -1140,7 +1287,10 @@ export function ProjectDetailPage() {
         linkingId={linkingId}
       />
 
-      <Dialog open={scriptPreview !== null} onOpenChange={(open) => !open && setScriptPreview(null)}>
+      <Dialog
+        open={scriptPreview !== null}
+        onOpenChange={(open) => !open && setScriptPreview(null)}
+      >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{scriptPreview?.title}</DialogTitle>
@@ -1151,15 +1301,22 @@ export function ProjectDetailPage() {
                 <div className="flex items-center gap-2">
                   <p className="text-[13px] font-medium text-foreground">{option.label}</p>
                   {option.recommended ? (
-                    <Badge variant="secondary" className="bg-surface-2 text-[10px] font-normal text-text-muted">
+                    <Badge
+                      variant="secondary"
+                      className="bg-surface-2 text-[10px] font-normal text-text-muted"
+                    >
                       Recommended
                     </Badge>
                   ) : null}
                 </div>
                 {option.sections.map((section) => (
                   <div key={section.id}>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">{section.label}</p>
-                    <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-text-muted">{section.text}</p>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
+                      {section.label}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-text-muted">
+                      {section.text}
+                    </p>
                   </div>
                 ))}
               </div>

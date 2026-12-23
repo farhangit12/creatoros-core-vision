@@ -1,0 +1,57 @@
+name: Live site check
+
+# After every production deploy, and hourly. Hourly on purpose: each check wakes the database, which
+# then stays on for 5 minutes, so this uses ~15 of Neon's 100 free compute hours a month.
+on:
+  deployment_status:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: live-check
+
+jobs:
+  check:
+    if: >-
+      github.event_name != 'deployment_status' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment_status.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: Live site check failed
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Smoke test (up to 3 tries)
+        env:
+          BASE_URL: https://creatoros-core-vision.vercel.app
+        run: |
+          for try in 1 2 3; do
+            node scripts/smoke-test.mjs && exit 0
+            sleep 30
+          done
+          exit 1
+
+      # An issue assigned to the owner is what sends the email.
+      - name: Open an alert issue
+        if: failure()
+        run: |
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          [ -n "$open" ] && exit 0
+          gh issue create --title "$TITLE" --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --body "The live site failed its check three times in a row. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. What to do: docs/OPERATIONS.md, Incident response."
+
+      - name: Close the alert once the site is back
+        if: success()
+        run: |
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+          [ -z "$open" ] && exit 0
+          gh issue close "$open" --comment "The live site passes its check again."

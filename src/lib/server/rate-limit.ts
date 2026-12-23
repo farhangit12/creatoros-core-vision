@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { UserError } from "@/lib/errors";
 import { db } from "@/db";
 import { rateLimit } from "@/db/schema";
 import { RateLimiter } from "@/lib/ds/rate-limit";
@@ -13,7 +14,9 @@ const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 30;
 
 function tooMany(retryAfterMs: number): Error {
-  return new Error(`Too many requests. Try again in ${Math.max(1, Math.ceil(retryAfterMs / 1000))}s.`);
+  return new UserError(
+    `Too many requests. Try again in ${Math.max(1, Math.ceil(retryAfterMs / 1000))}s.`,
+  );
 }
 
 export async function enforceAiRateLimit(userId: string): Promise<void> {

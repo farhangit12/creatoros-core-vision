@@ -5,7 +5,8 @@ import {
   type ImageProviderRequest,
   type ImageProviderResult,
 } from "../types";
-import { uploadImageToCloudinary } from "./cloudinary-upload";
+import { UserError } from "@/lib/errors";
+import { isOwnCloudinaryUrl, uploadImageToCloudinary } from "@/lib/server/files-storage";
 
 /**
  * Only this file may read CLOUDFLARE_* env vars or call the Cloudflare
@@ -65,8 +66,8 @@ function dimensionsForAspectRatio(ratio: string): { width: number; height: numbe
 }
 
 function buildPrompt(request: ImageProviderRequest): string {
-  const parts = [request.prompt.trim(), request.style?.trim()].filter(
-    (part): part is string => Boolean(part),
+  const parts = [request.prompt.trim(), request.style?.trim()].filter((part): part is string =>
+    Boolean(part),
   );
   const base =
     parts.length > 0 ? parts.join(", ") : "A high quality image for a content creator's video.";
@@ -97,13 +98,24 @@ function applyTextOverlay(url: string, text: string): string {
   return url.replace("/upload/", `/upload/${transformation}/`);
 }
 
+const SOURCE_IMAGE_TIMEOUT_MS = 15_000;
+// Under image-service.ts's 90s limit, so the request is really cancelled, not just abandoned.
+const GENERATE_TIMEOUT_MS = 80_000;
+
 interface SourceImage {
   bytes: Buffer;
   mimeType: string;
 }
 
 async function fetchSourceImage(sourceAssetUrl: string): Promise<SourceImage> {
-  const response = await fetch(sourceAssetUrl);
+  // The URL can come from the browser: only fetch images on our own Cloudinary account (SSRF guard).
+  if (!isOwnCloudinaryUrl(sourceAssetUrl)) {
+    throw new UserError("Upload the reference image again and retry.");
+  }
+  const response = await fetch(sourceAssetUrl, {
+    redirect: "error",
+    signal: AbortSignal.timeout(SOURCE_IMAGE_TIMEOUT_MS),
+  });
   if (!response.ok) {
     throw new Error(`Failed to fetch source image for variation (status ${response.status}).`);
   }
@@ -135,6 +147,7 @@ async function runFluxKlein(params: {
     method: "POST",
     headers: { Authorization: `Bearer ${getApiToken()}` },
     body: form,
+    signal: AbortSignal.timeout(GENERATE_TIMEOUT_MS),
   });
 
   const json = (await response.json()) as {
@@ -153,7 +166,8 @@ async function runFluxKlein(params: {
     const message =
       response.status === 401
         ? "Image generation is temporarily unavailable (a provider credentials issue on our side, not something you did). Try again shortly, or let support know if it persists."
-        : (json.errors?.[0]?.message ?? `Cloudflare Workers AI request failed with status ${response.status}.`);
+        : (json.errors?.[0]?.message ??
+          `Cloudflare Workers AI request failed with status ${response.status}.`);
     throw new ProviderHttpError(message, response.status);
   }
   if (!json.result?.image) {
@@ -179,7 +193,6 @@ async function generateOne(
     width: uploaded.width || dimensions.width,
     height: uploaded.height || dimensions.height,
     variantIndex,
-    recommended: variantIndex === 0,
   };
 }
 

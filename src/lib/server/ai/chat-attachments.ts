@@ -1,4 +1,5 @@
 import { extractText } from "unpdf";
+import { UserError } from "@/lib/errors";
 import { isOwnCloudinaryUrl } from "@/lib/server/files-storage";
 
 // Only .txt and .pdf get real content extraction -- both are genuinely
@@ -57,14 +58,18 @@ async function extractOne(attachment: ChatAttachmentInput): Promise<string> {
 }
 
 /** Full plain text of an owned .txt/.pdf file (for indexing). Throws on other types. */
-export async function extractPlainText(url: string, mimeType: string, maxChars: number): Promise<string> {
+export async function extractPlainText(
+  url: string,
+  mimeType: string,
+  maxChars: number,
+): Promise<string> {
   const bytes = await fetchBytes(url);
   if (mimeType === "text/plain") return bytes.toString("utf-8").slice(0, maxChars);
   if (mimeType === "application/pdf") {
     const { text } = await extractText(new Uint8Array(bytes), { mergePages: true });
     return text.trim().slice(0, maxChars);
   }
-  throw new Error("Only .txt and .pdf files can be indexed.");
+  throw new UserError("Only .txt and .pdf files can be indexed.");
 }
 
 /** Builds a context block to prepend to the outgoing user message sent to the AI. */

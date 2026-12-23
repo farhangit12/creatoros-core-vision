@@ -17,7 +17,7 @@ and "backup restore procedure documented" items.
 4. Merge to `main` via PR -- Vercel builds and deploys `main` automatically
    (Preview deployments run on every PR). Wait for the Vercel status to turn
    green on the merge commit.
-5. Run the smoke test (below) against the real deployed URL.
+5. The smoke test (below) runs by itself after every production deploy.
 6. Check Sentry and the Vercel logs for a few minutes after deploy for
    unexpected errors.
 
@@ -37,6 +37,18 @@ BASE_URL=https://creatoros-core-vision.vercel.app node scripts/smoke-test.mjs
 Checks `/`, `/login`, `/privacy`, `/api/health`, and
 `/api/auth/get-session` each return their expected status code. Exits
 non-zero on any failure, so it's CI/script-friendly.
+
+## Uptime monitoring
+
+`.github/workflows/live-check.yml` runs the smoke test after each production deploy and hourly. If it
+fails three times in a row it opens an issue called "Live site check failed", assigned to the owner,
+which GitHub emails about. The issue closes itself when the site is back.
+
+- Hourly, not more often: every check wakes the Neon database for at least 5 minutes, about 15 of the
+  100 free compute hours a month (Neon docs, checked 2026-12-23).
+- GitHub runs scheduled jobs late or skips some when busy, so an outage can take over an hour to show.
+- GitHub turns scheduled jobs off after 60 days without repository activity. Turn it back on under
+  Actions -> Live site check.
 
 ## Static asset caching
 
@@ -94,8 +106,7 @@ Measured from the real Neon project (`creatoros-ai`, org
   upgrade this from a working estimate to an exact number.
 - **Cloudinary-hosted assets** (uploaded files, AI-generated images/
   thumbnails) have no separate backup/PITR at all — Cloudinary's own
-  platform durability is the only protection. Not addressed by this pass;
-  flagged as a gap, not silently assumed covered by the DB's PITR.
+  platform durability is the only protection.
 
 ## Backup restore — manual steps (Neon MCP here is read-only, can't do this automatically)
 
@@ -116,18 +127,92 @@ Measured from the real Neon project (`creatoros-ai`, org
 **Performed for real on 2026-08-23** (see the RTO note above) — confirmed
 working end-to-end, not just documented in theory.
 
+## Backups (outside Neon)
+
+`docs/backup/backup.yml` is a GitHub Actions workflow for a separate **private** repository. Every day it
+dumps the database, encrypts the dump (AES-256), decrypts and restores it into a throwaway Postgres to
+prove it works, then keeps the encrypted file for 30 days. GitHub emails you when a run fails.
+
+**Status: not running yet.** Tested locally on 2026-12-23 against a throwaway database (22 tables restored
+identically); not yet run on GitHub or against Neon.
+
+Setup (owner):
+
+1. Create a new **private** GitHub repository, for example `creatoros-backups`.
+2. Add `docs/backup/backup.yml` to it as `.github/workflows/backup.yml`.
+3. In that repository, open Settings -> Secrets and variables -> Actions, and add:
+   - `DATABASE_URL`: the Neon connection string, ideally for a read-only role.
+   - `BACKUP_PASSPHRASE`: a long random password. Save it in a password manager too. **Without it no backup
+     can be opened.**
+4. Open Actions -> Database backup -> Run workflow, and check that it turns green.
+5. Add GitHub (encrypted backups) to the list of services in `src/routes/privacy.tsx`.
+
+Free limits: 500 MB of stored files on GitHub Free, so 30 days fit while one encrypted dump is under
+about 16 MB; each run also counts as Neon data transfer. Lower `retention-days` if the dump grows.
+
+Restore: download `database-backup` from the run and unzip it, create an **empty** Neon branch or
+database (never restore over production), then:
+
+```
+gpg --decrypt --output db.dump backup.dump.gpg
+pg_restore --exit-on-error --no-owner --no-privileges --dbname="<address of the empty database>" db.dump
+```
+
+Uploaded files and generated images live in Cloudinary and are not in this backup.
+
+## Bot protection
+
+- Sign-up is limited to 5 attempts per hour per IP address (`rateLimit.customRules` in `src/lib/auth.ts`).
+- Cloudflare Turnstile checks sign-up, sign-in and password reset. **Off until both keys are set.**
+
+Setup (owner): in the Cloudflare dashboard open Turnstile, add a widget (mode "Managed") for
+`creatoros-core-vision.vercel.app`, set `VITE_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` in Vercel for
+Production only, then redeploy. Test sign-in straight away in a private window. If it fails, delete both
+variables and redeploy; that turns the check off.
+
+## Free limits
+
+The app emails `SUPPORT_EMAIL` once when a service reaches 80% of its free allowance and once at 95%, per
+day or month (`src/lib/server/free-limits.ts`). If the email fails, the warning is still in the Vercel logs.
+
+| Service | Free allowance (checked 2026-12-23) | How it is measured | When it runs out |
+|---|---|---|---|
+| Cloudflare AI | 10,000 neurons a day, about 96 images | Image costs in our database | Image tools pause until midnight UTC, with a message |
+| Groq | Set per account and model: console.groq.com, Limits | Response headers and daily-limit errors | Next model is used, then a "try again tomorrow" message |
+| OpenRouter | 50 free requests a day | Daily-limit errors | Same |
+| Neon storage | 1 GB | Database size, at sign-in and before indexing | At 95%, no new knowledge-base files |
+| Cloudinary | 25 credits a month | Cloudinary's usage API, at sign-in and before uploads | At 95%, no new uploads or images |
+| Resend | 100 emails a day, 3,000 a month | Not measured; a refusal is logged as an error | Sign-up and reset emails do not arrive |
+| Neon compute and transfer | 100 hours, 5 GB a month | **Not measured**: check the Neon dashboard | Neon stops the database |
+| Vercel, Sentry | See their dashboards | **Not measured** | The service pauses |
+
+What to do: find what is using it (AI Usage page, provider dashboard), delete data that is not needed, or
+wait for the reset. Neon's own storage figure also counts history, so it can be higher than ours.
+
+## Checks on every change
+
+- `npm run check:size`: JavaScript and CSS budgets. Run after a build.
+- `npm run check:a11y`: opens 27 pages, dark on desktop and light on a phone, and checks WCAG 2.2 AA with
+  axe-core. Needs a local Postgres. Open dialogs, keyboard use and screen readers are not covered.
+- `src/lib/ai/prompts.eval.test.ts`: fails when a prompt changes. Read the difference, try it on the real
+  model, then accept it with `npx vitest run -u`.
+
+## Security log retention
+
+Entries in `audit_log` older than 90 days are deleted permanently after each sign-in
+(`deleteOldAuditEvents`). Owner decision, 2026-12-23.
+
 ## Incident response (lightweight)
 
-1. **Notice**: today, this is manual (console errors, a user report, or a
-   failed smoke test) — no automated alerting exists yet (see the readiness
-   audit's Monitoring section for what that would need).
+1. **Notice**: the "Live site check failed" issue (see Uptime monitoring), a Sentry alert, or a user
+   report.
 2. **Triage**: check Sentry and the Vercel function logs for live errors; check `/api/health`;
    check the AI Usage page for a spike in `failed` generations; check Neon's
    own dashboard for DB-side issues.
 3. **Mitigate**: for a bad deploy, roll back in Vercel (see above). For a
    provider outage (Groq/Cloudflare AI/Cloudinary/Resend/Polar), there's
    usually nothing to do but wait — the text router already has an
-   automatic fallback (Groq → OpenRouter); images/storage/email/payments do
+   automatic fallback (a second Groq model, then OpenRouter); images/storage/email/payments do
    not have a fallback provider.
 4. **Record**: write down what happened, when, root cause, and what fixed
    it — even a few lines in a running log (this file, or a dedicated one)

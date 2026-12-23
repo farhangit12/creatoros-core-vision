@@ -66,9 +66,17 @@ export const Route = createFileRoute("/_app/projects/")({
   head: () => ({
     meta: [
       { title: "Projects — CreatorOS AI" },
-      { name: "description", content: "Every deliverable, client and campaign in one operating surface — with search, filters and status." },
+      {
+        name: "description",
+        content:
+          "Every deliverable, client and campaign in one operating surface — with search, filters and status.",
+      },
       { property: "og:title", content: "Projects — CreatorOS AI" },
-      { property: "og:description", content: "Every deliverable, client and campaign in one operating surface — with search, filters and status." },
+      {
+        property: "og:description",
+        content:
+          "Every deliverable, client and campaign in one operating surface — with search, filters and status.",
+      },
     ],
   }),
   component: ProjectsPage,
@@ -128,7 +136,7 @@ function lastModifiedLabel(date: Date) {
 
 type SortKey = "modified" | "name" | "status" | "progress";
 
-export function ProjectsPage() {
+function ProjectsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const listProjectsFn = useServerFn(listProjects);
@@ -225,9 +233,7 @@ export function ProjectsPage() {
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.tags.some((t) => t.toLowerCase().includes(q)),
+        (p) => p.name.toLowerCase().includes(q) || p.tags.some((t) => t.toLowerCase().includes(q)),
       );
     }
     const sorted = [...list];
@@ -259,7 +265,8 @@ export function ProjectsPage() {
       toast.error("Give the project a name first");
       return;
     }
-    const cover = coverColors.find((c) => c.id === newCover)?.className ?? coverColors[0]!.className;
+    const cover =
+      coverColors.find((c) => c.id === newCover)?.className ?? coverColors[0]!.className;
     createMutation.mutate({
       data: {
         name: newName.trim(),
@@ -337,7 +344,7 @@ export function ProjectsPage() {
                   <div className="space-y-2">
                     <Label className="text-[12px] text-text-muted">Cover pattern</Label>
                     <Select value={newPattern} onValueChange={setNewPattern}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Cover pattern">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -362,7 +369,7 @@ export function ProjectsPage() {
                   <div className="space-y-2">
                     <Label className="text-[12px] text-text-muted">Template</Label>
                     <Select value={newTemplate} onValueChange={setNewTemplate}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Template">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -377,7 +384,11 @@ export function ProjectsPage() {
                 </div>
               </div>
               <DialogFooter>
-                <Button variant="ghost" onClick={() => setCreateOpen(false)} disabled={createMutation.isPending}>
+                <Button
+                  variant="ghost"
+                  onClick={() => setCreateOpen(false)}
+                  disabled={createMutation.isPending}
+                >
                   Cancel
                 </Button>
                 <Button onClick={handleCreate} disabled={createMutation.isPending}>
@@ -400,7 +411,7 @@ export function ProjectsPage() {
           />
         </div>
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Sort by" className="w-[180px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -414,7 +425,11 @@ export function ProjectsPage() {
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5">
               <SlidersHorizontal className="size-3.5" />
-              {filter === "all" ? "All projects" : filter === "favourites" ? "Favourites" : "Archived"}
+              {filter === "all"
+                ? "All projects"
+                : filter === "favourites"
+                  ? "Favourites"
+                  : "Archived"}
               <ChevronDown className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
@@ -455,7 +470,10 @@ export function ProjectsPage() {
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+            <div
+              key={i}
+              className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
+            >
               <WireLine className="h-24 rounded-lg" />
               <WireLine className="h-4 w-2/3" />
               <WireLine className="h-3 w-1/3" />
@@ -479,7 +497,14 @@ export function ProjectsPage() {
           title="No projects match your search"
           description="Try a different search term or clear the current filters to see all projects."
           action={
-            <Button variant="outline" size="sm" onClick={() => { setSearch(""); setFilter("all"); }}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setSearch("");
+                setFilter("all");
+              }}
+            >
               Clear filters
             </Button>
           }
@@ -524,7 +549,9 @@ export function ProjectsPage() {
                 className="gap-1.5 text-text-muted"
                 onClick={() => setShowArchived((v) => !v)}
               >
-                <ChevronDown className={cn("size-3.5 transition-transform", showArchived && "rotate-180")} />
+                <ChevronDown
+                  className={cn("size-3.5 transition-transform", showArchived && "rotate-180")}
+                />
                 {showArchived ? "Hide" : "Show"} {archived.length}
               </Button>
             }
@@ -537,8 +564,10 @@ export function ProjectsPage() {
                 <ProjectRow
                   key={p.id}
                   project={p}
-                  onOpen={() => navigate({ to: "/projects/$projectId", params: { projectId: p.id } })}
-              onToggleFavourite={() => toggleFavourite(p.id)}
+                  onOpen={() =>
+                    navigate({ to: "/projects/$projectId", params: { projectId: p.id } })
+                  }
+                  onToggleFavourite={() => toggleFavourite(p.id)}
                   onDuplicate={() => duplicateProjectAction(p.id)}
                   onArchive={() => archiveProject(p.id, p.archived)}
                   onDelete={() => deleteProjectAction(p.id)}
@@ -625,9 +654,18 @@ function ProjectCard({
       params={{ projectId: project.id }}
       className="group flex flex-col rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-accent-brand/40"
     >
-      <div className={cn("relative h-24 overflow-hidden rounded-t-xl", project.cover ?? "bg-surface-3")}>
+      <div
+        className={cn(
+          "relative h-24 overflow-hidden rounded-t-xl",
+          project.cover ?? "bg-surface-3",
+        )}
+      >
         {project.coverPattern ? (
-          <div aria-hidden className="absolute inset-0 text-foreground" style={coverPatternStyle(project.coverPattern)} />
+          <div
+            aria-hidden
+            className="absolute inset-0 text-foreground"
+            style={coverPatternStyle(project.coverPattern)}
+          />
         ) : null}
         <button
           type="button"
@@ -635,7 +673,9 @@ function ProjectCard({
             e.preventDefault();
             onToggleFavourite();
           }}
-          aria-label={project.favourite ? `Unfavourite ${project.name}` : `Favourite ${project.name}`}
+          aria-label={
+            project.favourite ? `Unfavourite ${project.name}` : `Favourite ${project.name}`
+          }
           aria-pressed={project.favourite}
           className="absolute right-2 top-2 grid size-7 place-items-center rounded-md border border-border bg-surface/80 text-text-muted hover:text-warning"
         >
@@ -658,16 +698,28 @@ function ProjectCard({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <StatusPill tone={statusTone[project.status as ProjectStatus]}>{project.status}</StatusPill>
-          <span className="font-mono text-[11px] text-text-subtle">{lastModifiedLabel(project.updatedAt)}</span>
+          <StatusPill tone={statusTone[project.status as ProjectStatus]}>
+            {project.status}
+          </StatusPill>
+          <span className="font-mono text-[11px] text-text-subtle">
+            {lastModifiedLabel(project.updatedAt)}
+          </span>
         </div>
         <div className="space-y-1.5">
-          <Progress value={project.progress} className="h-1.5" />
+          <Progress
+            aria-label={`${project.name} progress`}
+            value={project.progress}
+            className="h-1.5"
+          />
           <p className="font-mono text-[10px] text-text-subtle">{project.progress}% complete</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {project.tags.map((t) => (
-            <Badge key={t} variant="secondary" className="bg-surface-2 font-mono text-[10px] font-normal text-text-muted">
+            <Badge
+              key={t}
+              variant="secondary"
+              className="bg-surface-2 font-mono text-[10px] font-normal text-text-muted"
+            >
               {t}
             </Badge>
           ))}
@@ -701,12 +753,21 @@ function ProjectRow({
       <div className={cn("size-9 shrink-0 rounded-lg", project.cover ?? "bg-surface-3")} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-medium text-foreground">{project.name}</p>
-        <p className="truncate text-[12px] text-text-subtle">{project.description || "No description yet."}</p>
+        <p className="truncate text-[12px] text-text-subtle">
+          {project.description || "No description yet."}
+        </p>
       </div>
       <div className="hidden w-32 sm:block">
-        <Progress value={project.progress} className="h-1.5" />
+        <Progress
+          aria-label={`${project.name} progress`}
+          value={project.progress}
+          className="h-1.5"
+        />
       </div>
-      <StatusPill tone={statusTone[project.status as ProjectStatus]} className="hidden sm:inline-flex">
+      <StatusPill
+        tone={statusTone[project.status as ProjectStatus]}
+        className="hidden sm:inline-flex"
+      >
         {project.status}
       </StatusPill>
       <span className="hidden w-24 shrink-0 font-mono text-[11px] text-text-subtle md:block">

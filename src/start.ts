@@ -1,6 +1,8 @@
 import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/react-start";
+import { ZodError } from "zod";
 
 import { renderErrorPage } from "./lib/error-page";
+import { toClientError } from "./lib/errors";
 import { logger } from "./lib/server/logger";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
@@ -18,6 +20,20 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
   }
 });
 
+// Server functions send an error's message to the browser. Log the real one,
+// and only let messages written for the user through (see lib/errors.ts).
+const safeErrorMiddleware = createMiddleware({ type: "function" }).server(async ({ next }) => {
+  try {
+    return await next();
+  } catch (error) {
+    const safe = toClientError(error);
+    if (safe !== error && !(error instanceof ZodError)) {
+      logger.error("Server function failed", undefined, error);
+    }
+    throw safe;
+  }
+});
+
 // Start installs this automatically when src/start.ts is absent; defining the
 // file opts out, so re-add it explicitly to keep server functions protected
 // from cross-site requests.
@@ -27,4 +43,5 @@ const csrfMiddleware = createCsrfMiddleware({
 
 export const startInstance = createStart(() => ({
   requestMiddleware: [errorMiddleware, csrfMiddleware],
+  functionMiddleware: [safeErrorMiddleware],
 }));

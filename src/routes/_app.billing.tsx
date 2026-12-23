@@ -9,7 +9,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getCreditBalance, syncPolarStateAction } from "@/lib/server/credits";
 import { authClient } from "@/lib/auth-client";
-import { PLANS, formatCredits, isUnlimitedPlan, type PlanId } from "@/lib/credits";
+import {
+  CHECKOUT_ENABLED,
+  PLANS,
+  formatCredits,
+  isUnlimitedPlan,
+  type PlanId,
+} from "@/lib/credits";
 
 export const Route = createFileRoute("/_app/billing")({
   validateSearch: (search: Record<string, unknown>): { checkout?: string } => ({
@@ -98,10 +104,25 @@ const comparisonRows = [
     pro: formatCredits(PLANS.pro),
     scale: formatCredits(PLANS.scale),
   },
-  { feature: "AI Creation", free: "Chat, Script, Basic Visuals", pro: "Full Script, Image & Thumbnail Studios", scale: "Full Studios + Higher Allowance" },
+  {
+    feature: "AI Creation",
+    free: "Chat, Script, Basic Visuals",
+    pro: "Full Script, Image & Thumbnail Studios",
+    scale: "Full Studios + Higher Allowance",
+  },
   { feature: "Projects", free: "Limited (3 active)", pro: "Unlimited", scale: "Unlimited" },
-  { feature: "Content Planner", free: "Standard Calendar", pro: "Standard Calendar", scale: "Standard + Extended Queue" },
-  { feature: "Usage Limits", free: "Discovery cap", pro: "Higher creator limits", scale: "Unlimited (fair-use limits apply during high shared demand)" },
+  {
+    feature: "Content Planner",
+    free: "Standard Calendar",
+    pro: "Standard Calendar",
+    scale: "Standard + Extended Queue",
+  },
+  {
+    feature: "Usage Limits",
+    free: "Discovery cap",
+    pro: "Higher creator limits",
+    scale: "Unlimited (fair-use limits apply during high shared demand)",
+  },
 ];
 
 function notifyUnavailable() {
@@ -122,7 +143,9 @@ async function openBillingPortal() {
   try {
     await authClient.customer.portal();
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : "Couldn't open billing portal. Try again.");
+    toast.error(
+      error instanceof Error ? error.message : "Couldn't open billing portal. Try again.",
+    );
   }
 }
 
@@ -136,7 +159,9 @@ function BillingPage() {
     queryKey: ["credit-balance"],
     queryFn: () => getCreditBalanceFn(),
   });
-  const currentPlan = account ? (PLANS[account.planId as keyof typeof PLANS] ?? PLANS.free) : undefined;
+  const currentPlan = account
+    ? (PLANS[account.planId as keyof typeof PLANS] ?? PLANS.free)
+    : undefined;
   const currentPlanUnlimited = account ? isUnlimitedPlan(account.planId as PlanId) : false;
   const cancelsAtPeriodEnd = account?.subscriptionStatus === "canceled";
   const paymentPastDue = account?.subscriptionStatus === "past_due";
@@ -149,7 +174,9 @@ function BillingPage() {
         toast.success("Plan updated!");
       })
       .catch(() => {
-        toast.error("Payment received, but we couldn't refresh your plan yet — reload in a moment.");
+        toast.error(
+          "Payment received, but we couldn't refresh your plan yet — reload in a moment.",
+        );
       });
     void navigate({ to: "/billing", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -173,8 +200,9 @@ function BillingPage() {
             <div className="flex gap-2.5">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
               <p className="text-[13px] leading-relaxed text-foreground">
-                Your last payment didn't go through. We'll keep retrying automatically, but your plan may be
-                downgraded if it keeps failing — update your payment method to avoid losing access.
+                Your last payment didn't go through. We'll keep retrying automatically, but your
+                plan may be downgraded if it keeps failing — update your payment method to avoid
+                losing access.
               </p>
             </div>
             <Button size="sm" variant="outline" onClick={openBillingPortal} className="shrink-0">
@@ -217,7 +245,7 @@ function BillingPage() {
               )}
             >
               {p.recommended ? (
-                <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-accent-brand px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-primary-foreground shadow-sm">
+                <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-primary-foreground shadow-sm">
                   Recommended
                 </span>
               ) : null}
@@ -231,16 +259,15 @@ function BillingPage() {
                   <span className="text-[13px] font-normal text-text-subtle">/month</span>
                 </p>
                 <p className="mt-2 font-mono text-[11px] text-accent-brand">
-                  {p.unlimited ? "Unlimited CreatorOS credits" : `${p.monthlyCredits.toLocaleString()} CreatorOS credits`}
+                  {p.unlimited
+                    ? "Unlimited CreatorOS credits"
+                    : `${p.monthlyCredits.toLocaleString()} CreatorOS credits`}
                 </p>
               </div>
 
               <ul className="mt-5 flex-1 space-y-2.5">
                 {p.features.map((f) => (
-                  <li
-                    key={f}
-                    className="flex items-start gap-2 text-[13px] text-text-muted"
-                  >
+                  <li key={f} className="flex items-start gap-2 text-[13px] text-text-muted">
                     <Check className="mt-0.5 size-3.5 shrink-0 text-accent-brand" />
                     {f}
                   </li>
@@ -251,8 +278,8 @@ function BillingPage() {
                 <Button
                   size="sm"
                   variant={p.recommended ? "default" : "outline"}
-                  className={cn("w-full", p.recommended && "bg-accent-brand hover:bg-accent-hover")}
-                  disabled={account?.planId === p.id}
+                  className="w-full"
+                  disabled={account?.planId === p.id || (p.id !== "free" && !CHECKOUT_ENABLED)}
                   onClick={
                     p.id === "pro"
                       ? () => void startCheckout("pro")
@@ -261,7 +288,11 @@ function BillingPage() {
                         : notifyUnavailable
                   }
                 >
-                  {account?.planId === p.id ? "Current plan" : p.cta}
+                  {account?.planId === p.id
+                    ? "Current plan"
+                    : p.id !== "free" && !CHECKOUT_ENABLED
+                      ? "Not available yet"
+                      : p.cta}
                 </Button>
               </div>
             </div>
@@ -272,7 +303,7 @@ function BillingPage() {
       <section>
         <SectionLabel>Plan comparison</SectionLabel>
         <div className="overflow-hidden rounded-xl border border-border bg-surface">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Plan comparison">
             <table className="w-full text-left text-[13px]">
               <thead>
                 <tr className="border-b border-border-subtle text-text-subtle">
@@ -304,8 +335,12 @@ function BillingPage() {
             <div className="flex items-center gap-3">
               <CreditCard className="size-5 text-text-subtle" />
               <div>
-                <p className="text-[14px] text-foreground">Payment method, invoices & cancellation</p>
-                <p className="text-[13px] text-text-subtle">Manage everything through Polar's billing portal.</p>
+                <p className="text-[14px] text-foreground">
+                  Payment method, invoices & cancellation
+                </p>
+                <p className="text-[13px] text-text-subtle">
+                  Manage everything through Polar's billing portal.
+                </p>
               </div>
             </div>
             <Button size="sm" variant="outline" onClick={openBillingPortal}>

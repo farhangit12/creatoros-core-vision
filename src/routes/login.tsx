@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useCaptcha } from "@/components/auth/use-captcha";
 import { authClient } from "@/lib/auth-client";
 import { redirectIfSignedIn } from "@/lib/session";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
@@ -94,6 +95,8 @@ function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.error, search.error_description]);
 
+  const { captcha, captchaPending, captchaOptions, resetCaptcha } = useCaptcha();
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -103,12 +106,18 @@ function LoginPage() {
       setError("Enter a valid email and password to continue.");
       return;
     }
+    if (captchaPending) {
+      setError("Wait for the security check to finish, then try again.");
+      return;
+    }
     setLoading(true);
     const { data, error: signInError } = await authClient.signIn.email({
       email,
       password,
       rememberMe,
+      fetchOptions: captchaOptions,
     });
+    resetCaptcha();
     setLoading(false);
     if (signInError) {
       if (signInError.message === "Email not verified") {
@@ -331,6 +340,7 @@ function LoginPage() {
           </Label>
         </div>
 
+        {captcha}
         <Button type="submit" className="h-10 w-full" disabled={loading}>
           {loading ? (
             <>

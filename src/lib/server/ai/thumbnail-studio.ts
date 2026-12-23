@@ -1,66 +1,30 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
-import { and, eq } from "drizzle-orm";
+import {
+  assertOwnedConversation,
+  recordFailedGeneration,
+  toDbGeneration,
+  toSerializableGeneration,
+} from "@/lib/server/ai/generation-records";
+import { requireUserId } from "@/lib/server/require-user";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
-import { aiAssets, aiConversations, aiGenerations } from "@/db/schema";
+import { aiAssets, aiGenerations } from "@/db/schema";
 import { generateThumbnails } from "@/lib/ai/image-service";
-import { resolveOperation } from "@/lib/ai/registry";
-import { checkAndReserveCredits, checkGlobalImageCapacity, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
+import {
+  checkGlobalImageCapacity,
+  getOrInitCreditAccount,
+  withCredits,
+} from "@/lib/server/credits";
 import { imageCost, type PlanId } from "@/lib/credits";
-import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature, maxThumbnailBatch } from "@/lib/plan-features";
+import {
+  BatchLimitExceededError,
+  FeatureNotAvailableError,
+  hasFeature,
+  maxThumbnailBatch,
+} from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
-import type { GenerationRecord, ThumbnailVariation } from "@/lib/ai/types";
+import type { ThumbnailVariation } from "@/lib/ai/types";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
-
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
-function toSerializableGeneration(generation: GenerationRecord) {
-  return { ...generation, input: generation.input as Json, output: generation.output as Json };
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
-
-async function assertOwnedConversation(userId: string, conversationId: string): Promise<void> {
-  const [conversation] = await db
-    .select({ id: aiConversations.id })
-    .from(aiConversations)
-    .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
-  if (!conversation) {
-    throw new Error("Conversation not found.");
-  }
-}
-
-function toDbGeneration(userId: string, generation: GenerationRecord) {
-  return {
-    id: generation.id,
-    userId,
-    conversationId: generation.conversationId,
-    feature: generation.feature,
-    operation: generation.operation,
-    provider: generation.provider,
-    model: generation.model,
-    status: generation.status,
-    input: generation.input,
-    output: generation.output,
-    errorMessage: generation.errorMessage,
-    promptTokens: generation.usage?.promptTokens ?? null,
-    completionTokens: generation.usage?.completionTokens ?? null,
-    totalTokens: generation.usage?.totalTokens ?? null,
-    costCents: generation.costCents,
-    costMicros: generation.costMicros,
-    durationMs: generation.durationMs,
-    createdAt: new Date(generation.createdAt),
-    completedAt: generation.completedAt ? new Date(generation.completedAt) : null,
-  };
-}
 
 async function persistThumbnailAssets(
   userId: string,
@@ -80,38 +44,10 @@ async function persistThumbnailAssets(
       height: variation.asset.height,
       metadata: {
         label: variation.label,
-        recommended: variation.recommended,
         rationale: variation.rationale,
       },
     })),
   );
-}
-
-async function recordFailedGeneration(params: {
-  userId: string;
-  conversationId?: string | null;
-  input: unknown;
-  error: unknown;
-  startedAt: Date;
-}): Promise<void> {
-  const config = resolveOperation("thumbnail.generate");
-  const completedAt = new Date();
-  await db.insert(aiGenerations).values({
-    id: crypto.randomUUID(),
-    userId: params.userId,
-    conversationId: params.conversationId ?? null,
-    feature: config.feature,
-    operation: config.operation,
-    provider: config.provider,
-    model: config.model,
-    status: "failed",
-    input: params.input,
-    output: null,
-    errorMessage: params.error instanceof Error ? params.error.message : "Thumbnail generation failed.",
-    durationMs: completedAt.getTime() - params.startedAt.getTime(),
-    createdAt: params.startedAt,
-    completedAt,
-  });
 }
 
 const generateThumbnailSchema = z.object({
@@ -145,7 +81,6 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
       throw new BatchLimitExceededError(batchLimit, requestedCount);
     }
     const cost = imageCost(requestedCount);
-    await checkAndReserveCredits(userId, cost);
     await checkGlobalImageCapacity();
     const startedAt = new Date();
     const { conversationId, style, platform, count, referenceImageUrl, ...rest } = data;
@@ -163,24 +98,26 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    try {
-      const result = await generateThumbnails({
-        userId,
-        ...input,
-        ...(conversationId !== undefined ? { conversationId } : {}),
-      });
-      await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-      await persistThumbnailAssets(userId, result.generation.id, result.variations);
-      await deductCredits({ userId, cost, generationId: result.generation.id });
-      return { ...result, generation: toSerializableGeneration(result.generation) };
-    } catch (error) {
-      await recordFailedGeneration({
-        userId,
-        ...(conversationId !== undefined ? { conversationId } : {}),
-        input,
-        error,
-        startedAt,
-      });
-      throw error;
-    }
+    return withCredits(userId, cost, async () => {
+      try {
+        const result = await generateThumbnails({
+          userId,
+          ...input,
+          ...(conversationId !== undefined ? { conversationId } : {}),
+        });
+        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+        await persistThumbnailAssets(userId, result.generation.id, result.variations);
+        return { ...result, generation: toSerializableGeneration(result.generation) };
+      } catch (error) {
+        await recordFailedGeneration({
+          userId,
+          operation: "thumbnail.generate",
+          ...(conversationId !== undefined ? { conversationId } : {}),
+          input,
+          error,
+          startedAt,
+        });
+        throw error;
+      }
+    });
   });

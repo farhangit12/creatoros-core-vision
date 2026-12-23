@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import {
   agentRun,
   agentStep,
@@ -23,12 +22,6 @@ import { recordAuditEvent } from "@/lib/server/audit-log";
 
 // A user can export at most this many rows per table; the export says so if a table was cut off.
 const ROW_LIMIT = 5000;
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) throw new Error("Not authenticated.");
-  return session.user.id;
-}
 
 /**
  * GDPR-style "download my data": returns the signed-in user's own records as JSON.
@@ -54,15 +47,39 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
 
   const tables = {
     projects: db.select().from(projects).where(eq(projects.userId, userId)).limit(ROW_LIMIT),
-    projectActivity: db.select().from(projectActivity).where(eq(projectActivity.userId, userId)).limit(ROW_LIMIT),
-    plannerItems: db.select().from(plannerItems).where(eq(plannerItems.userId, userId)).limit(ROW_LIMIT),
-    conversations: db.select().from(aiConversations).where(eq(aiConversations.userId, userId)).limit(ROW_LIMIT),
+    projectActivity: db
+      .select()
+      .from(projectActivity)
+      .where(eq(projectActivity.userId, userId))
+      .limit(ROW_LIMIT),
+    plannerItems: db
+      .select()
+      .from(plannerItems)
+      .where(eq(plannerItems.userId, userId))
+      .limit(ROW_LIMIT),
+    conversations: db
+      .select()
+      .from(aiConversations)
+      .where(eq(aiConversations.userId, userId))
+      .limit(ROW_LIMIT),
     messages: db.select().from(aiMessages).where(eq(aiMessages.userId, userId)).limit(ROW_LIMIT),
-    generations: db.select().from(aiGenerations).where(eq(aiGenerations.userId, userId)).limit(ROW_LIMIT),
+    generations: db
+      .select()
+      .from(aiGenerations)
+      .where(eq(aiGenerations.userId, userId))
+      .limit(ROW_LIMIT),
     assets: db.select().from(aiAssets).where(eq(aiAssets.userId, userId)).limit(ROW_LIMIT),
     files: db.select().from(files).where(eq(files.userId, userId)).limit(ROW_LIMIT),
-    settings: db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(ROW_LIMIT),
-    creditHistory: db.select().from(creditLedger).where(eq(creditLedger.userId, userId)).limit(ROW_LIMIT),
+    settings: db
+      .select()
+      .from(userSettings)
+      .where(eq(userSettings.userId, userId))
+      .limit(ROW_LIMIT),
+    creditHistory: db
+      .select()
+      .from(creditLedger)
+      .where(eq(creditLedger.userId, userId))
+      .limit(ROW_LIMIT),
     memories: db
       .select()
       .from(aiMemory)
@@ -80,5 +97,9 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
 
   await recordAuditEvent({ userId, event: "data_export" });
   // Returned as a JSON string (Dates become ISO strings) so it is trivially serializable for the browser download.
-  return JSON.stringify({ exportedAt: new Date().toISOString(), profile: profile ?? null, truncated, data }, null, 2);
+  return JSON.stringify(
+    { exportedAt: new Date().toISOString(), profile: profile ?? null, truncated, data },
+    null,
+    2,
+  );
 });

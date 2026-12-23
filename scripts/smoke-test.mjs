@@ -1,8 +1,8 @@
 // Repeatable production smoke test -- see docs/OPERATIONS.md.
-// Usage: BASE_URL=https://your-worker.workers.dev node scripts/smoke-test.mjs
+// Usage: BASE_URL=https://creatoros-core-vision.vercel.app node scripts/smoke-test.mjs
 // (defaults to local dev if BASE_URL isn't set)
 
-const baseUrl = (process.env.BASE_URL ?? "http://localhost:8081").replace(/\/$/, "");
+const baseUrl = (process.env.BASE_URL ?? "http://localhost:8080").replace(/\/$/, "");
 
 const checks = [
   { path: "/", expect: 200 },
@@ -13,10 +13,12 @@ const checks = [
   { path: "/signup", expect: 200 },
   { path: "/terms", expect: 200 },
   // Deny by default: signed-out visitors are redirected away from the app, including the AI Memory/Knowledge Base/Agents screens.
-  ...["/dashboard", "/chat", "/ai-memory", "/knowledge-base", "/agents", "/settings"].map((path) => ({
-    path,
-    redirectTo: "/login",
-  })),
+  ...["/dashboard", "/chat", "/ai-memory", "/knowledge-base", "/agents", "/settings"].map(
+    (path) => ({
+      path,
+      redirectTo: "/login",
+    }),
+  ),
   // Baseline security headers are present on pages.
   { path: "/", headers: ["content-security-policy", "x-content-type-options", "x-frame-options"] },
 ];
@@ -26,7 +28,10 @@ let failed = 0;
 for (const check of checks) {
   const url = `${baseUrl}${check.path}`;
   try {
-    const response = await fetch(url, { redirect: "manual" });
+    const response = await fetch(url, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(20_000),
+    });
     let ok = true;
     let detail = String(response.status);
     if (check.expect !== undefined) {
@@ -35,7 +40,10 @@ for (const check of checks) {
     }
     if (check.redirectTo) {
       const location = response.headers.get("location") ?? "";
-      ok = response.status >= 300 && response.status < 400 && new URL(location, baseUrl).pathname === check.redirectTo;
+      ok =
+        response.status >= 300 &&
+        response.status < 400 &&
+        new URL(location, baseUrl).pathname === check.redirectTo;
       detail = `${response.status} -> ${location || "(no location)"}, expected redirect to ${check.redirectTo}`;
     }
     if (check.headers) {

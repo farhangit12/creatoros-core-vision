@@ -662,3 +662,52 @@ Dark theme revised (owner: more catchy/advanced): Nightfall is now aurora - near
 ## 2026-12-14 -- Frontend phase 2 (first slice): home command bar
 
 Dashboard greeting is now a serif headline with a working command bar (`components/app/home-command-bar.tsx`, `lib/intent.ts`). Typing shows ranked places to jump to (arrow keys + Enter, accessible combobox, Esc clears); the best match also moves its dashboard panel to the front (quick actions, projects, credits/activity, stats), outlines it once, and shows "Undo". Matching is local: no AI call, no credits, nothing stored. Panels are only reordered, never hidden, so no dashboard content is lost; the old "Start a project" button and "press Cmd+K" text were replaced by the bar (Create project is still the first quick-action card; Ctrl/Cmd+K palette unchanged). Focused bar gets a multi-colour edge glow (opacity transition only). The app shell now carries the `world` class, so the signed-in app uses the same two themes as the public pages. Tests: 7 for intent matching (88 total). Verified in a production build with a throwaway preview route (removed): bar, glow, suggestions, reorder and undo work. NOT verified: any signed-in page other than the dashboard under the new theme, touch layout, sidebar/topbar restyle (not done), dev-mode hydration (the dev server fails to hydrate because of a pre-existing `node:crypto` client import; production is fine).
+## 2026-12-23 -- Phase 1 audit (fixes on `claude/phase1-audit`)
+
+Read every file in `src/lib/server`, the AI services, the agent loop, auth and the server entry.
+
+- **`main` repaired:** a direct push had bumped the build config package without its lockfile, so `npm ci` and all of CI failed. Restored the locked version; removed `bun.lock` and `roadmap.md`.
+- **Security:** reference-image URLs are only fetched from our own Cloudinary account (was: any URL). File and avatar records must point at the user's own upload folder (was: any key, and deleting the record deleted that asset). Unlinking content checks project ownership (was: could write activity rows into another user's project). Server functions send the browser only messages written for the user (`UserError`, `src/lib/errors.ts`); others are logged and become a generic message. Query values are stripped from logged database errors.
+- **Free quota:** the image limit now measures Cloudflare neurons used today. The old 1,500-a-day count was never reachable: a 1024px image is ~104 neurons, so 10,000 free neurons is ~96 images a day for the whole app. `DAILY_IMAGE_CAP` is gone. Agent steps count toward the Scale daily cap. Feedback emails: 5 per user per day.
+- **Bugs:** double monthly credit reset and settings-creation race; reference images over ~3 MB failed on Vercel (now uploaded directly); replaced avatars were never deleted from storage; prompts were kept in server memory; server-function failures were never logged; pages did not hydrate in `npm run dev`; `npm run lint` scanned build output and never finished; external calls had no timeout.
+- **Fake content removed:** thumbnails claimed one version "tests best for CTR". Nothing had been tested.
+- **Tests:** `npm run test:db` runs ownership, upload and credit tests on a throwaway local Postgres (also in CI). Of the first 12, 7 fail on the code before this change. CI also runs lint and now really fails on high-severity advisories.
+- **Credits:** taken before the AI call under a row lock and refunded if it fails or is stopped (`withCredits`). Before, they were only checked first, so parallel requests could start more work than the balance covered.
+- **Lists:** capped at 1,000 rows (`MAX_LIST_ROWS`); older rows past that are not shown until paging exists.
+- **Checks:** the source is formatted, lint has 0 findings, `npm audit` 0 advisories, and CI runs all of it on `claude/**` branches too.
+- **Lovable removed from the build:** `vite.config.ts` loads the plugins directly instead of through `@lovable.dev/vite-tanstack-config`. Same production output.
+- **Checkout off:** `CHECKOUT_ENABLED` in `src/lib/credits.ts` is false while Polar is in test mode, so a test card can't unlock paid plans. It disables the buttons and unmounts the checkout endpoint.
+- **"AI recommended" badge** removed from images and thumbnails; it always marked the first result.
+- **Known, not fixed here:** a server killed mid-generation does not refund.
+
+## 2026-12-23 -- Phase 2a: payment webhooks (`claude/phase2-webhooks`)
+
+`syncPolarSubscriptionState` rewritten; 7 new database tests, 6 of which fail on the old code. No migration.
+
+- **Duplicates and order:** one user is synced at a time (advisory lock) and Polar is asked inside the lock. Before, three identical webhooks at once granted credits three times in the ledger, and a slow older answer could overwrite a newer one.
+- **Plan switch mid-period** (Pro to Scale or back) now applies at once, with no extra credits. Before, it waited for the next renewal.
+- **Lost webhook:** when a paid period is over and nothing arrived, the app asks Polar itself, at most once an hour per user. Before, a missed cancellation left the paid plan on for good.
+- **Deleted users** no longer make the webhook fail and retry. Polar calls time out after 6 seconds.
+- **Checked on a production build:** a correctly signed event returns 200, repeated too; forged, altered and 10-minute-old events return 400. Not tested against Polar itself.
+
+## 2026-12-23 -- Phase 2b and 2c: monitoring and legal
+
+- **Monitoring** (`claude/phase2-monitoring`): the smoke test runs hourly and after each production deploy, and opens an issue for the owner on failure. See `docs/OPERATIONS.md`, Uptime monitoring.
+- **Privacy policy** (`claude/phase2-legal`) now matches what the app does: names Vercel, Sentry and Google, says that files, memories and agent text go to AI providers, that free OpenRouter models may keep and train on prompts, and that the security log outlives a deleted account.
+- **AI notice** ("AI can make mistakes. Check results before you use them.") in chat, the three studios and Agents.
+- **Made-up claims removed:** three platform tips presented invented performance facts as advice; one suggested chat prompt asked for upload comments, which the app cannot read.
+
+## 2026-12-23 -- Phase 2d: protection (`claude/phase2-protection`)
+
+- **AI backups that don't keep prompts:** Groq `gpt-oss-20b`, then OpenRouter's free router with `data_collection: "deny"`. Replaces a free model whose provider logs prompts. The router now walks a list of backups. Not yet run against the real providers.
+- **Sign-up limit:** 5 per hour per IP address. **Turnstile** bot check on sign-up, sign-in and password reset, off until its keys are set.
+- **Security log:** entries older than 90 days are deleted after each sign-in.
+- **Backup workflow** for a private repository (`docs/backup/backup.yml`), which test-restores every backup. Not running until the owner sets it up.
+
+## 2026-12-23 -- Phase 2e: guards (`claude/phase2-guards`)
+
+- **Free-limit guards:** the owner is emailed at 80% and 95%; uploads, images and indexing pause with a clear message when storage is full. See `docs/OPERATIONS.md`, Free limits.
+- **Accessibility:** new CI check over 27 pages. Fixed what it found: unnamed controls, low-contrast text and buttons (button blue is slightly darker), tables that could not be scrolled by keyboard.
+- **Page size:** new CI budget. Chat, Files and Projects now load on demand; the JavaScript every page loads went from 269 KB to 183 KB compressed.
+- **Prompt tests:** exact prompt text, prompt-injection boundaries and reply formats, all with fake models. Groq and OpenRouter share one implementation and one copy of each prompt.
+- **Bugs fixed:** a closed idle database connection could stop the server process; malformed or empty AI replies were saved and charged.

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { useCaptcha } from "@/components/auth/use-captcha";
 import { authClient } from "@/lib/auth-client";
 import { redirectIfSignedIn } from "@/lib/session";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
@@ -63,6 +64,8 @@ function SignupPage() {
   const score = strengthOf(password);
   const mismatch = confirm.length > 0 && confirm !== password;
 
+  const { captcha, captchaPending, captchaOptions, resetCaptcha } = useCaptcha();
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -70,12 +73,18 @@ function SignupPage() {
       setError("Fill in every field and confirm a matching password to continue.");
       return;
     }
+    if (captchaPending) {
+      setError("Wait for the security check to finish, then try again.");
+      return;
+    }
     setLoading(true);
     const { data, error: signUpError } = await authClient.signUp.email({
       name,
       email,
       password,
+      fetchOptions: captchaOptions,
     });
+    resetCaptcha();
     setLoading(false);
     if (signUpError) {
       setError(signUpError.message ?? "Couldn't create your account. Try again.");
@@ -255,6 +264,7 @@ function SignupPage() {
           </p>
         </div>
 
+        {captcha}
         <Button type="submit" className="h-10 w-full" disabled={!agreed || loading}>
           {loading ? (
             <>

@@ -1,24 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { UserError } from "@/lib/errors";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, count, desc, eq, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { aiFeatureValues, aiGenerationStatusValues, aiGenerations, aiAssets } from "@/db/schema";
-import { destroyImageFromCloudinary } from "@/lib/ai/providers/image/cloudinary-upload";
+import { destroyImageFromCloudinary } from "@/lib/server/files-storage";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
 function toSerializableGeneration(row: typeof aiGenerations.$inferSelect) {
   return { ...row, input: row.input as Json, output: row.output as Json };
-}
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
 }
 
 const listGenerationsSchema = z.object({
@@ -58,7 +50,7 @@ export const deleteGeneration = createServerFn({ method: "POST" })
       .from(aiGenerations)
       .where(and(eq(aiGenerations.id, data.generationId), eq(aiGenerations.userId, userId)));
     if (!generation) {
-      throw new Error("Generation not found.");
+      throw new UserError("Generation not found.");
     }
 
     const assets = await db

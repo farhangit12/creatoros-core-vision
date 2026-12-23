@@ -1,7 +1,4 @@
-import { mockImageProvider } from "./providers/image/mock";
 import { cloudflareImageProvider } from "./providers/image/cloudflare";
-import { mockTextProvider } from "./providers/text/mock";
-import { geminiTextProvider } from "./providers/text/gemini";
 import { openrouterTextProvider } from "./providers/text/openrouter";
 import { groqTextProvider } from "./providers/text/groq";
 import type { ImageProvider, TextProvider } from "./providers/types";
@@ -12,12 +9,8 @@ export interface OperationConfig {
   feature: AiFeature;
   provider: string;
   model: string;
-  /**
-   * Optional secondary provider/model to retry with when the primary fails
-   * for an availability reason (429/5xx/timeout/unavailable), per router.ts.
-   * Undefined means no fallback is configured for this operation.
-   */
-  fallback?: { provider: string; model: string };
+  /** Tried in order when the primary fails for an availability reason (429/404/5xx/timeout), per router.ts. */
+  fallbacks?: { provider: string; model: string }[];
 }
 
 // ASCEND A3 (2026-08-18): llama-3.3-70b-versatile was removed from Groq's
@@ -35,19 +28,22 @@ export interface OperationConfig {
 // llama-3.3-70b-versatile's replacement candidates), verified live to return
 // clean text/JSON with no markdown fences and no tool_calls for all three of
 // our prompt shapes despite being one of Groq's tool-using "compound" systems.
-// OpenRouter's free Nemotron 3 Ultra remains the fallback for availability
-// failures only -- see router.ts.
 // 2026-12-14: Groq decommissioned groq/compound and groq/compound-mini on
 // 2026-09-21 (every request now fails with "model does not exist or you do not
 // have access"). Switched to openai/gpt-oss-120b, which Groq's own deprecation
 // table lists as a replacement. Known trade-off from the note above: it has an
 // 8K TPM ceiling on this account, so busy periods return 429 and the router
-// falls back to OpenRouter's free model. Not yet verified live against this
+// falls back (TEXT_FALLBACKS). Not yet verified live against this
 // project's key -- check GET /openai/v1/models if this 404s.
 const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
-const FREE_FALLBACK_PROVIDER = openrouterTextProvider.id;
-const FREE_FALLBACK_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
-const FREE_FALLBACK = { provider: FREE_FALLBACK_PROVIDER, model: FREE_FALLBACK_MODEL };
+// Backups must not keep prompts (owner decision, 2026-12-23), which rules out the earlier free Nemotron
+// model: NVIDIA logs prompts there. Groq limits each model separately, so a second Groq model covers a
+// busy primary. OpenRouter's free router covers a Groq outage, limited to providers that do not collect
+// prompts (see providers/text/openrouter.ts); it fails if no free model qualifies.
+const TEXT_FALLBACKS = [
+  { provider: groqTextProvider.id, model: "openai/gpt-oss-20b" },
+  { provider: openrouterTextProvider.id, model: "openrouter/free" },
+];
 
 // Phase 3H-B: Cloudflare Workers AI, model flux-2-klein-4b (see
 // providers/image/cloudflare.ts for why this model was picked over
@@ -66,27 +62,21 @@ const registry: Record<TextOperation | ImageOperation, OperationConfig> = {
     feature: "chat",
     provider: groqTextProvider.id,
     model: GROQ_TEXT_MODEL,
-    fallback: FREE_FALLBACK,
+    fallbacks: TEXT_FALLBACKS,
   },
   "script.generate": {
     operation: "script.generate",
     feature: "script-studio",
     provider: groqTextProvider.id,
     model: GROQ_TEXT_MODEL,
-    fallback: FREE_FALLBACK,
+    fallbacks: TEXT_FALLBACKS,
   },
   "script.rewrite": {
     operation: "script.rewrite",
     feature: "script-studio",
     provider: groqTextProvider.id,
     model: GROQ_TEXT_MODEL,
-    fallback: FREE_FALLBACK,
-  },
-  "structured.generate": {
-    operation: "structured.generate",
-    feature: "chat",
-    provider: mockTextProvider.id,
-    model: "mock-text-precise",
+    fallbacks: TEXT_FALLBACKS,
   },
   "image.generate": {
     operation: "image.generate",
@@ -109,14 +99,11 @@ const registry: Record<TextOperation | ImageOperation, OperationConfig> = {
 };
 
 const textProviders: Record<string, TextProvider> = {
-  [mockTextProvider.id]: mockTextProvider,
-  [geminiTextProvider.id]: geminiTextProvider,
   [openrouterTextProvider.id]: openrouterTextProvider,
   [groqTextProvider.id]: groqTextProvider,
 };
 
 const imageProviders: Record<string, ImageProvider> = {
-  [mockImageProvider.id]: mockImageProvider,
   [cloudflareImageProvider.id]: cloudflareImageProvider,
 };
 
@@ -124,22 +111,12 @@ export function resolveOperation(operation: TextOperation | ImageOperation): Ope
   return registry[operation];
 }
 
-function getTextProviderById(providerId: string): TextProvider {
+export function getTextProviderById(providerId: string): TextProvider {
   const provider = textProviders[providerId];
   if (!provider) {
     throw new Error(`No text provider registered for id "${providerId}".`);
   }
   return provider;
-}
-
-export function getTextProvider(operation: TextOperation): TextProvider {
-  return getTextProviderById(resolveOperation(operation).provider);
-}
-
-/** Returns the configured fallback TextProvider for an operation, if any. */
-export function getFallbackTextProvider(operation: TextOperation): TextProvider | undefined {
-  const fallback = resolveOperation(operation).fallback;
-  return fallback ? getTextProviderById(fallback.provider) : undefined;
 }
 
 function getImageProviderById(providerId: string): ImageProvider {

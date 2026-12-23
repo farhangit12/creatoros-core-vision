@@ -1,17 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { requireUserId } from "@/lib/server/require-user";
 import { and, count, desc, eq, gte, lte } from "drizzle-orm";
 import { db } from "@/db";
-import { auth } from "@/lib/auth";
 import { plannerItems, projectActivity, projects } from "@/db/schema";
-
-async function requireUserId(): Promise<string> {
-  const session = await auth.api.getSession({ headers: getRequest().headers });
-  if (!session) {
-    throw new Error("Not authenticated.");
-  }
-  return session.user.id;
-}
 
 const RECENT_PROJECTS_LIMIT = 5;
 const UPCOMING_WINDOW_DAYS = 30;

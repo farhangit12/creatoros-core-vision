@@ -14,7 +14,13 @@ import {
 import { PageHeader, SectionLabel } from "@/components/app/primitives";
 import { StatusPill, type StateTone } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { getUsageSummary, listGenerations } from "@/lib/server/ai/ai-usage";
 import { getCreditBalance } from "@/lib/server/credits";
@@ -83,7 +89,7 @@ type GenerationRow = Awaited<ReturnType<typeof listGenerations>>[number];
 function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyMessage: string }) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="AI generations">
         <table className="w-full text-left text-[13px]">
           <thead>
             <tr className="border-b border-border-subtle text-text-subtle">
@@ -104,16 +110,23 @@ function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyM
               </tr>
             ) : (
               rows.map((g) => {
-                const statusMeta = STATUS_META[g.status] ?? { label: g.status, tone: "neutral" as StateTone };
+                const statusMeta = STATUS_META[g.status] ?? {
+                  label: g.status,
+                  tone: "neutral" as StateTone,
+                };
                 return (
                   <tr key={g.id}>
-                    <td className="px-5 py-3 text-foreground">{featureLabels[g.feature] ?? g.feature}</td>
+                    <td className="px-5 py-3 text-foreground">
+                      {featureLabels[g.feature] ?? g.feature}
+                    </td>
                     <td className="px-5 py-3">
                       <StatusPill tone={statusMeta.tone}>{statusMeta.label}</StatusPill>
                     </td>
                     <td className="px-5 py-3 text-text-muted">{g.model}</td>
                     <td className="px-5 py-3 font-mono text-foreground">{g.totalTokens ?? 0}</td>
-                    <td className="px-5 py-3 font-mono text-text-muted">{formatCostMicros(g.costMicros)}</td>
+                    <td className="px-5 py-3 font-mono text-text-muted">
+                      {formatCostMicros(g.costMicros)}
+                    </td>
                     <td className="px-5 py-3 font-mono text-[11px] text-text-subtle">
                       {formatGenerationTimestamp(g.createdAt)}
                     </td>
@@ -196,7 +209,9 @@ function AiUsagePage() {
             across Chat, Script Studio, Image Studio and Thumbnail Studio
           </p>
           <p className="mt-4 border-t border-border-subtle pt-4 text-[13px] text-text-muted">
-            <span className="font-mono text-foreground">{formatCostMicros(summary?.totalCostMicros)}</span>{" "}
+            <span className="font-mono text-foreground">
+              {formatCostMicros(summary?.totalCostMicros)}
+            </span>{" "}
             estimated provider cost
             <span className="ml-1.5 text-[11px] text-text-subtle">
               (Groq pricing estimated from published rates; Cloudflare image cost is exact)
@@ -216,11 +231,17 @@ function AiUsagePage() {
                     : `${creditAccount.balance.toLocaleString()} credits left`}
                 </p>
                 <p className="mt-2 text-[13px] text-text-muted">
-                  Renews {new Date(creditAccount.renewsAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                  Renews{" "}
+                  {new Date(creditAccount.renewsAt).toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                  })}
                 </p>
               </>
             ) : (
-              <p className="mt-5 text-[15px] font-medium tracking-[-0.02em] text-foreground">Loading…</p>
+              <p className="mt-5 text-[15px] font-medium tracking-[-0.02em] text-foreground">
+                Loading…
+              </p>
             )}
           </div>
           <Button asChild size="sm" variant="outline" className="mt-6 w-full">
@@ -262,7 +283,9 @@ function AiUsagePage() {
                 aria-pressed={isActive}
                 className={cn(
                   "flex flex-col items-start gap-4 rounded-xl border bg-surface p-5 text-left transition-colors",
-                  isActive ? "border-accent-brand bg-accent-tint" : "border-border hover:bg-surface-2",
+                  isActive
+                    ? "border-accent-brand bg-accent-tint"
+                    : "border-border hover:bg-surface-2",
                 )}
               >
                 <span
@@ -292,7 +315,9 @@ function AiUsagePage() {
           aside={
             <div className="flex items-center gap-3">
               <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                {activeFeature ? `filtered · ${FEATURE_META[activeFeature].label}` : "per-generation log"}
+                {activeFeature
+                  ? `filtered · ${FEATURE_META[activeFeature].label}`
+                  : "per-generation log"}
               </span>
               {filteredGenerations.length > SURFACE_LIMIT ? (
                 <Button
@@ -328,9 +353,13 @@ function AiUsagePage() {
         <SheetContent className="w-full overflow-y-auto sm:max-w-3xl">
           <SheetHeader>
             <SheetTitle>
-              {activeFeature ? `All ${FEATURE_META[activeFeature].label} generations` : "All generations"}
+              {activeFeature
+                ? `All ${FEATURE_META[activeFeature].label} generations`
+                : "All generations"}
             </SheetTitle>
-            <SheetDescription>Every AI generation in this view, most recent first.</SheetDescription>
+            <SheetDescription>
+              Every AI generation in this view, most recent first.
+            </SheetDescription>
           </SheetHeader>
           <div className="mt-6">
             <GenerationTable rows={filteredGenerations} emptyMessage="No generations yet." />

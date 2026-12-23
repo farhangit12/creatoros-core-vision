@@ -4,6 +4,7 @@ import { ProviderHttpError } from "./providers/types";
 const h = vi.hoisted(() => ({
   primary: { id: "primary", generate: vi.fn() },
   fallback: { id: "fallback", generate: vi.fn() },
+  last: { id: "last", generate: vi.fn() },
 }));
 
 vi.mock("./registry", () => ({
@@ -12,10 +13,12 @@ vi.mock("./registry", () => ({
     feature: "chat",
     provider: "primary",
     model: "m1",
-    fallback: { provider: "fallback", model: "m2" },
+    fallbacks: [
+      { provider: "fallback", model: "m2" },
+      { provider: "last", model: "m3" },
+    ],
   }),
-  getTextProvider: () => h.primary,
-  getFallbackTextProvider: () => h.fallback,
+  getTextProviderById: (id: "primary" | "fallback" | "last") => h[id],
 }));
 
 import { generateText } from "./router";
@@ -49,6 +52,47 @@ describe("generateText routing", () => {
     expect(r).toMatchObject({ provider: "fallback", fellBack: true });
   });
 
+  it("tries the next backup when the first one also fails, and reports all failures", async () => {
+    vi.resetModules();
+    const { generateText: generate } = await import("./router");
+    const { ProviderHttpError: FreshError } = await import("./providers/types");
+    h.primary.generate.mockRejectedValue(new FreshError("limited", 429));
+    h.fallback.generate.mockRejectedValue(new FreshError("also limited", 429));
+    h.last.generate.mockResolvedValueOnce(ok("c"));
+    expect(await generate("chat", { prompt: "hi" })).toMatchObject({
+      provider: "last",
+      model: "m3",
+      fellBack: true,
+    });
+
+    h.last.generate.mockRejectedValueOnce(new FreshError("none free", 404));
+    await expect(generate("chat", { prompt: "hi" })).rejects.toThrow(
+      /limited.*also limited.*none free/,
+    );
+  });
+
+  it("says so when every model's daily limit is used up", async () => {
+    vi.resetModules();
+    const { generateText: generate } = await import("./router");
+    const { ProviderHttpError: FreshError } = await import("./providers/types");
+    for (const provider of [h.primary, h.fallback, h.last])
+      provider.generate.mockRejectedValue(
+        new FreshError("Rate limit reached: requests per day", 429),
+      );
+    await expect(generate("chat", { prompt: "hi" })).rejects.toThrow("Try again tomorrow");
+  });
+
+  it("skips a model that keeps failing", async () => {
+    vi.resetModules();
+    const { generateText: generate } = await import("./router");
+    const { ProviderHttpError: FreshError } = await import("./providers/types");
+    h.primary.generate.mockRejectedValue(new FreshError("down", 503));
+    h.fallback.generate.mockResolvedValue(ok("b"));
+    for (let i = 0; i < 4; i++) await generate("chat", { prompt: "hi" });
+    expect(h.primary.generate).toHaveBeenCalledTimes(3);
+    expect(h.fallback.generate).toHaveBeenCalledTimes(4);
+  });
+
   it("does not fall back on a 400", async () => {
     h.primary.generate.mockRejectedValue(new ProviderHttpError("bad", 400));
     await expect(generateText("chat", { prompt: "hi" })).rejects.toThrow("bad");
@@ -74,13 +118,17 @@ describe("generateText streaming", () => {
   }
 
   it("forwards deltas from a streaming provider", async () => {
-    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(async (_r, onDelta: (t: string) => void) => {
-      onDelta("a");
-      onDelta("b");
-      return ok("ab");
-    });
+    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(
+      async (_r, onDelta: (t: string) => void) => {
+        onDelta("a");
+        onDelta("b");
+        return ok("ab");
+      },
+    );
     const seen: string[] = [];
-    const r = await (await freshGenerateText())("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
+    const r = await (
+      await freshGenerateText()
+    )("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
     expect(seen).toEqual(["a", "b"]);
     expect(r.result.content).toBe("ab");
   });
@@ -88,27 +136,37 @@ describe("generateText streaming", () => {
   it("emits the whole reply as one delta for a non-streaming provider", async () => {
     h.primary.generate.mockResolvedValue(ok("whole"));
     const seen: string[] = [];
-    await (await freshGenerateText())("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
+    await (
+      await freshGenerateText()
+    )("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
     expect(seen).toEqual(["whole"]);
   });
 
   it("falls back when the stream fails before any text", async () => {
-    (h.primary as { generateStream?: unknown }).generateStream = vi.fn().mockRejectedValue(new (await freshError())("limited", 429));
+    (h.primary as { generateStream?: unknown }).generateStream = vi
+      .fn()
+      .mockRejectedValue(new (await freshError())("limited", 429));
     h.fallback.generate.mockResolvedValue(ok("b"));
     const seen: string[] = [];
-    const r = await (await freshGenerateText())("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
+    const r = await (
+      await freshGenerateText()
+    )("chat", { prompt: "hi" }, undefined, (t) => seen.push(t));
     expect(r.fellBack).toBe(true);
     expect(seen).toEqual(["b"]);
   });
 
   it("does NOT fall back once text was already delivered (would duplicate output)", async () => {
     const FreshError = await freshError();
-    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(async (_r, onDelta: (t: string) => void) => {
-      onDelta("partial");
-      throw new FreshError("upstream died", 503);
-    });
+    (h.primary as { generateStream?: unknown }).generateStream = vi.fn(
+      async (_r, onDelta: (t: string) => void) => {
+        onDelta("partial");
+        throw new FreshError("upstream died", 503);
+      },
+    );
     const generate = await freshGenerateText();
-    await expect(generate("chat", { prompt: "hi" }, undefined, () => undefined)).rejects.toThrow("upstream died");
+    await expect(generate("chat", { prompt: "hi" }, undefined, () => undefined)).rejects.toThrow(
+      "upstream died",
+    );
     expect(h.fallback.generate).not.toHaveBeenCalled();
   });
 });
@@ -141,7 +199,9 @@ describe("generateText stop (user cancel)", () => {
     const { generateText: generate } = await import("./router");
     const outer = new AbortController();
     outer.abort();
-    await expect(generate("chat", { prompt: "hi", signal: outer.signal })).rejects.toThrow("Generation stopped.");
+    await expect(generate("chat", { prompt: "hi", signal: outer.signal })).rejects.toThrow(
+      "Generation stopped.",
+    );
     expect(h.primary.generate).not.toHaveBeenCalled();
   });
 });

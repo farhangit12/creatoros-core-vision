@@ -5,6 +5,7 @@ import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useCaptcha } from "@/components/auth/use-captcha";
 import { authClient } from "@/lib/auth-client";
 import { canonicalLinks } from "@/lib/canonical";
 
@@ -33,6 +34,8 @@ function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const emailInvalid = email.length > 0 && !email.includes("@");
 
+  const { captcha, captchaPending, captchaOptions, resetCaptcha } = useCaptcha();
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -40,11 +43,17 @@ function ForgotPasswordPage() {
       setError("Enter a valid email address to continue.");
       return;
     }
+    if (captchaPending) {
+      setError("Wait for the security check to finish, then try again.");
+      return;
+    }
     setState("loading");
     const { error: requestError } = await authClient.requestPasswordReset({
       email,
       redirectTo: "/reset-password",
+      fetchOptions: captchaOptions,
     });
+    resetCaptcha();
     if (requestError) {
       setState("idle");
       setError(requestError.message ?? "Couldn't send the reset link. Try again.");
@@ -68,12 +77,10 @@ function ForgotPasswordPage() {
       {state === "sent" ? (
         <div className="rounded-xl border border-success/25 bg-success/10 p-5">
           <MailCheck className="size-5 text-success" />
-          <p className="mt-3 text-[15px] font-medium text-foreground">
-            Check your inbox
-          </p>
+          <p className="mt-3 text-[15px] font-medium text-foreground">Check your inbox</p>
           <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">
-            If an account exists for {email}, a reset link is on its way. The
-            link expires in 1 hour.
+            If an account exists for {email}, a reset link is on its way. The link expires in 1
+            hour.
           </p>
         </div>
       ) : (
@@ -103,11 +110,8 @@ function ForgotPasswordPage() {
               <p className="text-xs text-danger">Enter a valid email address.</p>
             ) : null}
           </div>
-          <Button
-            type="submit"
-            className="h-10 w-full"
-            disabled={state === "loading"}
-          >
+          {captcha}
+          <Button type="submit" className="h-10 w-full" disabled={state === "loading"}>
             {state === "loading" ? (
               <>
                 <Loader2 className="size-4 animate-spin" /> Sending link…

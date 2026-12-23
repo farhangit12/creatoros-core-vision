@@ -8,6 +8,7 @@
  */
 
 import type { PlanId } from "@/lib/credits";
+import { UserError } from "@/lib/errors";
 
 export type FeatureKey =
   | "chat.attachments"
@@ -48,19 +49,21 @@ export function maxThumbnailBatch(planId: PlanId): number {
   return planId === "free" ? FREE_THUMBNAIL_BATCH_CAP : PAID_THUMBNAIL_BATCH_CAP;
 }
 
-export class FeatureNotAvailableError extends Error {
+export class FeatureNotAvailableError extends UserError {
   constructor(feature: FeatureKey) {
     super(`This is a Pro feature (${feature}) -- upgrade your plan to unlock it.`);
     this.name = "FeatureNotAvailableError";
   }
 }
 
-export class BatchLimitExceededError extends Error {
+export class BatchLimitExceededError extends UserError {
   constructor(
     public limit: number,
     public requested: number,
   ) {
-    super(`Your plan allows up to ${limit} at a time (requested ${requested}) -- upgrade to generate more per batch.`);
+    super(
+      `Your plan allows up to ${limit} at a time (requested ${requested}) -- upgrade to generate more per batch.`,
+    );
     this.name = "BatchLimitExceededError";
   }
 }
