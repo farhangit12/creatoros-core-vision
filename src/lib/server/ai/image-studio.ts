@@ -13,7 +13,7 @@ import { db } from "@/db";
 import { aiAssets, aiGenerations } from "@/db/schema";
 import { createVariation, generateImages } from "@/lib/ai/image-service";
 import { createUploadSignature, uploadFolder, type UploadSignature } from "@/lib/server/files-storage";
-import { checkAndReserveCredits, checkGlobalImageCapacity, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
+import { checkGlobalImageCapacity, getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
 import { imageCost, type PlanId } from "@/lib/credits";
 import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature, maxImageBatch } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
@@ -100,7 +100,6 @@ export const generateImageAction = createServerFn({ method: "POST" })
       throw new BatchLimitExceededError(batchLimit, data.count);
     }
     const cost = imageCost(data.count);
-    await checkAndReserveCredits(userId, cost);
     await checkGlobalImageCapacity();
     const startedAt = new Date();
     const { conversationId, style, useCase, platform, referenceImageUrl, overlayText, ...rest } = data;
@@ -119,27 +118,28 @@ export const generateImageAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    try {
-      const result = await generateImages({
-        userId,
-        ...input,
-        ...(conversationId !== undefined ? { conversationId } : {}),
-      });
-      await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-      await persistImageAssets(userId, result.generation.id, result.assets);
-      await deductCredits({ userId, cost, generationId: result.generation.id });
-      return { ...result, generation: toSerializableGeneration(result.generation) };
-    } catch (error) {
-      await recordFailedGeneration({
-        userId,
-        operation: "image.generate",
-        ...(conversationId !== undefined ? { conversationId } : {}),
-        input,
-        error,
-        startedAt,
-      });
-      throw error;
-    }
+    return withCredits(userId, cost, async () => {
+      try {
+        const result = await generateImages({
+          userId,
+          ...input,
+          ...(conversationId !== undefined ? { conversationId } : {}),
+        });
+        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+        await persistImageAssets(userId, result.generation.id, result.assets);
+        return { ...result, generation: toSerializableGeneration(result.generation) };
+      } catch (error) {
+        await recordFailedGeneration({
+          userId,
+          operation: "image.generate",
+          ...(conversationId !== undefined ? { conversationId } : {}),
+          input,
+          error,
+          startedAt,
+        });
+        throw error;
+      }
+    });
   });
 
 export const createImageVariationAction = createServerFn({ method: "POST" })
@@ -152,7 +152,6 @@ export const createImageVariationAction = createServerFn({ method: "POST" })
     }
     const sourceAsset = await loadOwnedAsset(userId, data.sourceAssetId);
     const cost = imageCost(data.count ?? 1);
-    await checkAndReserveCredits(userId, cost);
     await checkGlobalImageCapacity();
     const startedAt = new Date();
     const { conversationId, prompt, count, ...rest } = data;
@@ -168,28 +167,29 @@ export const createImageVariationAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    try {
-      const result = await createVariation({
-        userId,
-        ...input,
-        sourceAssetUrl: sourceAsset.url,
-        ...(conversationId !== undefined ? { conversationId } : {}),
-      });
-      await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-      await persistImageAssets(userId, result.generation.id, result.assets, {
-        sourceAssetId: data.sourceAssetId,
-      });
-      await deductCredits({ userId, cost, generationId: result.generation.id });
-      return { ...result, generation: toSerializableGeneration(result.generation) };
-    } catch (error) {
-      await recordFailedGeneration({
-        userId,
-        operation: "image.variation",
-        ...(conversationId !== undefined ? { conversationId } : {}),
-        input,
-        error,
-        startedAt,
-      });
-      throw error;
-    }
+    return withCredits(userId, cost, async () => {
+      try {
+        const result = await createVariation({
+          userId,
+          ...input,
+          sourceAssetUrl: sourceAsset.url,
+          ...(conversationId !== undefined ? { conversationId } : {}),
+        });
+        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+        await persistImageAssets(userId, result.generation.id, result.assets, {
+          sourceAssetId: data.sourceAssetId,
+        });
+        return { ...result, generation: toSerializableGeneration(result.generation) };
+      } catch (error) {
+        await recordFailedGeneration({
+          userId,
+          operation: "image.variation",
+          ...(conversationId !== undefined ? { conversationId } : {}),
+          input,
+          error,
+          startedAt,
+        });
+        throw error;
+      }
+    });
   });

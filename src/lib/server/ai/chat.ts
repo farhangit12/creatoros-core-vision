@@ -5,6 +5,7 @@ import {
   toDbGeneration,
   toSerializableGeneration,
 } from "@/lib/server/ai/generation-records";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -15,7 +16,7 @@ import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import type { ChatMessage, ChatRole } from "@/lib/ai/types";
 import { buildAttachmentContext } from "@/lib/server/ai/chat-attachments";
 import { createUploadSignature, uploadFolder, type UploadSignature } from "@/lib/server/files-storage";
-import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
+import { getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
 import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
@@ -94,7 +95,8 @@ export const listConversations = createServerFn({ method: "GET" }).handler(async
     .select()
     .from(aiConversations)
     .where(and(eq(aiConversations.userId, userId), eq(aiConversations.feature, "chat")))
-    .orderBy(desc(aiConversations.updatedAt));
+    .orderBy(desc(aiConversations.updatedAt))
+    .limit(MAX_LIST_ROWS);
 });
 
 export const getConversationMessages = createServerFn({ method: "GET" })
@@ -106,8 +108,9 @@ export const getConversationMessages = createServerFn({ method: "GET" })
       .select()
       .from(aiMessages)
       .where(and(eq(aiMessages.conversationId, data.conversationId), eq(aiMessages.userId, userId)))
-      .orderBy(aiMessages.createdAt);
-    return rows.map(toSerializableMessage);
+      .orderBy(desc(aiMessages.createdAt))
+      .limit(MAX_LIST_ROWS);
+    return rows.reverse().map(toSerializableMessage);
   });
 
 export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" }).handler(
@@ -135,7 +138,15 @@ export async function runChatTurn(
   if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
     throw new FeatureNotAvailableError("chat.attachments");
   }
-  await checkAndReserveCredits(userId, CREDIT_COSTS.chat);
+  return withCredits(userId, CREDIT_COSTS.chat, () => answerMessage(userId, data, onDelta, signal));
+}
+
+async function answerMessage(
+  userId: string,
+  data: SendMessageInput,
+  onDelta?: (text: string) => void,
+  signal?: AbortSignal,
+) {
   const startedAt = new Date();
 
   const conversation = data.conversationId
@@ -150,11 +161,14 @@ export async function runChatTurn(
         "Failed to create conversation.",
       );
 
-  const priorMessages = await db
-    .select()
-    .from(aiMessages)
-    .where(eq(aiMessages.conversationId, conversation.id))
-    .orderBy(aiMessages.createdAt);
+  const priorMessages = (
+    await db
+      .select()
+      .from(aiMessages)
+      .where(eq(aiMessages.conversationId, conversation.id))
+      .orderBy(desc(aiMessages.createdAt))
+      .limit(MAX_LIST_ROWS)
+  ).reverse();
 
   const [userMessageRow] = await db
     .insert(aiMessages)
@@ -244,7 +258,6 @@ export async function runChatTurn(
       .returning();
 
     await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-    await deductCredits({ userId, cost: CREDIT_COSTS.chat, generationId: result.generation.id });
     const titleUpdate =
       priorMessages.length === 0 && !conversation.title
         ? { title: deriveConversationTitle(data.content) }

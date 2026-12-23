@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -68,7 +69,7 @@ export const listPlannerItems = createServerFn({ method: "GET" }).handler(async 
     .select()
     .from(plannerItems)
     .where(eq(plannerItems.userId, userId))
-    .orderBy(desc(plannerItems.scheduledAt));
+    .orderBy(desc(plannerItems.scheduledAt)).limit(MAX_LIST_ROWS);
 });
 
 export const createPlannerItem = createServerFn({ method: "POST" })

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -76,7 +77,7 @@ export const listProjects = createServerFn({ method: "GET" }).handler(async () =
     .select()
     .from(projects)
     .where(eq(projects.userId, userId))
-    .orderBy(desc(projects.updatedAt));
+    .orderBy(desc(projects.updatedAt)).limit(MAX_LIST_ROWS);
 });
 
 export const getProject = createServerFn({ method: "GET" })

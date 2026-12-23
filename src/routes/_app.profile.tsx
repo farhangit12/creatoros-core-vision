@@ -272,6 +272,8 @@ function ProfilePage() {
       setWebsite(profile.website ?? "");
       setBio(profile.bio ?? "");
     }
+    // Only when the record changes: a background refetch must not overwrite what the user is typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id]);
 
   const [emailChangePending, setEmailChangePending] = useState(false);

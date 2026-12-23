@@ -131,6 +131,7 @@ export function PlatformPicker({
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function usePlatform(initial: PlatformId = "youtube") {
   const [id, setId] = useState<PlatformId>(initial);
   const platform = platforms.find((p) => p.id === id) as Platform;

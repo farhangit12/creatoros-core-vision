@@ -10,7 +10,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiAssets, aiGenerations } from "@/db/schema";
 import { generateThumbnails } from "@/lib/ai/image-service";
-import { checkAndReserveCredits, checkGlobalImageCapacity, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
+import { checkGlobalImageCapacity, getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
 import { imageCost, type PlanId } from "@/lib/credits";
 import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature, maxThumbnailBatch } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
@@ -73,7 +73,6 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
       throw new BatchLimitExceededError(batchLimit, requestedCount);
     }
     const cost = imageCost(requestedCount);
-    await checkAndReserveCredits(userId, cost);
     await checkGlobalImageCapacity();
     const startedAt = new Date();
     const { conversationId, style, platform, count, referenceImageUrl, ...rest } = data;
@@ -91,25 +90,26 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    try {
-      const result = await generateThumbnails({
-        userId,
-        ...input,
-        ...(conversationId !== undefined ? { conversationId } : {}),
-      });
-      await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-      await persistThumbnailAssets(userId, result.generation.id, result.variations);
-      await deductCredits({ userId, cost, generationId: result.generation.id });
-      return { ...result, generation: toSerializableGeneration(result.generation) };
-    } catch (error) {
-      await recordFailedGeneration({
-        userId,
-        operation: "thumbnail.generate",
-        ...(conversationId !== undefined ? { conversationId } : {}),
-        input,
-        error,
-        startedAt,
-      });
-      throw error;
-    }
+    return withCredits(userId, cost, async () => {
+      try {
+        const result = await generateThumbnails({
+          userId,
+          ...input,
+          ...(conversationId !== undefined ? { conversationId } : {}),
+        });
+        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+        await persistThumbnailAssets(userId, result.generation.id, result.variations);
+        return { ...result, generation: toSerializableGeneration(result.generation) };
+      } catch (error) {
+        await recordFailedGeneration({
+          userId,
+          operation: "thumbnail.generate",
+          ...(conversationId !== undefined ? { conversationId } : {}),
+          input,
+          error,
+          startedAt,
+        });
+        throw error;
+      }
+    });
   });

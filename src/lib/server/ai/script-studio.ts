@@ -10,7 +10,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiGenerations } from "@/db/schema";
 import { generateScript, rewriteScript } from "@/lib/ai/text-service";
-import { checkAndReserveCredits, deductCredits, getOrInitCreditAccount } from "@/lib/server/credits";
+import { getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
 import { scriptGenerateCost, scriptRewriteCost, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
@@ -49,7 +49,6 @@ export const generateScriptAction = createServerFn({ method: "POST" })
       throw new FeatureNotAvailableError("script.multiOption");
     }
     const cost = scriptGenerateCost(data.multiOption);
-    await checkAndReserveCredits(userId, cost);
     const startedAt = new Date();
     const { conversationId, audience, ...rest } = data;
     const input = { ...rest, ...(audience !== undefined ? { audience } : {}) };
@@ -60,26 +59,27 @@ export const generateScriptAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    try {
-      const result = await generateScript({
-        userId,
-        ...input,
-        ...(conversationId !== undefined ? { conversationId } : {}),
-      });
-      await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-      await deductCredits({ userId, cost, generationId: result.generation.id });
-      return { ...result, generation: toSerializableGeneration(result.generation) };
-    } catch (error) {
-      await recordFailedGeneration({
-        userId,
-        operation: "script.generate",
-        ...(conversationId !== undefined ? { conversationId } : {}),
-        input,
-        error,
-        startedAt,
-      });
-      throw error;
-    }
+    return withCredits(userId, cost, async () => {
+      try {
+        const result = await generateScript({
+          userId,
+          ...input,
+          ...(conversationId !== undefined ? { conversationId } : {}),
+        });
+        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+        return { ...result, generation: toSerializableGeneration(result.generation) };
+      } catch (error) {
+        await recordFailedGeneration({
+          userId,
+          operation: "script.generate",
+          ...(conversationId !== undefined ? { conversationId } : {}),
+          input,
+          error,
+          startedAt,
+        });
+        throw error;
+      }
+    });
   });
 
 export const rewriteScriptAction = createServerFn({ method: "POST" })
@@ -91,7 +91,6 @@ export const rewriteScriptAction = createServerFn({ method: "POST" })
       await assertOwnedConversation(userId, data.conversationId);
     }
     const cost = scriptRewriteCost(data.action);
-    await checkAndReserveCredits(userId, cost);
     const startedAt = new Date();
     const { conversationId, tone, ...rest } = data;
     await assertNotDuplicateSubmission({
@@ -101,25 +100,26 @@ export const rewriteScriptAction = createServerFn({ method: "POST" })
       clientData: { ...rest, ...(tone !== undefined ? { tone } : {}) },
     });
 
-    try {
-      const result = await rewriteScript({
-        userId,
-        ...rest,
-        ...(conversationId !== undefined ? { conversationId } : {}),
-        ...(tone !== undefined ? { tone } : {}),
-      });
-      await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-      await deductCredits({ userId, cost, generationId: result.generation.id });
-      return { ...result, generation: toSerializableGeneration(result.generation) };
-    } catch (error) {
-      await recordFailedGeneration({
-        userId,
-        operation: "script.rewrite",
-        ...(conversationId !== undefined ? { conversationId } : {}),
-        input: { ...rest, ...(tone !== undefined ? { tone } : {}) },
-        error,
-        startedAt,
-      });
-      throw error;
-    }
+    return withCredits(userId, cost, async () => {
+      try {
+        const result = await rewriteScript({
+          userId,
+          ...rest,
+          ...(conversationId !== undefined ? { conversationId } : {}),
+          ...(tone !== undefined ? { tone } : {}),
+        });
+        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+        return { ...result, generation: toSerializableGeneration(result.generation) };
+      } catch (error) {
+        await recordFailedGeneration({
+          userId,
+          operation: "script.rewrite",
+          ...(conversationId !== undefined ? { conversationId } : {}),
+          input: { ...rest, ...(tone !== undefined ? { tone } : {}) },
+          error,
+          startedAt,
+        });
+        throw error;
+      }
+    });
   });

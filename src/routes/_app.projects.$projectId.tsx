@@ -338,6 +338,8 @@ export function ProjectDetailPage() {
       setTags(project.tags.join(", "));
       setVisibility(project.visibility);
     }
+    // Only when the record changes: a background refetch must not overwrite what the user is typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.id]);
 
   function saveSettings() {

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -87,7 +88,7 @@ export const listProjectScripts = createServerFn({ method: "GET" })
           eq(aiGenerations.operation, "script.generate"),
         ),
       )
-      .orderBy(desc(aiGenerations.createdAt));
+      .orderBy(desc(aiGenerations.createdAt)).limit(MAX_LIST_ROWS);
     return rows.map(toSerializableGeneration);
   });
 
@@ -96,7 +97,7 @@ async function listProjectAssetsByType(userId: string, projectId: string, assetT
     .select()
     .from(aiAssets)
     .where(and(eq(aiAssets.userId, userId), eq(aiAssets.projectId, projectId), eq(aiAssets.assetType, assetType)))
-    .orderBy(desc(aiAssets.createdAt));
+    .orderBy(desc(aiAssets.createdAt)).limit(MAX_LIST_ROWS);
   return (await withGenerationPrompts(rows)).map(toSerializableAsset);
 }
 
@@ -122,7 +123,7 @@ export const listProjectFiles = createServerFn({ method: "GET" })
       .select()
       .from(files)
       .where(and(eq(files.userId, userId), eq(files.projectId, data.projectId)))
-      .orderBy(desc(files.createdAt));
+      .orderBy(desc(files.createdAt)).limit(MAX_LIST_ROWS);
   });
 
 export const listProjectChats = createServerFn({ method: "GET" })
@@ -133,7 +134,7 @@ export const listProjectChats = createServerFn({ method: "GET" })
       .select()
       .from(aiConversations)
       .where(and(eq(aiConversations.userId, userId), eq(aiConversations.projectId, data.projectId)))
-      .orderBy(desc(aiConversations.updatedAt));
+      .orderBy(desc(aiConversations.updatedAt)).limit(MAX_LIST_ROWS);
   });
 
 // ---- Linkable content (the user's own, not yet attached to any project) ----

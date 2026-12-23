@@ -706,6 +706,8 @@ function SettingsPage() {
     }
   }
 
+  // Only when the record changes: a background refetch must not overwrite unsaved edits.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncFromServer, [profile?.id, settings?.userId]);
 
   useEffect(() => {

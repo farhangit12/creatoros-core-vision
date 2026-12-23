@@ -20,8 +20,7 @@ import {
 } from "@/lib/agent/loop";
 import { createLlmPlanner } from "@/lib/agent/llm-planner";
 import {
-  checkAndReserveCredits,
-  deductCredits,
+  chargeCredits,
   refundCredits,
   DailyCreditCapExceededError,
   InsufficientCreditsError,
@@ -144,8 +143,7 @@ function buildDeps(userId: string, runId: string): AgentDeps {
     // Metered per planner call. Out of credits / daily cap => run stops cleanly.
     async charge() {
       try {
-        await checkAndReserveCredits(userId, cost);
-        await deductCredits({ userId, cost, reason: "agent_step" });
+        await chargeCredits({ userId, cost, reason: "agent_step" });
       } catch (error) {
         if (
           error instanceof InsufficientCreditsError ||

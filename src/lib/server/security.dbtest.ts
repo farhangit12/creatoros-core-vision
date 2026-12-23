@@ -24,7 +24,7 @@ vi.mock("@/lib/server/email", () => ({ sendFeedbackEmail: h.sendFeedbackEmail })
 
 import { db } from "@/db";
 import * as s from "@/db/schema";
-import { checkGlobalImageCapacity, deductCredits, getOrInitCreditAccount } from "./credits";
+import { chargeCredits, checkGlobalImageCapacity, getOrInitCreditAccount, withCredits } from "./credits";
 import { submitFeedback } from "./feedback";
 import { createFileRecord, deleteFile, renameFile } from "./files";
 import { linkFileToProject, listProjectActivity, unlinkFileFromProject } from "./project-content";
@@ -144,11 +144,41 @@ describe("credits and limits", () => {
     expect(resets).toHaveLength(1);
   });
 
-  it("never takes a balance below zero", async () => {
-    await db.insert(s.userCredits).values({ userId: owner, balance: 10, renewsAt: new Date(Date.now() + 1e9) });
-    const results = await Promise.allSettled([1, 2, 3, 4].map(() => deductCredits({ userId: owner, cost: 4 })));
+  const account = (balance: number, planId: "free" | "scale" = "free") =>
+    db.insert(s.userCredits).values({ userId: owner, planId, balance, renewsAt: new Date(Date.now() + 1e9) });
+  const ledger = () => db.select().from(s.creditLedger).where(eq(s.creditLedger.userId, owner));
+
+  async function generation() {
+    const generationId = id();
+    await db.insert(s.aiGenerations).values({
+      id: generationId, userId: owner, feature: "chat", operation: "chat", provider: "p", model: "m", status: "completed",
+    });
+    return { generation: { id: generationId } };
+  }
+
+  it("parallel requests only start work the balance covers", async () => {
+    await account(10);
+    const work = vi.fn(generation);
+    const results = await Promise.allSettled([1, 2, 3, 4].map(() => withCredits(owner, 4, work)));
+    expect(work).toHaveBeenCalledTimes(2);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
     expect((await getOrInitCreditAccount(owner)).balance).toBe(2);
+    expect((await ledger()).every((row) => row.generationId !== null)).toBe(true);
+  });
+
+  it("gives the credits back when the work fails", async () => {
+    await account(10);
+    await expect(withCredits(owner, 4, () => Promise.reject(new Error("model down")))).rejects.toThrow("model down");
+    expect((await getOrInitCreditAccount(owner)).balance).toBe(10);
+    expect((await ledger()).map((row) => row.delta).sort()).toEqual([-4, 4]);
+  });
+
+  it("holds the Scale daily cap under parallel requests, without counting refunds", async () => {
+    await account(0, "scale");
+    await expect(withCredits(owner, 400, () => Promise.reject(new Error("x")))).rejects.toThrow("x");
+    const charge = () => chargeCredits({ userId: owner, cost: 200, reason: "ai_generation" });
+    const results = await Promise.allSettled([1, 2, 3, 4].map(charge));
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
   });
 
   it("creates settings once when two pages load together", async () => {

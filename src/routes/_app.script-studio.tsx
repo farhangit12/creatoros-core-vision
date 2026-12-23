@@ -119,6 +119,8 @@ function ScriptStudioPage() {
     if (settings?.defaultAiTone && tones.includes(settings.defaultAiTone)) {
       setTone(settings.defaultAiTone);
     }
+    // Only when the record changes: a background refetch must not overwrite what the user is typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings?.userId]);
   const [creativity, setCreativity] = useState([55]);
   const [multiOption, setMultiOption] = useState(true);

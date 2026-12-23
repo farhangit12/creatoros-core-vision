@@ -23,15 +23,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryFn: () => getUserSettingsFn(),
   });
 
+  const theme = settings?.theme;
   useEffect(() => {
-    if (!settings) return;
-    applyTheme(settings.theme as ThemeSetting);
-    if (settings.theme !== "system") return;
+    if (!theme) return;
+    applyTheme(theme as ThemeSetting);
+    if (theme !== "system") return;
     const media = window.matchMedia("(prefers-color-scheme: light)");
     const onChange = () => applyTheme("system");
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, [settings?.theme]);
+  }, [theme]);
 
   const keyboardFirstMode = settings?.keyboardFirstMode ?? true;
 

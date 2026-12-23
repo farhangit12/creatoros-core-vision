@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
+import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -30,7 +31,7 @@ async function loadOwnedFile(userId: string, fileId: string): Promise<FileRecord
 
 export const listFiles = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await requireUserId();
-  return db.select().from(files).where(eq(files.userId, userId)).orderBy(desc(files.createdAt));
+  return db.select().from(files).where(eq(files.userId, userId)).orderBy(desc(files.createdAt)).limit(MAX_LIST_ROWS);
 });
 
 /**

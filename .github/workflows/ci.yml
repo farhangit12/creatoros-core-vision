@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "feature/**", platform/vercel]
+    branches: [main, "feature/**", "claude/**", platform/vercel]
   pull_request:
     branches: [main]
 
@@ -34,9 +34,8 @@ jobs:
       - name: Type check
         run: npx tsc --noEmit
 
-      # Formatting is left out until the existing files are reformatted.
       - name: Lint
-        run: npx eslint . --rule 'prettier/prettier:off'
+        run: npm run lint -- --max-warnings 0
 
       - name: Unit tests
         run: npm test
