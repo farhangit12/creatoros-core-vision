@@ -1,0 +1,67 @@
+# Frontend redesign + production plan — handoff
+
+Written 2026-12-23 so a new session (cloud or local) can continue without the chat history. Read `CLAUDE.md`, `docs/RULES.md`, `PRODUCT.md`, `docs/DESIGN-RULES.md` and `docs/UI-PARITY-LEDGER.md` first. The owner's three hand-drawn sketches are not in the repo; they are described below in words.
+
+## 1. Where things stand
+
+- Branch `claude/frontend-phase1` (not merged, no PR). Done: landing + auth restyle, two themes (`.world` scope, rose-white light / indigo "aurora" dark), three mascots (one shared blob shape, no names, used only where needed), dashboard command bar (`src/lib/intent.ts`, `home-command-bar.tsx`), UI parity ledger.
+- Not done: app shell, floating panel, launcher, docked command bar, per-studio panels, AI Memory tree, every other page, final palette, hero imagery.
+- The owner is **not satisfied with the current palette and visuals**. Do not guess new palettes; take colours from real hero images once the owner supplies them (free generators; Higgsfield has 0 credits and paid generation is not allowed).
+
+## 2. Owner's sketch brief (interpreted; owner said "just my gist, not fixed — add or change what suits, place things in the right places")
+
+- **Landing:** animated hero, three pill buttons top-right in the nav, tagline "Writings & design", a row of buttons at the bottom.
+- **Auth:** split page; left = designs relevant to the services (the three mascots), right = auth card. Reference for fonts and layout only: tall condensed serif headline (Instrument Serif) with one italic accent phrase over a clean sans.
+- **App:** a **floating left panel** (logo + toggle at the top) and a **workspace** to its right.
+  - Top-right cluster: search, feedback (+), profile menu (Profile, Settings, Help & FAQ), notifications.
+  - Workspace shows **floating labelled icons**: Dashboard, Analytics, AI Chat, Script Studio, Image Studio, Thumbnail Studio, AI Memory.
+  - **Command bar docked at the bottom** of the workspace. Typing a command ("script studio") reorganises workspace + panel into that studio; "open AI memory space" shows the AI-memory linkage tree.
+  - Normal left panel: Projects, Files, Content Planner, Library, Knowledge Base, AI usage & credits; bottom: account row + gear → Settings.
+  - **AI Chat panel:** Export / Clear / Delete first (above), chat history + New chat below. This is my reading of the sketch labels "(first above)" / "(second below)"; the owner has not confirmed it.
+  - **Script Studio panel** (sketch): content type, aspect ratio, duration, tone, hook, "…". "Same procedure for Image Studio and Thumbnail Studio."
+- **Caution (owner, verbatim intent):** no existing scope, button, feature, function or sub-feature is removed or changed. The redesign is a new interface and experience only.
+
+## 3. Placement rule and table
+
+Rule: the left panel holds what changes how you view or configure the thing you are in (navigation, filters, settings, actions). The workspace holds the content you make or read.
+
+| Place | Contents |
+|---|---|
+| Left panel, normal | Logo + toggle; Organise (Projects, Files, Content Planner, Library); Intelligence (Knowledge Base, Agents); bottom: credits meter → AI usage, account row, Settings gear |
+| Profile menu | Profile, Settings, Billing & plan, AI usage & credits, Help & FAQ, theme toggle, Sign out |
+| Floating icons | Dashboard, AI Chat, Script/Image/Thumbnail Studio, AI Memory; muted "Soon" icons for unbuilt pages (Analytics, Video Studio, Templates, Repurpose, Brand Kit, Automation) — never fake charts |
+| Chat panel | Actions (Export conversation, Clear messages, Delete chat) above; chat history (search, pin, rename, delete) + New chat below; tone select |
+| Script panel | Platform, Content type, Duration, Tone, Language, Creativity, Audience, multi-option (paid-locked today). Topic, Generate, editor, AI actions and Export stay in the workspace |
+| Image panel | Platform, Use case, Aspect ratio, Style, Variations, Reference image (paid-locked). Prompt, text overlay, results, editing tools stay in the workspace |
+| Thumbnail panel | Platform, Aspect ratio, Style, Variations, Reference. Title, results, overlay, undo/redo, adjustments stay in the workspace |
+| AI Memory | Topic filter, add memory, tree/list toggle in the panel; the "second brain" tree in the workspace (real data only, list fallback, single lightweight SVG, no physics) |
+| Projects / detail | All / Favourites / Archived, search, Create project; detail: 8 tabs as vertical list + actions |
+| Other pages | Files, Planner, Library, Knowledge Base, Agents, AI usage, Billing, Settings, Profile: panel = filters/sections/actions, workspace = content (see ledger) |
+
+Script Studio has **no** aspect-ratio or hook input today. Do not add them unless the owner approves (RULES §3.3).
+
+Phones: panel becomes an "Options" bottom sheet; floating icons become a grid. Same routes everywhere so deep links, back and refresh work. Page-to-page "morph" = View Transitions with fade fallback. Motion CSS-only, off for reduced motion and low-power.
+
+## 4. Ground rules for this work
+
+- Every control in `docs/UI-PARITY-LEDGER.md` (546 items, 43 files) must exist and work; each redesign PR ticks its part. The ledger is machine-scanned: dynamic labels show as "…", option lists as "(…)" — re-check each page by hand.
+- Placeholder pages stay visibly "Not available yet". No fake data.
+- Budget: ≤30 KB gzip extra JS per route; no WebGL/video/parallax.
+- UX/animation principles list (19) and where each applies: `docs/DESIGN-RULES.md` §6b.
+
+## 5. Order of work
+
+1. **Phase 0 (this commit):** rules and docs installed.
+2. **Phase 1 — audit, no feature changes:** check everything against `RULES.md`; clear junk per RULES §3.5 in its own commit; fix the dev-hydration bug (`node:crypto` reaching the client from `src/lib/ai/providers/image/cloudinary-upload.ts`) and the slow full lint.
+3. **Phase 2 — production gaps (RULES §13), one branch each, with tests:** (a) ownership/validation tests on DB-backed server functions using a throwaway Neon branch; (b) webhook reliability; (c) free-quota guards; (d) Turnstile + per-IP limits; (e) health + uptime; (f) legal pages, AI disclosure, retention; (g) CI gates (required checks, a11y, bundle size, prompt evals); (h) backup/restore drill + preview environment.
+4. **Phase 3 — redesign steps:** 1 shell, panel modes, launcher, docked command bar, top-right cluster · 2 AI Chat + Script Studio · 3 Image + Thumbnail Studio · 4 AI Memory tree · 5 Projects, project detail, Files, Planner, Library · 6 Knowledge Base, Agents, AI usage, Billing, Settings, Profile · 7 landing + auth polish with real hero images.
+
+Each unit: inspect, plan, implement, test, verify, document; separate approvals for commit, push, PR, merge, deploy, migration.
+
+## 6. Waiting on the owner
+
+- Hosting-terms decision (Vercel Hobby non-commercial vs Polar payments) — RULES §13.11.
+- Confirm the chat-panel order (actions above, history below).
+- Whether floating icons appear only on home or as a dock on every page.
+- Hero images / palette direction (free generators).
+- Accounts and settings only the owner can create: Cloudflare Turnstile keys, a Neon test branch, backup confirmation, a free uptime monitor, GitHub branch protection / secret scanning / Dependabot alerts, deletion of old remote branches, archiving `creatoros-ai`, a Resend sending domain.
