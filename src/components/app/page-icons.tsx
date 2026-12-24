@@ -48,7 +48,7 @@ export function Dock() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   return (
     <nav aria-label="Create" className="hidden lg:block">
-      <ul className="flex items-center gap-0.5 rounded-full bg-surface p-1 shadow-[inset_0_0_0_1px_var(--border)]">
+      <ul className="flex items-center gap-0.5 glass rounded-full p-1">
         {launcherItems.map((item) => {
           const active = pathname === item.to;
           return (

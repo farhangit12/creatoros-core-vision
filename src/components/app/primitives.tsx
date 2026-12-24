@@ -12,13 +12,13 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 pb-2 sm:flex sm:justify-between">
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-6 sm:flex sm:justify-between">
       <div className="min-w-0 max-w-2xl">
         <h1 className="text-[28px] sm:text-[32px] font-medium leading-tight tracking-[-0.03em] text-foreground">
           {title}
         </h1>
         {description ? (
-          <p className="mt-3 text-sm leading-relaxed text-text-muted">{description}</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-text-muted">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}
@@ -51,16 +51,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-3xl bg-surface px-6 py-12 text-center",
+        "flex flex-wrap items-center gap-x-4 gap-y-3 rounded-3xl bg-surface p-4 sm:px-5",
         className,
       )}
     >
-      <span className="mb-4 grid size-11 place-items-center rounded-2xl bg-accent-tint text-accent-brand">
-        <Icon className="size-[18px]" />
+      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-accent-tint text-accent-brand">
+        <Icon className="size-[18px]" aria-hidden="true" />
       </span>
-      <p className="text-[15px] font-medium text-foreground">{title}</p>
-      <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">{description}</p>
-      {action ? <div className="mt-6">{action}</div> : null}
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="text-[15px] font-medium text-foreground">{title}</p>
+        <p className="mt-0.5 text-[14px] leading-relaxed text-text-muted">{description}</p>
+      </div>
+      {action}
     </div>
   );
 }

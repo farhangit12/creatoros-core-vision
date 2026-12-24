@@ -88,12 +88,12 @@ export const Route = createFileRoute("/_app/files")({
       { title: "Files — CreatorOS AI" },
       {
         name: "description",
-        content: "A workspace drive for footage, drafts, exports and reference assets.",
+        content: "Your footage, drafts, exports and reference pictures.",
       },
       { property: "og:title", content: "Files — CreatorOS AI" },
       {
         property: "og:description",
-        content: "A workspace drive for footage, drafts, exports and reference assets.",
+        content: "Your footage, drafts, exports and reference pictures.",
       },
     ],
   }),
@@ -172,6 +172,7 @@ function FilesPage() {
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const noFiles = !isLoading && files.length === 0;
   const filtered = useMemo(() => {
     let list = files;
     const activeFilter = typeFilters.find((f) => f.id === typeFilter);
@@ -303,16 +304,16 @@ function FilesPage() {
 
   return (
     <div className="space-y-8">
-      <header className="border-b border-border-subtle pb-8 sm:flex sm:items-end sm:justify-between">
+      <header className="flex flex-wrap items-end gap-4 sm:justify-between">
         <div>
-          <h1 className="mt-2 text-[30px] font-medium leading-tight tracking-[-0.03em] text-foreground">
+          <h1 className="text-[28px] sm:text-[32px] font-medium leading-tight tracking-[-0.03em] text-foreground">
             Files
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-text-muted">
-            A workspace drive for footage, drafts, exports and reference assets.
+          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-text-muted">
+            Your footage, drafts, exports and reference pictures.
           </p>
         </div>
-        <div className="mt-4 flex gap-2 sm:mt-0">
+        <div className="flex gap-2">
           <input
             ref={fileInputRef}
             type="file"
@@ -338,19 +339,20 @@ function FilesPage() {
         onDragLeave={() => setIsDragging(false)}
         onDrop={handleDrop}
         className={cn(
-          "flex flex-col items-center justify-center rounded-xl border border-dashed px-6 py-8 text-center transition-colors duration-150",
-          isDragging ? "border-accent-brand/60 bg-accent-tint" : "border-border bg-surface-2/40",
+          "flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-3xl border border-dashed px-6 text-center transition-colors duration-150",
+          noFiles ? "min-h-48 flex-col gap-y-2" : "py-4",
+          isDragging ? "border-accent-brand/60 bg-accent-tint" : "border-border bg-surface",
         )}
       >
-        <Upload
-          className={cn("mb-2 size-5", isDragging ? "text-accent-brand" : "text-text-subtle")}
-        />
-        <p className="text-[13px] text-foreground">
+        <Upload className={cn("size-5", isDragging ? "text-accent-brand" : "text-text-muted")} />
+        <p className="text-[14px] text-foreground">
           {isDragging
             ? "Drop files to upload"
-            : "Drag and drop files here, or use the Upload button"}
+            : noFiles
+              ? "No files yet. Drop your first ones here."
+              : "Drop files here to upload"}
         </p>
-        <p className="mt-1 font-mono text-[10px] text-text-subtle">
+        <p className="text-[13px] text-text-muted">
           Images, video, audio, PDF/docs · up to {formatFileSize(MAX_FILE_SIZE_BYTES)}
         </p>
       </div>
@@ -358,19 +360,16 @@ function FilesPage() {
       {uploads.length > 0 ? (
         <div className="space-y-2">
           {uploads.map((u) => (
-            <div
-              key={u.id}
-              className="flex items-center gap-4 rounded-lg border border-border bg-surface px-4 py-3"
-            >
+            <div key={u.id} className="flex items-center gap-4 rounded-2xl bg-surface px-4 py-3">
               {u.status === "error" ? (
                 <AlertCircle className="size-4 shrink-0 text-danger" />
               ) : (
-                <FileIcon className="size-4 shrink-0 text-text-subtle" />
+                <FileIcon className="size-4 shrink-0 text-text-muted" />
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[12px] text-foreground">{u.fileName}</p>
                 {u.status === "error" ? (
-                  <p className="mt-1 text-[11px] text-danger">{u.error}</p>
+                  <p className="mt-1 text-[12px] text-danger">{u.error}</p>
                 ) : (
                   <Progress
                     aria-label="Upload progress"
@@ -380,13 +379,13 @@ function FilesPage() {
                 )}
               </div>
               {u.status === "uploading" ? (
-                <span className="font-mono text-[11px] text-text-subtle">{u.progress}%</span>
+                <span className="text-[12px] text-text-muted">{u.progress}%</span>
               ) : null}
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label={`Dismiss ${u.fileName}`}
-                className="size-7 text-text-subtle hover:text-foreground"
+                className="size-7 text-text-muted hover:text-foreground"
                 onClick={() => setUploads((prev) => prev.filter((x) => x.id !== u.id))}
               >
                 <X className="size-3.5" />
@@ -398,7 +397,7 @@ function FilesPage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -510,16 +509,13 @@ function FilesPage() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <EmptyState
-          icon={FilesIcon}
-          title="No files yet"
-          description="Upload your first asset to get started."
-          action={
-            <Button size="sm" className="gap-1.5" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="size-3.5" /> Upload files
-            </Button>
-          }
-        />
+        noFiles ? null : (
+          <EmptyState
+            icon={FilesIcon}
+            title="No files match"
+            description="Try another search or clear the filters."
+          />
+        )
       ) : view === "grid" ? (
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {filtered.map((f) => (
@@ -589,7 +585,7 @@ function FilesPage() {
                     <div className="flex flex-col items-center gap-2 py-8">
                       {(() => {
                         const Icon = typeIcon[previewFile.fileType as FileKind];
-                        return <Icon className="size-8 text-text-subtle" />;
+                        return <Icon className="size-8 text-text-muted" />;
                       })()}
                       <a
                         href={previewFile.url}
@@ -604,16 +600,16 @@ function FilesPage() {
                 </div>
                 <dl className="space-y-2 text-[12px]">
                   <div className="flex justify-between">
-                    <dt className="text-text-subtle">Type</dt>
+                    <dt className="text-text-muted">Type</dt>
                     <dd className="text-text-muted">{previewFile.mimeType}</dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-text-subtle">Size</dt>
+                    <dt className="text-text-muted">Size</dt>
                     <dd className="text-text-muted">{formatFileSize(previewFile.size)}</dd>
                   </div>
                   {previewFile.width && previewFile.height ? (
                     <div className="flex justify-between">
-                      <dt className="text-text-subtle">Dimensions</dt>
+                      <dt className="text-text-muted">Dimensions</dt>
                       <dd className="text-text-muted">
                         {previewFile.width} × {previewFile.height}
                       </dd>
@@ -720,7 +716,7 @@ function FilesPage() {
               {!projectLinkTarget?.projectId ? <span className="text-accent-brand">✓</span> : null}
             </button>
             {projectOptions.length === 0 ? (
-              <p className="px-3 py-2 text-[12px] text-text-subtle">
+              <p className="px-3 py-2 text-[12px] text-text-muted">
                 You don't have any projects yet.
               </p>
             ) : (
@@ -778,7 +774,7 @@ function FileMenu({
           variant="ghost"
           size="icon"
           aria-label="File options"
-          className="size-7 text-text-subtle hover:text-foreground"
+          className="size-7 text-text-muted hover:text-foreground"
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -854,18 +850,18 @@ function FileCard({
         {file.fileType === "image" ? (
           <img src={file.url} alt={file.name} className="h-full w-full object-cover" />
         ) : (
-          <Icon className="size-6 text-text-subtle" />
+          <Icon className="size-6 text-text-muted" />
         )}
       </div>
       <div>
         <p className="truncate text-[12px] text-foreground">{file.name}</p>
         {projectName ? (
-          <p className="mt-0.5 flex items-center gap-1 truncate text-[10px] text-text-subtle">
+          <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-text-muted">
             <FolderKanban className="size-3 shrink-0" /> {projectName}
           </p>
         ) : null}
         <div className="mt-1 flex items-center justify-between">
-          <p className="font-mono text-[10px] text-text-subtle">{formatFileSize(file.size)}</p>
+          <p className="text-[12px] text-text-muted">{formatFileSize(file.size)}</p>
           <button
             type="button"
             onClick={(e) => {
@@ -920,17 +916,17 @@ function FileRow({
         onClick={(e) => e.stopPropagation()}
         onCheckedChange={onToggleSelect}
       />
-      <Icon className="size-4 shrink-0 text-text-subtle" />
+      <Icon className="size-4 shrink-0 text-text-muted" />
       <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{file.name}</p>
       {projectName ? (
-        <span className="hidden max-w-32 shrink-0 items-center gap-1 truncate text-[11px] text-text-subtle lg:flex">
+        <span className="hidden max-w-32 shrink-0 items-center gap-1 truncate text-[12px] text-text-muted lg:flex">
           <FolderKanban className="size-3 shrink-0" /> {projectName}
         </span>
       ) : null}
-      <span className="hidden w-20 shrink-0 font-mono text-[11px] text-text-subtle sm:block">
+      <span className="hidden w-20 shrink-0 text-[12px] text-text-muted sm:block">
         {formatFileSize(file.size)}
       </span>
-      <span className="hidden w-28 shrink-0 font-mono text-[11px] text-text-subtle md:block">
+      <span className="hidden w-28 shrink-0 text-[12px] text-text-muted md:block">
         {format(new Date(file.updatedAt), "MMM d, yyyy")}
       </span>
       <button

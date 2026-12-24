@@ -25,14 +25,14 @@ export function PaidFeatureLock({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div className={cn("relative inline-block", className)}>
-          <div aria-disabled className="pointer-events-none opacity-50">
-            {children}
-          </div>
-          <span className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex items-center gap-1 rounded-md border border-accent-brand/30 bg-accent-tint px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-accent-brand">
-            <Lock className="size-2.5" />
+        <div className={cn("inline-flex items-center gap-2", className)}>
+          <span className="inline-flex items-center gap-1 rounded-full bg-accent-tint px-2 py-0.5 text-[12px] font-medium text-accent-brand">
+            <Lock className="size-3" aria-hidden="true" />
             Pro
           </span>
+          <div aria-disabled className="pointer-events-none flex-1 opacity-50">
+            {children}
+          </div>
         </div>
       </TooltipTrigger>
       <TooltipContent>Upgrade to Pro to unlock {label}</TooltipContent>

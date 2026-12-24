@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { panelFooter, panelGroups, type NavItem } from "@/lib/navigation";
 import { Monogram, Wordmark } from "@/components/brand/logo";
+import { PANEL_PAGES } from "@/components/app/page-panel";
 import { Launcher } from "@/components/app/page-icons";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { cn } from "@/lib/utils";
@@ -58,12 +59,17 @@ export function SidebarNav({
   onToggle,
   onNavigate,
   sheet = false,
+  slotRef,
 }: {
   collapsed?: boolean;
   onToggle?: () => void;
   onNavigate?: () => void;
   sheet?: boolean;
+  /** Receives the element a studio or the chat fills with its own controls. */
+  slotRef?: (el: HTMLElement | null) => void;
 }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pagePanel = !sheet && !collapsed && PANEL_PAGES.has(pathname);
   const { data: session } = useSession();
   const user = session?.user;
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
@@ -72,9 +78,7 @@ export function SidebarNav({
     <div
       className={cn(
         "flex flex-col",
-        sheet
-          ? "gap-4 px-3 pb-6 pt-14"
-          : "h-full rounded-3xl bg-sidebar p-3 shadow-[inset_0_0_0_1px_var(--border)]",
+        sheet ? "gap-4 px-3 pb-6 pt-14" : "glass h-full rounded-3xl p-3",
       )}
     >
       {sheet ? (
@@ -103,39 +107,72 @@ export function SidebarNav({
         </div>
       )}
 
-      <nav aria-label="Primary" className={cn("flex-1", !sheet && "overflow-y-auto")}>
-        {panelGroups.map((group, i) => (
-          <ul key={group[0]?.to} className={cn("space-y-0.5", i > 0 && "mt-6")}>
-            {group.map((item) => (
-              <PanelRow key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+      {pagePanel ? (
+        <>
+          <div ref={slotRef} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-2 pb-3" />
+          <nav aria-label="Primary" className="shrink-0 border-t border-border-subtle pt-2">
+            <ul className="flex justify-between">
+              {[...panelGroups.flat(), ...panelFooter].map((item) => (
+                <li key={item.to}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Link
+                        to={item.to}
+                        aria-label={item.label}
+                        className="grid h-11 w-[30px] place-items-center rounded-xl text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                      >
+                        <item.icon className="size-[18px]" strokeWidth={1.7} aria-hidden="true" />
+                      </Link>
+                    </TooltipTrigger>
+                    <TooltipContent>{item.label}</TooltipContent>
+                  </Tooltip>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </>
+      ) : (
+        <>
+          <nav aria-label="Primary" className={cn("flex-1", !sheet && "overflow-y-auto")}>
+            {panelGroups.map((group, i) => (
+              <ul key={group[0]?.to} className={cn("space-y-0.5", i > 0 && "mt-6")}>
+                {group.map((item) => (
+                  <PanelRow
+                    key={item.to}
+                    item={item}
+                    collapsed={collapsed}
+                    onNavigate={onNavigate}
+                  />
+                ))}
+              </ul>
             ))}
-          </ul>
-        ))}
-      </nav>
+          </nav>
 
-      <div className={cn("shrink-0", !sheet && "pt-3")}>
-        <ul className="space-y-0.5">
-          {panelFooter.map((item) => (
-            <PanelRow key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
-          ))}
-        </ul>
-        <Link
-          to="/profile"
-          {...(onNavigate ? { onClick: onNavigate } : {})}
-          {...(collapsed ? { "aria-label": "Profile" } : {})}
-          className={cn(rowClass, "mt-0.5 h-14 px-2", collapsed && "justify-center px-0")}
-        >
-          <UserAvatar />
-          {collapsed ? null : (
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-foreground">{user?.name ?? "Loading…"}</span>
-              <span className="block truncate text-[12px] font-normal text-text-muted">
-                {user?.email ?? ""}
-              </span>
-            </span>
-          )}
-        </Link>
-      </div>
+          <div className={cn("shrink-0", !sheet && "pt-3")}>
+            <ul className="space-y-0.5">
+              {panelFooter.map((item) => (
+                <PanelRow key={item.to} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+              ))}
+            </ul>
+            <Link
+              to="/profile"
+              {...(onNavigate ? { onClick: onNavigate } : {})}
+              {...(collapsed ? { "aria-label": "Profile" } : {})}
+              className={cn(rowClass, "mt-0.5 h-14 px-2", collapsed && "justify-center px-0")}
+            >
+              <UserAvatar />
+              {collapsed ? null : (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-foreground">{user?.name ?? "Loading…"}</span>
+                  <span className="block truncate text-[12px] font-normal text-text-muted">
+                    {user?.email ?? ""}
+                  </span>
+                </span>
+              )}
+            </Link>
+          </div>
+        </>
+      )}
     </div>
   );
 }

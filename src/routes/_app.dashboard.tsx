@@ -267,7 +267,7 @@ function DashboardPage() {
             <EmptyState
               icon={FolderKanban}
               title="No projects yet"
-              description="Projects group everything you make — briefs, scripts, assets and schedule — into one surface."
+              description="A project keeps scripts, images and dates together."
               action={
                 <Button asChild variant="outline" size="sm">
                   <Link to="/projects">Create your first project</Link>
@@ -333,7 +333,7 @@ function DashboardPage() {
             <EmptyState
               icon={Sparkles}
               title="No generations yet"
-              description="Scripts, images, thumbnails and chat replies you generate will be listed here with their credit cost."
+              description="What you make with AI is listed here with its cost."
               action={
                 <Button asChild variant="outline" size="sm">
                   <Link to="/chat">Open AI chat</Link>
@@ -379,7 +379,7 @@ function DashboardPage() {
             <EmptyState
               icon={History}
               title="Nothing has happened yet"
-              description="Generations, edits and shares will appear here as a chronological trail of your work."
+              description="Your latest work shows up here."
             />
           )}
         </div>

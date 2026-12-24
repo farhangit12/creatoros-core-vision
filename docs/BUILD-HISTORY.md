@@ -719,3 +719,12 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Dashboard:** one starting point (greeting, icons, command bar), then the latest real project and AI result. Every older section is kept below; the repeated shortcut cards became the icons.
 - **Landing hero:** the mountain with a day-to-night theme switch, drifting clouds and a row of tool links. All text and sections kept.
 - **Budget:** CSS limit raised from 14 to 17 KB for two themes and the hero. JavaScript limits unchanged.
+
+## 2026-12-24 -- Redesign step 2: one world, tidy studios (`claude/frontend-phase1`, not merged)
+
+- **Background:** the mountain is now behind every page, day and night, with see-through cards on top.
+- **Studios and AI Chat:** rebuilt on one shared layout (`page-panel.tsx`, `studio-kit.tsx`, `studio-results.tsx`, `reference-image.tsx`). Nothing was removed except repeats and one icon that did nothing. Models, prices and limits are unchanged.
+- **Empty space:** slim empty states, wider pages, Planner controls on one row, one upload area in Files.
+- **Bugs fixed:** "Lock aspect ratio" forced 4:5, so exporting any other shape cropped it. Changing platform could keep a shape that platform does not support.
+- **Smarter default:** a single result opens for editing by itself.
+- **Known, waiting for the owner:** Image Studio's negative prompt is never sent to the image model; its colour sliders and the thumbnail text only change the preview, not the exported file (the page now says so).

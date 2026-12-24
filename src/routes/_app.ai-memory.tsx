@@ -59,7 +59,7 @@ function AiMemoryPage() {
     <div className="space-y-8">
       <PageHeader
         title="AI Memory"
-        description="Short notes the AI can look up when it chats with you or runs an agent. Only you can see them. If server embeddings aren't configured, matching falls back to plain keywords."
+        description="Short notes the AI can look up when it chats with you or runs an agent. Only you can see them."
       />
 
       <form
@@ -78,7 +78,7 @@ function AiMemoryPage() {
           aria-label="New memory"
         />
         <div className="flex items-center justify-between">
-          <span className="text-xs text-text-subtle">
+          <span className="text-xs text-text-muted">
             {draft.length}/{MAX_LENGTH}
           </span>
           <Button type="submit" disabled={!trimmed || addMutation.isPending}>
@@ -92,7 +92,7 @@ function AiMemoryPage() {
       ) : memories.isError ? (
         <p className="text-sm text-danger">Couldn't load your memories. Try refreshing.</p>
       ) : memories.data && memories.data.length > 0 ? (
-        <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
+        <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
           {memories.data.map((memory) => (
             <li key={memory.id} className="flex items-start justify-between gap-4 px-5 py-4">
               <p className="whitespace-pre-wrap text-sm text-foreground">{memory.content}</p>

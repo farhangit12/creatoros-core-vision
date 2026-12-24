@@ -68,14 +68,12 @@ export const Route = createFileRoute("/_app/projects/")({
       { title: "Projects — CreatorOS AI" },
       {
         name: "description",
-        content:
-          "Every deliverable, client and campaign in one operating surface — with search, filters and status.",
+        content: "Everything you are working on, in one place.",
       },
       { property: "og:title", content: "Projects — CreatorOS AI" },
       {
         property: "og:description",
-        content:
-          "Every deliverable, client and campaign in one operating surface — with search, filters and status.",
+        content: "Everything you are working on, in one place.",
       },
     ],
   }),
@@ -283,10 +281,10 @@ function ProjectsPage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHeader
         title="Projects"
-        description="Every deliverable, client and campaign in one operating surface — with search, filters and status."
+        description="Everything you are working on, in one place."
         actions={
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
             <DialogTrigger asChild>
@@ -401,7 +399,7 @@ function ProjectsPage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -469,10 +467,7 @@ function ProjectsPage() {
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }, (_, i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
-            >
+            <div key={i} className="flex flex-col gap-3 rounded-3xl bg-surface p-4">
               <WireLine className="h-24 rounded-lg" />
               <WireLine className="h-4 w-2/3" />
               <WireLine className="h-3 w-1/3" />
@@ -604,7 +599,7 @@ function ProjectActionsMenu({
           variant="ghost"
           size="icon"
           aria-label="Project options"
-          className="size-7 text-text-subtle hover:text-foreground"
+          className="size-7 text-text-muted hover:text-foreground"
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -651,7 +646,7 @@ function ProjectCard({
     <Link
       to="/projects/$projectId"
       params={{ projectId: project.id }}
-      className="group flex flex-col rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-accent-brand/40"
+      className="group flex flex-col rounded-3xl bg-surface transition-colors duration-150 hover:bg-surface-3"
     >
       <div
         className={cn(
@@ -700,7 +695,7 @@ function ProjectCard({
           <StatusPill tone={statusTone[project.status as ProjectStatus]}>
             {project.status}
           </StatusPill>
-          <span className="font-mono text-[11px] text-text-subtle">
+          <span className="text-[12px] text-text-muted">
             {lastModifiedLabel(project.updatedAt)}
           </span>
         </div>
@@ -710,14 +705,14 @@ function ProjectCard({
             value={project.progress}
             className="h-1.5"
           />
-          <p className="font-mono text-[10px] text-text-subtle">{project.progress}% complete</p>
+          <p className="text-[12px] text-text-muted">{project.progress}% complete</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {project.tags.map((t) => (
             <Badge
               key={t}
               variant="secondary"
-              className="bg-surface-2 font-mono text-[10px] font-normal text-text-muted"
+              className="bg-surface-2 text-[12px] font-normal text-text-muted"
             >
               {t}
             </Badge>
@@ -752,7 +747,7 @@ function ProjectRow({
       <div className={cn("size-9 shrink-0 rounded-lg", project.cover ?? "bg-surface-3")} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-medium text-foreground">{project.name}</p>
-        <p className="truncate text-[12px] text-text-subtle">
+        <p className="truncate text-[12px] text-text-muted">
           {project.description || "No description yet."}
         </p>
       </div>
@@ -769,7 +764,7 @@ function ProjectRow({
       >
         {project.status}
       </StatusPill>
-      <span className="hidden w-24 shrink-0 font-mono text-[11px] text-text-subtle md:block">
+      <span className="hidden w-24 shrink-0 text-[12px] text-text-muted md:block">
         {lastModifiedLabel(project.updatedAt)}
       </span>
       <button

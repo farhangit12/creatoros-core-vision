@@ -202,7 +202,7 @@ function LoginPage() {
           <div className="space-y-2">
             <Label htmlFor="twoFactorCode">{useBackupCode ? "Backup code" : "6-digit code"}</Label>
             <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle" />
+              <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
               <Input
                 id="twoFactorCode"
                 autoComplete="one-time-code"
@@ -322,7 +322,7 @@ function LoginPage() {
               type="button"
               onClick={() => setShow((v) => !v)}
               aria-label={show ? "Hide password" : "Show password"}
-              className="absolute right-1 top-1 grid size-8 place-items-center rounded-md text-text-subtle transition-colors hover:text-foreground"
+              className="absolute right-1 top-1 grid size-8 place-items-center rounded-md text-text-muted transition-colors hover:text-foreground"
             >
               {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
@@ -354,9 +354,7 @@ function LoginPage() {
 
       <div className="my-5 flex items-center gap-3" aria-hidden>
         <div className="h-px flex-1 bg-border" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-          or
-        </span>
+        <span className="text-[12px] text-text-muted">or</span>
         <div className="h-px flex-1 bg-border" />
       </div>
 

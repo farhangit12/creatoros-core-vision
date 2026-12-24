@@ -344,7 +344,7 @@ function ProfilePage() {
   const joined = profile ? format(profile.createdAt, "MMMM yyyy") : "";
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
         title="Profile"
         description="How you appear across CreatorOS."
@@ -417,7 +417,7 @@ function ProfilePage() {
               className="size-16 shrink-0 rounded-2xl object-cover"
             />
           ) : (
-            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface-3 font-mono text-[18px] text-foreground">
+            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface-3 text-[18px] tabular-nums text-foreground">
               {initialsFor(displayName)}
             </span>
           )}
@@ -478,7 +478,7 @@ function ProfilePage() {
       <section>
         <SectionLabel>Profile information</SectionLabel>
         {isLoading ? (
-          <div className="grid gap-6 rounded-xl border border-border bg-surface p-7 md:grid-cols-2">
+          <div className="grid gap-6 rounded-3xl bg-surface p-7 md:grid-cols-2">
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="space-y-2">
                 <WireLine className="h-3 w-20" />
@@ -487,7 +487,7 @@ function ProfilePage() {
             ))}
           </div>
         ) : (
-          <div className="grid gap-6 rounded-xl border border-border bg-surface p-7 md:grid-cols-2">
+          <div className="grid gap-6 rounded-3xl bg-surface p-7 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="fullname">Full name</Label>
               <Input
@@ -513,7 +513,7 @@ function ProfilePage() {
               ) : editing &&
                 profile &&
                 email.trim().toLowerCase() !== profile.email.toLowerCase() ? (
-                <p className="text-xs text-text-subtle">
+                <p className="text-xs text-text-muted">
                   You'll need to confirm this from a link sent to the new address before it takes
                   effect.
                 </p>
@@ -555,13 +555,13 @@ function ProfilePage() {
 
       <section>
         <SectionLabel>Security</SectionLabel>
-        <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
+        <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
           <li className="flex items-center justify-between gap-4 px-5 py-4">
             <span className="flex min-w-0 items-center gap-3">
-              <KeyRound className="size-4 shrink-0 text-text-subtle" />
+              <KeyRound className="size-4 shrink-0 text-text-muted" />
               <span className="min-w-0">
                 <span className="block text-[14px] text-foreground">Password</span>
-                <span className="text-[13px] text-text-subtle">
+                <span className="text-[13px] text-text-muted">
                   Change the password for this account
                 </span>
               </span>
@@ -573,9 +573,7 @@ function ProfilePage() {
               <LogOut className="size-4 shrink-0 text-danger" />
               <span className="min-w-0">
                 <span className="block text-[14px] text-foreground">Sign out</span>
-                <span className="text-[13px] text-text-subtle">
-                  End this session on all devices
-                </span>
+                <span className="text-[13px] text-text-muted">End this session on all devices</span>
               </span>
             </span>
             <Button

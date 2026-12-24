@@ -50,7 +50,7 @@ function KnowledgeBasePage() {
     <div className="space-y-8">
       <PageHeader
         title="Knowledge Base"
-        description="Index your text and PDF files so the AI can look things up in them while you chat. Only .txt and .pdf files can be indexed. If server embeddings aren't configured, matching falls back to plain keywords."
+        description="Index your text and PDF files so the AI can look things up in them while you chat. Only .txt and .pdf files can be indexed."
       />
 
       {loading ? (
@@ -69,7 +69,7 @@ function KnowledgeBasePage() {
           }
         />
       ) : (
-        <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
+        <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
           {indexable.map((file) => {
             const chunks = chunkCounts.get(file.id) ?? 0;
             const pending = indexMutation.isPending && indexMutation.variables === file.id;
@@ -77,7 +77,7 @@ function KnowledgeBasePage() {
               <li key={file.id} className="flex items-center justify-between gap-4 px-5 py-4">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
-                  <p className="mt-1 text-xs text-text-subtle">
+                  <p className="mt-1 text-xs text-text-muted">
                     {chunks > 0 ? `Indexed · ${chunks} passages` : "Not indexed"}
                   </p>
                 </div>

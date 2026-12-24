@@ -141,10 +141,10 @@ function ContentRow({
   unlinking: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border border-border bg-surface px-4 py-3">
+    <div className="flex items-center justify-between gap-4 rounded-2xl bg-surface px-4 py-3">
       <div className="min-w-0">
         <p className="truncate text-[13px] font-medium text-foreground">{title}</p>
-        <p className="font-mono text-[11px] text-text-subtle">{meta}</p>
+        <p className="text-[12px] text-text-muted">{meta}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {onOpen ? (
@@ -152,7 +152,7 @@ function ContentRow({
             variant="ghost"
             size="icon"
             aria-label={`Open ${title}`}
-            className="size-7 text-text-subtle hover:text-foreground"
+            className="size-7 text-text-muted hover:text-foreground"
             onClick={onOpen}
           >
             <ExternalLink className="size-3.5" />
@@ -162,7 +162,7 @@ function ContentRow({
           variant="ghost"
           size="icon"
           aria-label={`Unlink ${title}`}
-          className="size-7 text-text-subtle hover:text-danger"
+          className="size-7 text-text-muted hover:text-danger"
           onClick={onUnlink}
           disabled={unlinking}
         >
@@ -206,20 +206,20 @@ function LinkExistingDialog<T extends { id: string }>({
         </DialogHeader>
         <div className="max-h-80 space-y-2 overflow-y-auto py-2">
           {isLoading ? (
-            <p className="py-6 text-center text-[13px] text-text-subtle">Loading…</p>
+            <p className="py-6 text-center text-[13px] text-text-muted">Loading…</p>
           ) : items.length === 0 ? (
-            <p className="py-6 text-center text-[13px] text-text-subtle">
+            <p className="py-6 text-center text-[13px] text-text-muted">
               Nothing unlinked is available yet.
             </p>
           ) : (
             items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-3 py-2"
               >
                 <div className="min-w-0">
                   <p className="truncate text-[13px] text-foreground">{renderLabel(item)}</p>
-                  <p className="font-mono text-[11px] text-text-subtle">{renderMeta(item)}</p>
+                  <p className="text-[12px] text-text-muted">{renderMeta(item)}</p>
                 </div>
                 <Button
                   size="sm"
@@ -646,9 +646,7 @@ function ProjectDetailPage() {
               </h1>
               <StatusPill tone={statusTone[status]}>{status}</StatusPill>
               {project.template ? (
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                  {project.template}
-                </span>
+                <span className="text-[12px] text-text-muted">{project.template}</span>
               ) : null}
             </div>
             <div className="mt-3 flex items-center gap-3">
@@ -657,7 +655,7 @@ function ProjectDetailPage() {
                 value={project.progress}
                 className="h-1.5 w-40"
               />
-              <span className="font-mono text-[11px] text-text-subtle">
+              <span className="text-[12px] text-text-muted">
                 {project.progress}% · updated{" "}
                 {formatDistanceToNow(project.updatedAt, { addSuffix: true })}
               </span>
@@ -713,42 +711,32 @@ function ProjectDetailPage() {
 
         <TabsContent value="overview" className="space-y-6 pt-6">
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                Assets
-              </p>
+            <div className="rounded-3xl bg-surface p-4">
+              <p className="text-[12px] text-text-muted">Assets</p>
               <p className="mt-2 text-[22px] font-medium text-foreground">
                 {overview?.assetsCount ?? "—"}
               </p>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                Scripts
-              </p>
+            <div className="rounded-3xl bg-surface p-4">
+              <p className="text-[12px] text-text-muted">Scripts</p>
               <p className="mt-2 text-[22px] font-medium text-foreground">
                 {overview?.scriptsCount ?? "—"}
               </p>
             </div>
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                Files
-              </p>
+            <div className="rounded-3xl bg-surface p-4">
+              <p className="text-[12px] text-text-muted">Files</p>
               <p className="mt-2 text-[22px] font-medium text-foreground">
                 {overview?.filesCount ?? "—"}
               </p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-surface p-5">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-              Description
-            </p>
+          <div className="rounded-3xl bg-surface p-5">
+            <p className="text-[12px] text-text-muted">Description</p>
             <p className="mt-2 text-[13px] leading-relaxed text-text-muted">
               {project.description || "No description yet."}
             </p>
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-              Next scheduled
-            </p>
+            <p className="mt-4 text-[12px] text-text-muted">Next scheduled</p>
             {overview?.nextMilestone ? (
               <p className="mt-2 text-[13px] text-text-muted">
                 {overview.nextMilestone.title} —{" "}
@@ -770,9 +758,7 @@ function ProjectDetailPage() {
           </div>
 
           <div>
-            <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-              Quick actions
-            </p>
+            <p className="mb-3 text-[12px] text-text-muted">Quick actions</p>
             <ContextActions
               actions={[
                 {
@@ -881,10 +867,7 @@ function ProjectDetailPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {imagesQuery.data.map((img) => (
-                <div
-                  key={img.id}
-                  className="overflow-hidden rounded-xl border border-border bg-surface"
-                >
+                <div key={img.id} className="overflow-hidden rounded-3xl bg-surface">
                   <img
                     src={img.url}
                     alt={img.prompt ?? "Generated image"}
@@ -895,7 +878,7 @@ function ProjectDetailPage() {
                       <p className="truncate text-[13px] font-medium text-foreground">
                         {img.prompt ?? "Untitled"}
                       </p>
-                      <p className="font-mono text-[11px] text-text-subtle">
+                      <p className="text-[12px] text-text-muted">
                         {img.width && img.height
                           ? `${img.width}×${img.height}`
                           : timeAgo(img.createdAt)}
@@ -906,7 +889,7 @@ function ProjectDetailPage() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Open ${img.prompt ?? "image"}`}
-                        className="size-7 text-text-subtle hover:text-foreground"
+                        className="size-7 text-text-muted hover:text-foreground"
                         onClick={() => window.open(img.url, "_blank", "noopener,noreferrer")}
                       >
                         <ExternalLink className="size-3.5" />
@@ -915,7 +898,7 @@ function ProjectDetailPage() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Unlink ${img.prompt ?? "image"}`}
-                        className="size-7 text-text-subtle hover:text-danger"
+                        className="size-7 text-text-muted hover:text-danger"
                         onClick={() => unlinkAsset(img.id)}
                         disabled={unlinkingId === img.id}
                       >
@@ -960,10 +943,7 @@ function ProjectDetailPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {thumbnailsQuery.data.map((t) => (
-                <div
-                  key={t.id}
-                  className="overflow-hidden rounded-xl border border-border bg-surface"
-                >
+                <div key={t.id} className="overflow-hidden rounded-3xl bg-surface">
                   <img
                     src={t.url}
                     alt={t.prompt ?? "Generated thumbnail"}
@@ -974,7 +954,7 @@ function ProjectDetailPage() {
                       <p className="truncate text-[13px] font-medium text-foreground">
                         {t.prompt ?? "Untitled"}
                       </p>
-                      <p className="font-mono text-[11px] text-text-subtle">
+                      <p className="text-[12px] text-text-muted">
                         {t.width && t.height ? `${t.width}×${t.height}` : timeAgo(t.createdAt)}
                       </p>
                     </div>
@@ -983,7 +963,7 @@ function ProjectDetailPage() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Open ${t.prompt ?? "thumbnail"}`}
-                        className="size-7 text-text-subtle hover:text-foreground"
+                        className="size-7 text-text-muted hover:text-foreground"
                         onClick={() => window.open(t.url, "_blank", "noopener,noreferrer")}
                       >
                         <ExternalLink className="size-3.5" />
@@ -992,7 +972,7 @@ function ProjectDetailPage() {
                         variant="ghost"
                         size="icon"
                         aria-label={`Unlink ${t.prompt ?? "thumbnail"}`}
-                        className="size-7 text-text-subtle hover:text-danger"
+                        className="size-7 text-text-muted hover:text-danger"
                         onClick={() => unlinkAsset(t.id)}
                         disabled={unlinkingId === t.id}
                       >
@@ -1046,12 +1026,12 @@ function ProjectDetailPage() {
             )}
           >
             {uploading ? (
-              <Loader2 className="size-5 animate-spin text-text-subtle" />
+              <Loader2 className="size-5 animate-spin text-text-muted" />
             ) : (
-              <Upload className="size-5 text-text-subtle" />
+              <Upload className="size-5 text-text-muted" />
             )}
             <p className="text-[13px] text-foreground">Drag a file here or click to browse</p>
-            <p className="font-mono text-[11px] text-text-subtle">
+            <p className="text-[12px] text-text-muted">
               up to {formatFileSize(MAX_FILE_SIZE_BYTES)}
             </p>
           </div>
@@ -1136,7 +1116,7 @@ function ProjectDetailPage() {
             <EmptyState
               icon={History}
               title="Nothing has happened yet"
-              description="Linking content, saving settings and archiving will appear here as a real, chronological trail."
+              description="Changes to this project show up here."
             />
           ) : (
             <ol className="space-y-5 border-l border-border-subtle pl-5">
@@ -1147,7 +1127,7 @@ function ProjectDetailPage() {
                     {a.action}
                     {a.detail ? <span className="text-text-muted"> — {a.detail}</span> : null}
                   </p>
-                  <p className="font-mono text-[11px] text-text-subtle">{timeAgo(a.createdAt)}</p>
+                  <p className="text-[12px] text-text-muted">{timeAgo(a.createdAt)}</p>
                 </li>
               ))}
             </ol>
@@ -1155,7 +1135,7 @@ function ProjectDetailPage() {
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6 pt-6">
-          <div className="max-w-lg space-y-4 rounded-xl border border-border bg-surface p-5">
+          <div className="max-w-lg space-y-4 rounded-3xl bg-surface p-5">
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
@@ -1195,7 +1175,7 @@ function ProjectDetailPage() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-[13px] text-foreground">Archive this project</p>
-                <p className="text-[12px] text-text-subtle">
+                <p className="text-[12px] text-text-muted">
                   Hide it from the active list without deleting anything.
                 </p>
               </div>
@@ -1211,7 +1191,7 @@ function ProjectDetailPage() {
             <div className="flex items-center justify-between gap-4 border-t border-danger/20 pt-4">
               <div>
                 <p className="text-[13px] text-foreground">Delete this project</p>
-                <p className="text-[12px] text-text-subtle">
+                <p className="text-[12px] text-text-muted">
                   Permanently remove the project and all associated assets.
                 </p>
               </div>
@@ -1303,7 +1283,7 @@ function ProjectDetailPage() {
                   {option.recommended ? (
                     <Badge
                       variant="secondary"
-                      className="bg-surface-2 text-[10px] font-normal text-text-muted"
+                      className="bg-surface-2 text-[12px] font-normal text-text-muted"
                     >
                       Recommended
                     </Badge>
@@ -1311,9 +1291,7 @@ function ProjectDetailPage() {
                 </div>
                 {option.sections.map((section) => (
                   <div key={section.id}>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                      {section.label}
-                    </p>
+                    <p className="text-[12px] text-text-muted">{section.label}</p>
                     <p className="mt-1 whitespace-pre-wrap text-[13px] leading-relaxed text-text-muted">
                       {section.text}
                     </p>

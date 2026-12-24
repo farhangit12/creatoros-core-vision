@@ -88,11 +88,11 @@ type GenerationRow = Awaited<ReturnType<typeof listGenerations>>[number];
 
 function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyMessage: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="overflow-hidden rounded-3xl bg-surface">
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="AI generations">
         <table className="w-full text-left text-[13px]">
           <thead>
-            <tr className="border-b border-border-subtle text-text-subtle">
+            <tr className="border-b border-border-subtle text-text-muted">
               <th className="px-5 py-3 font-normal">Feature</th>
               <th className="px-5 py-3 font-normal">Status</th>
               <th className="px-5 py-3 font-normal">Model</th>
@@ -104,7 +104,7 @@ function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyM
           <tbody className="divide-y divide-border-subtle">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-6 text-center text-[12px] text-text-subtle">
+                <td colSpan={6} className="px-5 py-6 text-center text-[12px] text-text-muted">
                   {emptyMessage}
                 </td>
               </tr>
@@ -127,7 +127,7 @@ function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyM
                     <td className="px-5 py-3 font-mono text-text-muted">
                       {formatCostMicros(g.costMicros)}
                     </td>
-                    <td className="px-5 py-3 font-mono text-[11px] text-text-subtle">
+                    <td className="px-5 py-3 text-[12px] text-text-muted">
                       {formatGenerationTimestamp(g.createdAt)}
                     </td>
                   </tr>
@@ -184,10 +184,10 @@ function AiUsagePage() {
   );
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
         title="AI Usage & Credits"
-        description="Track how your workspace uses AI across Chat, Script Studio, Image Studio and Thumbnail Studio."
+        description="What you have made with AI, and the credits you have left."
         actions={
           <Button asChild size="sm" variant="outline">
             <Link to="/billing">Billing</Link>
@@ -197,11 +197,11 @@ function AiUsagePage() {
 
       <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-[1.5fr_1fr]">
         <div className="bg-surface p-7">
-          <div className="flex items-center gap-2 text-text-subtle">
+          <div className="flex items-center gap-2 text-text-muted">
             <Gauge className="size-4 text-accent-brand" />
             <span className="label-eyebrow">Total generations</span>
           </div>
-          <p className="mt-5 font-mono text-[36px] leading-none tracking-[-0.03em] text-foreground">
+          <p className="mt-5 text-[36px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
             {(summary?.totalGenerations ?? generations.length).toLocaleString()}
           </p>
           <p className="mt-2 text-[13px] text-text-muted">
@@ -212,7 +212,7 @@ function AiUsagePage() {
               {formatCostMicros(summary?.totalCostMicros)}
             </span>{" "}
             estimated provider cost
-            <span className="ml-1.5 text-[11px] text-text-subtle">
+            <span className="ml-1.5 text-[12px] text-text-muted">
               (Groq pricing estimated from published rates; Cloudflare image cost is exact)
             </span>
           </p>
@@ -256,13 +256,13 @@ function AiUsagePage() {
               <button
                 type="button"
                 onClick={() => setActiveFeature(null)}
-                className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-accent-brand hover:underline"
+                className="flex items-center gap-1 text-[12px] text-accent-brand hover:underline"
               >
                 <X className="size-3" />
                 Clear filter
               </button>
             ) : (
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+              <span className="text-[12px] text-text-muted">
                 click a feature to filter the log below
               </span>
             )
@@ -298,7 +298,7 @@ function AiUsagePage() {
                   <Icon className="size-4" />
                 </span>
                 <div>
-                  <p className="font-mono text-[22px] leading-none tracking-[-0.02em] text-foreground">
+                  <p className="text-[22px] tabular-nums leading-none tracking-[-0.02em] text-foreground">
                     {c.value.toLocaleString()}
                   </p>
                   <p className="mt-2 text-[13px] text-text-muted">{c.label}</p>
@@ -313,7 +313,7 @@ function AiUsagePage() {
         <SectionLabel
           aside={
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
+              <span className="text-[12px] text-text-muted">
                 {activeFeature
                   ? `filtered · ${FEATURE_META[activeFeature].label}`
                   : "per-generation log"}
@@ -322,7 +322,7 @@ function AiUsagePage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 px-2 text-[12px] font-normal text-text-subtle hover:text-foreground"
+                  className="h-7 px-2 text-[12px] font-normal text-text-muted hover:text-foreground"
                   onClick={() => setViewAllOpen(true)}
                 >
                   View all ({filteredGenerations.length})
@@ -342,7 +342,7 @@ function AiUsagePage() {
           }
         />
         {generations.length >= MAX_ROWS ? (
-          <p className="mt-4 text-center text-[11px] text-text-subtle">
+          <p className="mt-4 text-center text-[12px] text-text-muted">
             Showing the most recent {MAX_ROWS} generations.
           </p>
         ) : null}

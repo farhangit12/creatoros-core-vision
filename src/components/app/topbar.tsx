@@ -57,10 +57,7 @@ export function Topbar({
   };
 
   return (
-    <header
-      style={{ viewTransitionName: "topbar" }}
-      className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-1 bg-gradient-to-b from-background from-60% to-transparent px-3 sm:px-6 lg:h-[76px] lg:px-8"
-    >
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-1 topbar px-3 sm:px-6 lg:h-[76px] lg:px-8">
       <button
         type="button"
         onClick={onOpenMobileNav}

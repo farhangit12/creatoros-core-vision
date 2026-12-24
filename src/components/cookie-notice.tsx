@@ -77,7 +77,7 @@ export function CookieNotice() {
                   features you're using.
                 </p>
               </div>
-              <span className="mt-0.5 shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-text-muted">
+              <span className="mt-0.5 shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[12px] font-medium text-text-muted">
                 Always on
               </span>
             </div>

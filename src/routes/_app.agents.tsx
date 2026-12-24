@@ -111,9 +111,9 @@ function AgentsPage() {
       </form>
 
       {activeRun ? (
-        <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
+        <section className="space-y-4 rounded-3xl bg-surface p-5">
           <div>
-            <p className="text-xs text-text-subtle">
+            <p className="text-xs text-text-muted">
               {STATUS_LABEL[activeRun.status] ?? activeRun.status}
             </p>
             <p className="mt-1 text-sm font-medium text-foreground">{activeRun.goal}</p>
@@ -174,7 +174,7 @@ function AgentsPage() {
         ) : runs.isError ? (
           <p className="text-sm text-danger">Couldn't load past runs.</p>
         ) : runs.data && runs.data.length > 0 ? (
-          <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
+          <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
             {runs.data.map((run) => (
               <li key={run.id}>
                 <button
@@ -183,7 +183,7 @@ function AgentsPage() {
                   onClick={() => openMutation.mutate(run.id)}
                 >
                   <span className="truncate text-sm text-foreground">{run.goal}</span>
-                  <span className="shrink-0 text-xs text-text-subtle">
+                  <span className="shrink-0 text-xs text-text-muted">
                     {STATUS_LABEL[run.status] ?? run.status}
                   </span>
                 </button>

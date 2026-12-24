@@ -24,19 +24,21 @@ Priority when rules conflict: accessibility and performance on low-end devices >
 
 One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching theme turns day into night while the mountain stays still. Both share layout, type, spacing, motion and components. Only the tokens change.
 
-| Role (token) | Light | Dark |
-|---|---|---|
-| background | #F6F7FB | #080D16 |
-| surface | #FFFFFF | #101826 |
-| surface-2 (raised) | #ECEFF7 | #172133 |
-| foreground | #1A2036 | #EDF1FA |
-| text-muted | #535C78 | #A3AEC6 |
-| accent-brand | #4656A6 | #8FA9F0 |
-| accent-warm | #A84A37 | #F0A48C |
-| primary (main button) | #1A2036 | #EDF1FA |
+| Role (token)                 | Light      | Dark         |
+| ---------------------------- | ---------- | ------------ |
+| background                   | #F6F7FB    | #080D16      |
+| surface                      | white, 66% | #101826, 66% |
+| surface-2 (inside a surface) | tint, 6%   | tint, 8%     |
+| foreground                   | #1A2036    | #EDF1FA      |
+| text-muted                   | #535C78    | #A3AEC6      |
+| accent-brand                 | #4656A6    | #8FA9F0      |
+| accent-warm                  | #A84A37    | #F0A48C      |
+| primary (main button)        | #1A2036    | #EDF1FA      |
 
 - About 90% neutral, 8% accent, 2% warm. One accent focus per screen.
-- The full picture is used on the landing page only (`public/hero`, under 200 KB each, one theme's picture at a time). Inside the app only its colours appear, on clean surfaces. No video, WebGL, canvas or parallax.
+- **One world on every page.** The landing hero shows the full picture (`public/hero/peak-*`, under 200 KB, one theme at a time). Every other page, public and in-app, has the same mountain as a fixed, dimmed sky (`sky-night`, `sky-day`, under 20 KB). Add the `horizon` class to a page wrapper; never put a plain `bg-background` over it. No video, WebGL, canvas or parallax.
+- **The sky is held to a safe brightness**, so muted text stays above 4.5:1 anywhere on it. If the pictures change, measure this again.
+- **Glass:** `bg-surface` is a see-through card on the pre-blurred sky. The `glass` class (real blur) is only for the panel, dock, command bar, menus, dialogs and the studio's main box. No glass card inside another glass card; inside a card use `bg-surface-2`. Turns solid when the person prefers reduced transparency.
 - Colours are named tokens (`src/styles.css`). No raw hex in components.
 - No gradient text, neon or purple gradients. No small label above a heading.
 - The theme follows the saved setting, with a manual switch on public pages and in the profile menu.
@@ -49,6 +51,9 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 - Balanced headlines (`text-wrap: balance`). Numbers use tabular figures.
 
 ## 5. Layout and space
+
+- **Studios and AI Chat share one layout.** Left panel: that page's options, rarely used ones under "More options", and a row of page icons at the bottom. Main area: title, one box saying what you are making with its price and one main button, then results, then the editor. On a phone, or with the panel closed, an "Options" button opens the same controls.
+- **No dead space.** An empty list is one slim row, never a tall box. Empty studios show recent real work and platform tips. One or two results share the row with the editor.
 
 - 8 px grid. Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96. More space above a heading than below.
 - Content width: 1120 px marketing, 1280 px app. Side gutter at least 16 px.
@@ -69,27 +74,27 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 
 Used only where it helps the person; every motion respects reduced motion and low-power mode, and is interruptible (CSS transitions, never locked keyframes on controls).
 
-| # | Principle | Where | Phase |
-|---|---|---|---|
-| 1 | Rolling numbers | credit balance and usage counts change by counting, not jumping | 2 |
-| 2 | Staggering | hero lines, steps, capability rows, chips (90 ms apart) | 1 done |
-| 3 | Exaggeration | mascot hover/tap overshoot easing, used on mascots only | 1 done |
-| 4 | Shared element transition | sign-in <-> sign-up card morph (View Transitions) | 1 done |
-| 5 | Origin awareness | panels open from the control that opened them (command bar results, menus) | 2 |
-| 6 | Morph | command bar grows into its results panel; page panels reflow, not teleport | 2 |
-| 7 | Scroll snap | template and style pickers only; never on page scroll | 3 |
-| 8 | Squash and stretch | mascots squash on hover/tap, then settle | 1 done |
-| 9 | Rubber banding | bottom sheets and drawers on touch | 2 |
-| 10 | Labor illusion | AI generation shows real steps ("reading your memory", "drafting"), only steps that truly happen | 3 |
-| 11 | Doherty threshold | every action gives feedback under 400 ms (pressed state, spinner, optimistic update) | all |
-| 12 | Anticipation | buttons dip before acting; arrow leans forward | 1 done |
-| 13 | Skeleton screens | app pages and lists while data loads, shaped like the final content | 2, 3 |
-| 14 | Fitts's law | 44 px minimum targets, primary action large and near the thumb on phones | all, nav done |
-| 15 | Von Restorff effect | one accent per screen: the primary action and the italic headline phrase | all |
-| 16 | Change blindness | after a command, a short note says what opened and offers Undo | 2 done |
-| 17 | Interruptible motion | a new command or click retargets running motion instead of waiting | all |
-| 18 | Peak-end rule | landing closes on the mascot trio; finished generations end on a clear "done" moment | 1 done, 3 |
-| 19 | Fling | swipe a card/sheet away with inertia on touch | 3 |
+| #   | Principle                 | Where                                                                                            | Phase         |
+| --- | ------------------------- | ------------------------------------------------------------------------------------------------ | ------------- |
+| 1   | Rolling numbers           | credit balance and usage counts change by counting, not jumping                                  | 2             |
+| 2   | Staggering                | hero lines, steps, capability rows, chips (90 ms apart)                                          | 1 done        |
+| 3   | Exaggeration              | mascot hover/tap overshoot easing, used on mascots only                                          | 1 done        |
+| 4   | Shared element transition | sign-in <-> sign-up card morph (View Transitions)                                                | 1 done        |
+| 5   | Origin awareness          | panels open from the control that opened them (command bar results, menus)                       | 2             |
+| 6   | Morph                     | command bar grows into its results panel; page panels reflow, not teleport                       | 2             |
+| 7   | Scroll snap               | template and style pickers only; never on page scroll                                            | 3             |
+| 8   | Squash and stretch        | mascots squash on hover/tap, then settle                                                         | 1 done        |
+| 9   | Rubber banding            | bottom sheets and drawers on touch                                                               | 2             |
+| 10  | Labor illusion            | AI generation shows real steps ("reading your memory", "drafting"), only steps that truly happen | 3             |
+| 11  | Doherty threshold         | every action gives feedback under 400 ms (pressed state, spinner, optimistic update)             | all           |
+| 12  | Anticipation              | buttons dip before acting; arrow leans forward                                                   | 1 done        |
+| 13  | Skeleton screens          | app pages and lists while data loads, shaped like the final content                              | 2, 3          |
+| 14  | Fitts's law               | 44 px minimum targets, primary action large and near the thumb on phones                         | all, nav done |
+| 15  | Von Restorff effect       | one accent per screen: the primary action and the italic headline phrase                         | all           |
+| 16  | Change blindness          | after a command, a short note says what opened and offers Undo                                   | 2 done        |
+| 17  | Interruptible motion      | a new command or click retargets running motion instead of waiting                               | all           |
+| 18  | Peak-end rule             | landing closes on the mascot trio; finished generations end on a clear "done" moment             | 1 done, 3     |
+| 19  | Fling                     | swipe a card/sheet away with inertia on touch                                                    | 3             |
 
 ## 6a. App shell and command bar (the main idea)
 

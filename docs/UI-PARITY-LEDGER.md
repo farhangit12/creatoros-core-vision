@@ -10,6 +10,14 @@ Total items: 546.
 - `command-palette.tsx` is now `command-bar.tsx`: same actions and pages, plus projects and files by name.
 - Sidebar links to the studios and AI Memory are the page icons. Billing and Sign out are in the profile menu. The old sidebar "Sign out" only opened the login page without signing out; the profile menu's one really signs out.
 
+## Moved in the redesign (step 2: every page, studios, chat)
+
+- **Studios:** options are in the left panel. Language, Creativity, 3 options, Negative prompt and (Image) Reference image are under "More options". Export sits in the editor, where there is something to export.
+- **Script Studio:** the platform list keeps its hook, tone, caption, call to action, shapes and output rows; content type and duration were repeats of the options. The grip icon next to each section did nothing and is gone.
+- **Image and Thumbnail Studio:** Regenerate was repeated on every card although it always remade all of them; it is now one button above the results. Editing is in three tabs. Thumbnail Crop and Resize are visible choices instead of pop-ups. "Use as project asset" is now "Add to project".
+- **AI Chat:** Export, Clear and Delete are in the panel under "This chat". Rename and pin stay in each chat's menu.
+- **Files:** the second empty box and its extra Upload button are gone; the drop area says the same. **Content Planner:** "No content" is no longer printed in every empty day.
+
 ## `src/routes/__root.tsx`
 - **Links** (1): [ ] Go home
 
@@ -52,16 +60,16 @@ Total items: 546.
 - **Empty states** (1): [ ] Not available yet
 
 ## `src/routes/_app.chat.tsx`
-- **Buttons** (10): [ ] New chat; [ ] (Close chat list); [ ] (More options for …); [ ] (Open chat list); [ ] (Chat options); [ ] (Attach files); [ ] Stop; [ ] Send; [ ] Cancel; [ ] Save
-- **aria-labels** (6): [ ] Close chat list; [ ] More options for …; [ ] Open chat list; [ ] Chat options; [ ] Remove …; [ ] Attach files
-- **Inputs** (3): [ ] (Search chats); [ ] (Ask CreatorOS anything…); [ ] (Input)
-- **Placeholders** (2): [ ] Search chats; [ ] Ask CreatorOS anything…
-- **Menu items** (6): [ ] Rename; [ ] Unpin Pin; [ ] Delete; [ ] Export conversation; [ ] Clear messages; [ ] Delete chat
-- **Empty states** (1): [ ] Start a new conversation
-- **Links** (1): [ ] (a)
-- **Paid-locked** (1): [ ] file attachments
-- **Selects** (1): [ ] (SelectTrigger)
-- **Dialogs** (3): [ ] Rename chat; [ ] Delete this chat?; [ ] Clear all messages?
+- **Buttons** (10): [x] New chat; [x] (Close chat list); [x] (More options for …); [x] (Open chat list); [x] (Chat options); [x] (Attach files); [x] Stop; [x] Send; [x] Cancel; [x] Save
+- **aria-labels** (6): [x] Close chat list; [x] More options for …; [x] Open chat list; [x] Chat options; [x] Remove …; [x] Attach files
+- **Inputs** (3): [x] (Search chats); [x] (Ask CreatorOS anything…); [x] (Input)
+- **Placeholders** (2): [x] Search chats; [x] Ask CreatorOS anything…
+- **Menu items** (6): [x] Rename; [x] Unpin Pin; [x] Delete; [x] Export conversation; [x] Clear messages; [x] Delete chat
+- **Empty states** (1): [x] Start a new conversation
+- **Links** (1): [x] (a)
+- **Paid-locked** (1): [x] file attachments
+- **Selects** (1): [x] (SelectTrigger)
+- **Dialogs** (3): [x] Rename chat; [x] Delete this chat?; [x] Clear all messages?
 
 ## `src/routes/_app.content-planner.tsx`
 - **Dialogs** (1): [ ] (DialogTitle)
@@ -97,17 +105,17 @@ Total items: 546.
 - **Checkboxes** (1): [ ] (Checkbox)
 
 ## `src/routes/_app.image-studio.tsx`
-- **aria-labels** (2): [ ] View full size; [ ] Remove reference image
-- **Sections** (2): [ ] Image Studio; [ ] Next
-- **Fields** (17): [ ] Prompt; [ ] Exact text to overlay (optional); [ ] Platform; [ ] Use case; [ ] Aspect ratio; [ ] Style; [ ] Reference image; [ ] Variations; [ ] Crop presets; [ ] Width; [ ] Height; [ ] Exposure — …; [ ] Contrast — …; [ ] Saturation — …; [ ] Warmth — …; [ ] Shadows — …; [ ] Highlights — …
-- **Inputs** (4): [ ] (Describe the image you want to generate…); [ ] (e.g. SALE 50% OFF); [ ] (Things to avoid — text, watermarks, extra limbs…); [ ] (Input)
-- **Placeholders** (3): [ ] Describe the image you want to generate…; [ ] e.g. SALE 50% OFF; [ ] Things to avoid — text, watermarks, extra limbs…
-- **Paid-locked** (3): [ ] reference image upload; [ ] AI upscale; [ ] Remove background
-- **Buttons** (6): [ ] (Remove reference image); [ ] (Button); [ ] Regenerate; [ ] Create variation; [ ] Reset all; [ ] Export
-- **Empty states** (1): [ ] No images generated yet
-- **Switches** (1): [ ] (Switch)
-- **Sliders** (1): [ ] (Slider)
-- **Menu items** (1): [ ] (DropdownMenuItem)
+- **aria-labels** (2): [x] View full size; [x] Remove reference image
+- **Sections** (2): [x] Image Studio; [x] Next
+- **Fields** (17): [x] Prompt; [x] Exact text to overlay (optional); [x] Platform; [x] Use case; [x] Aspect ratio; [x] Style; [x] Reference image; [x] Variations; [x] Crop presets; [x] Width; [x] Height; [x] Exposure — …; [x] Contrast — …; [x] Saturation — …; [x] Warmth — …; [x] Shadows — …; [x] Highlights — …
+- **Inputs** (4): [x] (Describe the image you want to generate…); [x] (e.g. SALE 50% OFF); [x] (Things to avoid — text, watermarks, extra limbs…); [x] (Input)
+- **Placeholders** (3): [x] Describe the image you want to generate…; [x] e.g. SALE 50% OFF; [x] Things to avoid — text, watermarks, extra limbs…
+- **Paid-locked** (3): [x] reference image upload; [x] AI upscale; [x] Remove background
+- **Buttons** (6): [x] (Remove reference image); [x] (Button); [x] Regenerate; [x] Create variation; [x] Reset all; [x] Export
+- **Empty states** (1): [x] No images generated yet
+- **Switches** (1): [x] (Switch)
+- **Sliders** (1): [x] (Slider)
+- **Menu items** (1): [x] (DropdownMenuItem)
 
 ## `src/routes/_app.knowledge-base.tsx`
 - **Sections** (1): [ ] Knowledge Base
@@ -163,17 +171,17 @@ Total items: 546.
 - **Empty states** (1): [ ] Not available yet
 
 ## `src/routes/_app.script-studio.tsx`
-- **Sections** (2): [ ] Script Studio; [ ] Generated options
-- **Buttons** (5): [ ] Export; [ ] Generate; [ ] (Button); [ ] Change tone; [ ] Regenerate section
-- **Menu items** (3): [ ] Markdown; [ ] Plain text; [ ] (DropdownMenuItem)
-- **Inputs** (4): [ ] (Untitled script); [ ] (What is this script about?); [ ] (e.g. early-stage creators); [ ] (Textarea)
-- **Placeholders** (3): [ ] Untitled script; [ ] What is this script about?; [ ] e.g. early-stage creators
-- **Fields** (8): [ ] Topic / idea; [ ] Platform; [ ] Audience; [ ] Content type; [ ] Tone; [ ] Language; [ ] Creativity — …%; [ ] Target duration
-- **Selects** (1): [ ] (SelectTrigger)
-- **Sliders** (1): [ ] (Slider)
-- **Paid-locked** (1): [ ] multi-option generate
-- **Switches** (1): [ ] (Switch)
-- **Empty states** (1): [ ] No script yet
+- **Sections** (2): [x] Script Studio; [x] Generated options
+- **Buttons** (5): [x] Export; [x] Generate; [x] (Button); [x] Change tone; [x] Regenerate section
+- **Menu items** (3): [x] Markdown; [x] Plain text; [x] (DropdownMenuItem)
+- **Inputs** (4): [x] (Untitled script); [x] (What is this script about?); [x] (e.g. early-stage creators); [x] (Textarea)
+- **Placeholders** (3): [x] Untitled script; [x] What is this script about?; [x] e.g. early-stage creators
+- **Fields** (8): [x] Topic / idea; [x] Platform; [x] Audience; [x] Content type; [x] Tone; [x] Language; [x] Creativity — …%; [x] Target duration
+- **Selects** (1): [x] (SelectTrigger)
+- **Sliders** (1): [x] (Slider)
+- **Paid-locked** (1): [x] multi-option generate
+- **Switches** (1): [x] (Switch)
+- **Empty states** (1): [x] No script yet
 
 ## `src/routes/_app.settings.tsx`
 - **Buttons** (12): [ ] (Button); [ ] Disable; [ ] Enable; [ ] Cancel; [ ] Disabling…; [ ] Starting…; [ ] Verifying…; [ ] Done; [ ] Revoking…; [ ] Delete; [ ] Deleting…; [ ] Reset
@@ -191,16 +199,16 @@ Total items: 546.
 - **Empty states** (1): [ ] Not available yet
 
 ## `src/routes/_app.thumbnail-studio.tsx`
-- **aria-labels** (3): [ ] View full size; [ ] Remove reference image; [ ] Position …
-- **Sections** (2): [ ] Thumbnail Studio; [ ] Next
-- **Fields** (11): [ ] Topic / title; [ ] Platform; [ ] Aspect ratio; [ ] Style; [ ] Variations; [ ] Reference image; [ ] Text overlay; [ ] Font size — …px; [ ] Text position; [ ] Shadows — …; [ ] Highlights — …
-- **Inputs** (2): [ ] (e.g. I tried the $1 vs $1000 setup); [ ] (Add a headline over the frame)
-- **Placeholders** (2): [ ] e.g. I tried the $1 vs $1000 setup; [ ] Add a headline over the frame
-- **Paid-locked** (2): [ ] reference image upload; [ ] AI upscale
-- **Buttons** (8): [ ] (Remove reference image); [ ] (Button); [ ] Regenerate variation; [ ] Crop; [ ] Resize; [ ] Undo; [ ] Redo; [ ] Export
-- **Sliders** (1): [ ] (Slider)
-- **Switches** (1): [ ] (Switch)
-- **Menu items** (1): [ ] (DropdownMenuItem)
+- **aria-labels** (3): [x] View full size; [x] Remove reference image; [x] Position …
+- **Sections** (2): [x] Thumbnail Studio; [x] Next
+- **Fields** (11): [x] Topic / title; [x] Platform; [x] Aspect ratio; [x] Style; [x] Variations; [x] Reference image; [x] Text overlay; [x] Font size — …px; [x] Text position; [x] Shadows — …; [x] Highlights — …
+- **Inputs** (2): [x] (e.g. I tried the $1 vs $1000 setup); [x] (Add a headline over the frame)
+- **Placeholders** (2): [x] e.g. I tried the $1 vs $1000 setup; [x] Add a headline over the frame
+- **Paid-locked** (2): [x] reference image upload; [x] AI upscale
+- **Buttons** (8): [x] (Remove reference image); [x] (Button); [x] Regenerate variation; [x] Crop; [x] Resize; [x] Undo; [x] Redo; [x] Export
+- **Sliders** (1): [x] (Slider)
+- **Switches** (1): [x] (Switch)
+- **Menu items** (1): [x] (DropdownMenuItem)
 
 ## `src/routes/_app.upcoming.tsx`
 - **Sections** (1): [ ] Upcoming

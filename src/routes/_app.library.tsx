@@ -106,20 +106,20 @@ function Row({
         onClick={onOpen}
         className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-border bg-surface-2 text-text-muted">
+        <span className="grid size-8 shrink-0 place-items-center rounded-2xl bg-surface-2 text-text-muted">
           <Icon className="size-3.5" />
         </span>
         <span className="min-w-0">
           <p className="truncate text-[13px] font-medium text-foreground">{title}</p>
-          <p className="font-mono text-[11px] text-text-subtle">{subtitle}</p>
+          <p className="text-[12px] text-text-muted">{subtitle}</p>
         </span>
       </button>
-      <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
         {onReedit ? (
           <Button
             variant="ghost"
             size="icon"
-            className="size-7 text-text-subtle hover:text-foreground"
+            className="size-7 text-text-muted hover:text-foreground"
             onClick={onReedit}
             aria-label={`Re-edit ${title}`}
           >
@@ -129,7 +129,7 @@ function Row({
         <Button
           variant="ghost"
           size="icon"
-          className="size-7 text-text-subtle hover:text-danger"
+          className="size-7 text-text-muted hover:text-danger"
           onClick={onDelete}
           aria-label={`Delete ${title}`}
         >
@@ -155,7 +155,7 @@ function AssetCard({
 }) {
   const cover = row.assets[0]?.url;
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="group relative overflow-hidden rounded-3xl bg-surface">
       <button
         type="button"
         aria-label={`Open ${title}`}
@@ -165,7 +165,7 @@ function AssetCard({
         {cover ? (
           <img src={cover} alt="" className="size-full object-cover" />
         ) : (
-          <div className="grid size-full place-items-center text-text-subtle">
+          <div className="grid size-full place-items-center text-text-muted">
             <ImageIcon className="size-5" />
           </div>
         )}
@@ -173,7 +173,7 @@ function AssetCard({
       <div className="flex items-center justify-between gap-2 p-2.5">
         <div className="min-w-0">
           <p className="truncate text-[12px] font-medium text-foreground">{title}</p>
-          <p className="font-mono text-[10px] text-text-subtle">
+          <p className="text-[12px] text-text-muted">
             {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
           </p>
         </div>
@@ -181,7 +181,7 @@ function AssetCard({
           <Button
             variant="ghost"
             size="icon"
-            className="size-6 text-text-subtle hover:text-foreground"
+            className="size-6 text-text-muted hover:text-foreground"
             onClick={onReedit}
             aria-label={`Re-edit ${title}`}
           >
@@ -190,7 +190,7 @@ function AssetCard({
           <Button
             variant="ghost"
             size="icon"
-            className="size-6 text-text-subtle hover:text-danger"
+            className="size-6 text-text-muted hover:text-danger"
             onClick={onDelete}
             aria-label={`Delete ${title}`}
           >
@@ -218,7 +218,7 @@ function SectionActions({
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 px-2 text-[12px] font-normal text-text-subtle hover:text-foreground"
+          className="h-7 px-2 text-[12px] font-normal text-text-muted hover:text-foreground"
           onClick={onViewAll}
         >
           View all ({total})
@@ -227,7 +227,7 @@ function SectionActions({
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 px-2 text-[12px] font-normal text-text-subtle hover:text-danger"
+        className="h-7 px-2 text-[12px] font-normal text-text-muted hover:text-danger"
         onClick={onClearAll}
       >
         Clear all
@@ -387,10 +387,10 @@ function LibraryPage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHeader
         title="Library"
-        description="Every script, image, thumbnail and chat you've created — open, re-edit or remove."
+        description="Everything you have made. Open it, edit it again or remove it."
       />
 
       <section>
@@ -693,13 +693,11 @@ function LibraryPage() {
           <div className="mt-6 space-y-6">
             {scriptDetail?.options.map((opt) => (
               <div key={opt.key}>
-                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-text-subtle">
-                  {opt.label}
-                </p>
+                <p className="text-[12px] text-text-muted">{opt.label}</p>
                 <div className="mt-2 space-y-4">
                   {opt.sections.map((s) => (
                     <div key={s.id}>
-                      <p className="text-[11px] text-text-subtle">{s.label}</p>
+                      <p className="text-[12px] text-text-muted">{s.label}</p>
                       <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{s.text}</p>
                     </div>
                   ))}
@@ -750,7 +748,7 @@ function LibraryPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 shrink-0 px-2 text-[12px] font-normal text-text-subtle hover:text-danger"
+                className="h-7 shrink-0 px-2 text-[12px] font-normal text-text-muted hover:text-danger"
                 onClick={() => {
                   const target = clearTargetForSection(viewAllSection);
                   if (target) setClearTarget(target);

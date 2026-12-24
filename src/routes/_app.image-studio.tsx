@@ -1,35 +1,42 @@
-import { useEffect, useRef, useState } from "react";
-import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-  Sparkles,
-  UploadCloud,
   RefreshCw,
   Copy,
   Download,
   ChevronDown,
   FolderKanban,
-  Image as ImageIcon,
   Wand2,
   Eraser,
   RotateCcw,
-  X,
-  Loader2,
-  Expand,
+  SlidersHorizontal,
 } from "lucide-react";
-import { PageHeader, SectionLabel, EmptyState } from "@/components/app/primitives";
+import { SectionLabel } from "@/components/app/primitives";
+import { PagePanel, PagePanelButton } from "@/components/app/page-panel";
+import { ReferenceImageField, useReferenceImage } from "@/components/app/reference-image";
 import {
-  Panel,
+  aspectClass,
+  CROPS,
+  Frame,
+  gridClass,
+  Results,
+  studioSplit,
+} from "@/components/app/studio-results";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
   Field,
   ChipGroup,
+  Composer,
+  MoreOptions,
   PlatformPicker,
+  PlatformTips,
+  RecentWork,
   usePlatform,
   OptionCard,
   ContextActions,
-  AiNotice,
   CostHint,
   GeneratingState,
   WireLine,
@@ -40,24 +47,13 @@ import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-import {
-  createImageVariationAction,
-  generateImageAction,
-  getReferenceImageUploadSignature,
-} from "@/lib/server/ai/image-studio";
+import { createImageVariationAction, generateImageAction } from "@/lib/server/ai/image-studio";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { listProjects } from "@/lib/server/projects";
@@ -68,9 +64,6 @@ import { imageCost, isUnlimitedPlan, type PlanId } from "@/lib/credits";
 import { hasFeature, maxImageBatch } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
-
-const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
-const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /** Same Cloudinary "force download" pattern already used by the Files module,
  * generalized to also apply a format conversion and target dimensions via
@@ -107,72 +100,6 @@ const counts = [1, 2, 4] as const;
 
 type Img = { id: string; url: string };
 
-function aspectClass(ratio: string) {
-  if (ratio === "9:16") return "aspect-[9/16]";
-  if (ratio === "1:1") return "aspect-square";
-  if (ratio === "4:5") return "aspect-[4/5]";
-  return "aspect-video";
-}
-
-function ImageFrame({
-  ratio,
-  className,
-  url,
-  filter,
-  onLoad,
-  loading,
-  onExpand,
-}: {
-  ratio: string;
-  className?: string;
-  url?: string;
-  filter?: string;
-  onLoad?: () => void;
-  loading?: boolean;
-  onExpand?: () => void;
-}) {
-  return (
-    <div
-      className={cn(
-        "group relative flex items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-2",
-        aspectClass(ratio),
-        className,
-      )}
-    >
-      {url ? (
-        <img
-          src={url}
-          alt=""
-          className="size-full object-cover"
-          style={filter ? { filter } : undefined}
-          onLoad={onLoad}
-          onError={onLoad}
-        />
-      ) : (
-        <ImageIcon className="size-8 text-text-subtle/50" />
-      )}
-      {loading ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-          <Loader2 className="size-5 animate-spin text-white" />
-        </div>
-      ) : null}
-      {url && onExpand ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onExpand();
-          }}
-          aria-label="View full size"
-          className="absolute right-2 top-2 z-10 grid size-7 place-items-center rounded-md bg-black/50 text-white opacity-0 transition-opacity duration-150 hover:bg-black/70 focus-visible:opacity-100 group-hover:opacity-100"
-        >
-          <Expand className="size-3.5" />
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 function ImageStudioPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -190,21 +117,15 @@ function ImageStudioPage() {
   // downgrade.
   const [count, setCount] = useState<(typeof counts)[number]>(1);
 
-  const [referencePreview, setReferencePreview] = useState<string | null>(null);
-  const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
-  const [referenceUploading, setReferenceUploading] = useState(false);
-  const [referenceDragOver, setReferenceDragOver] = useState(false);
-  const referenceInputRef = useRef<HTMLInputElement>(null);
+  const reference = useReferenceImage();
 
   const [status, setStatus] = useState<"idle" | "generating" | "done">("idle");
   const [images, setImages] = useState<Img[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [compare, setCompare] = useState(false);
-  const [compareIds, setCompareIds] = useState<string[]>([]);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const [width, setWidth] = useState(1080);
-  const [height, setHeight] = useState(1350);
+  const [height, setHeight] = useState(1920);
   const [lockAspect, setLockAspect] = useState(true);
   const [exposure, setExposure] = useState(0);
   const [contrast, setContrast] = useState(0);
@@ -271,14 +192,13 @@ function ImageStudioPage() {
         const matchedPlatform = platforms.find((p) => p.label === input.platform);
         if (matchedPlatform) setId(matchedPlatform.id);
         if (input.useCase) setUseCase(input.useCase);
-        if (input.aspectRatio) setRatio(input.aspectRatio);
+        if (input.aspectRatio) changeRatio(input.aspectRatio);
         if (input.style) setStyle(input.style);
         if (input.count && (counts as readonly number[]).includes(input.count)) {
           setCount(input.count as (typeof counts)[number]);
         }
         if (input.referenceImageUrl) {
-          setReferenceImageUrl(input.referenceImageUrl);
-          setReferencePreview(input.referenceImageUrl);
+          reference.use(input.referenceImageUrl);
         }
         toast.success("Reopened your original generation.");
       })
@@ -289,7 +209,6 @@ function ImageStudioPage() {
 
   const generateImageFn = useServerFn(generateImageAction);
   const createVariationFn = useServerFn(createImageVariationAction);
-  const getReferenceSignatureFn = useServerFn(getReferenceImageUploadSignature);
   const listProjectsFn = useServerFn(listProjects);
   const linkAssetToProjectFn = useServerFn(linkAssetToProject);
 
@@ -312,35 +231,6 @@ function ImageStudioPage() {
     },
   });
 
-  async function handleReferenceFile(file: File) {
-    if (!ALLOWED_REFERENCE_MIME_TYPES.has(file.type)) {
-      toast.error("Reference image must be JPEG, PNG, or WebP.");
-      return;
-    }
-    if (file.size > MAX_REFERENCE_IMAGE_BYTES) {
-      toast.error("Reference image must be 8MB or smaller.");
-      return;
-    }
-    const localPreview = URL.createObjectURL(file);
-    setReferencePreview(localPreview);
-    setReferenceUploading(true);
-    try {
-      const result = await uploadFileToCloudinary(file, await getReferenceSignatureFn(), () => {});
-      setReferenceImageUrl(result.url);
-    } catch {
-      toast.error("Couldn't upload that reference image. Try again.");
-      setReferencePreview(null);
-    } finally {
-      setReferenceUploading(false);
-    }
-  }
-
-  function clearReferenceImage() {
-    if (referencePreview) URL.revokeObjectURL(referencePreview);
-    setReferencePreview(null);
-    setReferenceImageUrl(null);
-  }
-
   const generateMutation = useMutation({
     mutationFn: () =>
       generateImageFn({
@@ -351,12 +241,13 @@ function ImageStudioPage() {
           ...(style ? { style } : {}),
           ...(useCase ? { useCase } : {}),
           platform: platform.label,
-          ...(referenceImageUrl ? { referenceImageUrl } : {}),
+          ...(reference.url ? { referenceImageUrl: reference.url } : {}),
           ...(overlayText.trim() ? { overlayText: overlayText.trim() } : {}),
         },
       }),
     onSuccess: (result) => {
       setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
+      if (result.assets.length === 1) setSelected(result.assets[0]?.id ?? null);
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
@@ -378,6 +269,7 @@ function ImageStudioPage() {
       }),
     onSuccess: (result) => {
       setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
+      if (result.assets.length === 1) setSelected(result.assets[0]?.id ?? null);
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
@@ -388,6 +280,13 @@ function ImageStudioPage() {
       setStatus("done");
     },
   });
+
+  function changePlatform(next: typeof id) {
+    setId(next);
+    // Keep the shape when the new platform supports it.
+    const shapes = platforms.find((p) => p.id === next)?.aspectRatios ?? [];
+    if (!shapes.includes(ratio)) changeRatio(shapes[0] ?? ratio);
+  }
 
   function generate() {
     setStatus("generating");
@@ -400,6 +299,17 @@ function ImageStudioPage() {
     setStatus("generating");
     setSelected(null);
     variationMutation.mutate(sourceAssetId);
+  }
+
+  /** Export size that matches a shape, so exporting never crops the picture. */
+  function fitHeight(w: number, shape: string) {
+    const [a, b] = shape.split(":").map(Number);
+    return Math.round((w * (b ?? 1)) / (a ?? 1));
+  }
+
+  function changeRatio(shape: string) {
+    setRatio(shape);
+    if (lockAspect) setHeight(fitHeight(width, shape));
   }
 
   function resetAdjustments() {
@@ -423,8 +333,9 @@ function ImageStudioPage() {
     setRemoveBackground(false);
   }, [selected]);
 
+  const balance = planUnlimited ? undefined : creditAccount?.balance;
+  const cannotAfford = (credits: number) => balance !== undefined && balance < credits;
   const selectedImage = images.find((i) => i.id === selected);
-  const compareImages = images.filter((i) => compareIds.includes(i.id));
   const effectiveUpscale = upscale && canUpscale;
   const effectiveRemoveBackground = removeBackground && canRemoveBackground;
   const editedImageUrl = selectedImage
@@ -456,581 +367,389 @@ function ImageStudioPage() {
     .join(" ");
 
   return (
-    <div className="space-y-10">
-      <PageHeader
-        title="Image Studio"
-        description="Generate and iterate on brand-consistent imagery, covers and social assets."
-      />
-
-      <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <Panel title="Input">
-          <div className="space-y-5">
-            <Field label="Prompt">
-              <Textarea
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Describe the image you want to generate…"
-                rows={4}
-              />
-            </Field>
-            <Field label="Exact text to overlay (optional)">
-              <Input
-                value={overlayText}
-                onChange={(e) => setOverlayText(e.target.value)}
-                placeholder="e.g. SALE 50% OFF"
-                maxLength={120}
-              />
-              <p className="mt-1.5 text-[11px] leading-relaxed text-text-subtle">
-                Rendered as crisp real text over the image instead of leaving it to the AI, which
-                often draws text inaccurately.
+    <div className="space-y-8">
+      <PagePanel title="Image options">
+        <div className="space-y-5">
+          <PlatformPicker value={id} onChange={changePlatform} />
+          <Field label="Shape">
+            <ChipGroup options={platform.aspectRatios} value={ratio} onChange={changeRatio} />
+          </Field>
+          <Field label="Style">
+            <ChipGroup options={styles} value={style} onChange={setStyle} />
+          </Field>
+          <Field label="Use case">
+            <ChipGroup options={useCases} value={useCase} onChange={setUseCase} />
+          </Field>
+          <Field label="How many">
+            <ChipGroup
+              options={counts.map(String)}
+              value={String(count)}
+              onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
+            />
+            {count > imageBatchLimit ? (
+              <p className="text-[13px] text-danger">
+                Your plan allows up to {imageBatchLimit} at a time.
               </p>
-            </Field>
-            <Accordion type="single" collapsible>
-              <AccordionItem value="negative" className="border-border-subtle">
-                <AccordionTrigger className="text-[12px] text-text-muted hover:no-underline">
-                  Negative prompt (optional)
-                </AccordionTrigger>
-                <AccordionContent>
-                  <Textarea
-                    value={negativePrompt}
-                    onChange={(e) => setNegativePrompt(e.target.value)}
-                    placeholder="Things to avoid — text, watermarks, extra limbs…"
-                    rows={3}
-                  />
-                </AccordionContent>
-              </AccordionItem>
-            </Accordion>
-            <Field label="Platform">
-              <PlatformPicker value={id} onChange={setId} />
-            </Field>
-            <Field label="Use case">
-              <ChipGroup options={useCases} value={useCase} onChange={setUseCase} />
-            </Field>
-            <Field label="Aspect ratio">
-              <ChipGroup options={platform.aspectRatios} value={ratio} onChange={setRatio} />
-            </Field>
-            <Field label="Style">
-              <ChipGroup options={styles} value={style} onChange={setStyle} />
-            </Field>
-            <Field label="Reference image" hint="Optional visual anchor for the generation.">
-              <input
-                ref={referenceInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleReferenceFile(file);
-                  e.target.value = "";
-                }}
+            ) : null}
+          </Field>
+          <MoreOptions>
+            <ReferenceImageField image={reference} enabled={canReferenceImage} />
+            <Field label="Negative prompt">
+              <Textarea
+                aria-label="Negative prompt"
+                value={negativePrompt}
+                onChange={(e) => setNegativePrompt(e.target.value)}
+                placeholder="Things to avoid: text, watermarks, extra limbs…"
+                rows={3}
               />
-              <PaidFeatureLock
-                enabled={canReferenceImage}
-                label="reference image upload"
-                className="block"
-              >
-                {referencePreview ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/60 p-2.5">
-                    <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-surface-3">
-                      <img src={referencePreview} alt="" className="size-full object-cover" />
-                      {referenceUploading ? (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                          <Loader2 className="size-4 animate-spin text-white" />
-                        </div>
-                      ) : null}
-                    </div>
-                    <p className="flex-1 text-[12px] text-text-muted">
-                      {referenceUploading ? "Uploading…" : "Reference image ready"}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-7"
-                      onClick={clearReferenceImage}
-                      aria-label="Remove reference image"
-                    >
-                      <X className="size-3.5" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => canReferenceImage && referenceInputRef.current?.click()}
-                    onKeyDown={(e) => {
-                      if (canReferenceImage && (e.key === "Enter" || e.key === " ")) {
-                        e.preventDefault();
-                        referenceInputRef.current?.click();
-                      }
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setReferenceDragOver(true);
-                    }}
-                    onDragLeave={() => setReferenceDragOver(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setReferenceDragOver(false);
-                      const file = e.dataTransfer.files?.[0];
-                      if (file) void handleReferenceFile(file);
-                    }}
-                    className={cn(
-                      "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center transition-colors duration-150",
-                      referenceDragOver
-                        ? "border-accent-brand/60 bg-accent-tint"
-                        : "border-border bg-surface-2/60 hover:border-accent-brand/40",
-                    )}
-                  >
-                    <UploadCloud className="size-5 text-text-subtle" />
-                    <p className="text-[12px] text-text-subtle">Drag an image or browse</p>
-                    <p className="text-[10px] text-text-subtle">JPEG, PNG or WebP, up to 8MB</p>
-                  </div>
-                )}
-              </PaidFeatureLock>
             </Field>
-            <Field label="Variations">
-              <ChipGroup
-                options={counts.map(String)}
-                value={String(count)}
-                onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
-              />
-              {count > imageBatchLimit ? (
-                <p className="text-[11px] text-danger">
-                  Your plan allows up to {imageBatchLimit} at a time — upgrade to generate more per
-                  batch.
-                </p>
-              ) : null}
-            </Field>
-            <div className="flex items-center justify-between pt-1">
-              <CostHint
-                credits={imageCost(count)}
-                balance={planUnlimited ? undefined : creditAccount?.balance}
-              />
-              <Button
-                size="sm"
-                onClick={generate}
-                disabled={
-                  status === "generating" ||
-                  !prompt.trim() ||
-                  count > imageBatchLimit ||
-                  (creditAccount && !planUnlimited
-                    ? creditAccount.balance < imageCost(count)
-                    : false)
-                }
-              >
-                {status === "generating" ? "Generating…" : "Generate"}
-              </Button>
-            </div>
-            <AiNotice />
-          </div>
-        </Panel>
+          </MoreOptions>
+        </div>
+      </PagePanel>
 
-        <div className="space-y-6">
-          <Panel
-            title="Results"
-            aside={
-              images.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCompare((c) => !c);
-                    setCompareIds([]);
-                  }}
-                  className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 font-mono text-[10px] uppercase tracking-[0.1em]",
-                    compare
-                      ? "border-accent-brand/40 bg-accent-tint text-accent-brand"
-                      : "border-border bg-surface-2 text-text-muted",
-                  )}
-                >
-                  Compare
-                </button>
-              ) : null
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-[28px] font-medium tracking-[-0.03em] sm:text-[32px]">Image Studio</h1>
+        <PagePanelButton>
+          <SlidersHorizontal />
+          Options
+        </PagePanelButton>
+      </header>
+
+      <Composer
+        summary={[platform.label, ratio, style, useCase]}
+        credits={imageCost(count)}
+        balance={balance}
+        busy={status === "generating"}
+        disabled={!prompt.trim() || count > imageBatchLimit}
+        action={count > 1 ? `Create ${count} images` : "Create image"}
+        onGenerate={generate}
+      >
+        <label htmlFor="image-prompt" className="text-[13px] font-medium text-foreground">
+          Describe the image
+        </label>
+        <Textarea
+          id="image-prompt"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          placeholder="e.g. A quiet desk by a window at sunrise, soft light"
+          className="mt-2 min-h-[92px] text-[16px] md:text-[16px]"
+        />
+        <Input
+          aria-label="Exact text to overlay (optional)"
+          value={overlayText}
+          onChange={(e) => setOverlayText(e.target.value)}
+          placeholder="Text to print on the image (optional), e.g. SALE 50% OFF"
+          maxLength={120}
+          className="mt-2"
+        />
+      </Composer>
+
+      {status === "generating" ? (
+        <div className="space-y-4">
+          <GeneratingState label="Creating your images" />
+          <div className={gridClass(count, ratio)}>
+            {Array.from({ length: count }, (_, i) => (
+              <WireLine key={i} className={`w-full ${aspectClass(ratio)}`} />
+            ))}
+          </div>
+        </div>
+      ) : images.length === 0 ? (
+        <div className="grid items-start gap-8">
+          <RecentWork
+            feature="image-studio"
+            operations={["image.generate", "image.variation"]}
+            title="Recent images"
+          />
+          <PlatformTips platform={platform} />
+        </div>
+      ) : (
+        <div className={studioSplit(images.length, ratio)}>
+          <Results
+            items={images.map((img, i) => ({ ...img, label: `Image ${i + 1}` }))}
+            ratio={ratio}
+            actions={
+              <Button
+                variant="outline"
+                disabled={cannotAfford(imageCost(count))}
+                onClick={generate}
+                title={`${imageCost(count)} credits`}
+              >
+                <RefreshCw />
+                Regenerate
+              </Button>
             }
           >
-            {status === "idle" && images.length === 0 ? (
-              <EmptyState
-                icon={Sparkles}
-                title="No images generated yet"
-                description="Write a prompt, choose a style and aspect ratio, then generate to fill this gallery."
-              />
-            ) : status === "generating" ? (
-              <div className="space-y-4">
-                <GeneratingState label="Generating images" />
-                <div className={cn("grid gap-4", count === 1 ? "grid-cols-1" : "grid-cols-2")}>
-                  {Array.from({ length: count }).map((_, i) => (
-                    <WireLine key={i} className={cn("w-full", aspectClass(ratio))} />
-                  ))}
-                </div>
-              </div>
-            ) : compare ? (
-              <div className="space-y-4">
-                <p className="text-[12px] text-text-subtle">
-                  Select two images to compare side by side.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {images.map((img, i) => (
-                    <button
-                      key={img.id}
-                      type="button"
-                      onClick={() =>
-                        setCompareIds((ids) =>
-                          ids.includes(img.id)
-                            ? ids.filter((x) => x !== img.id)
-                            : ids.length < 2
-                              ? [...ids, img.id]
-                              : [ids[1] ?? img.id, img.id],
-                        )
-                      }
-                      className={cn(
-                        "h-8 rounded-lg border px-2.5 text-[12px]",
-                        compareIds.includes(img.id)
-                          ? "border-accent-brand/40 bg-accent-tint text-foreground"
-                          : "border-border bg-surface-2 text-text-muted",
-                      )}
-                    >
-                      Image {i + 1}
-                    </button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {compareImages.length === 2 ? (
-                    compareImages.map((img) => (
-                      <ImageFrame key={img.id} ratio={ratio} url={img.url} />
-                    ))
-                  ) : (
-                    <p className="col-span-2 py-6 text-center text-[12px] text-text-subtle">
-                      Pick two images to compare.
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className={cn("grid gap-4", count === 1 ? "grid-cols-1" : "grid-cols-2")}>
-                {images.map((img, i) => (
-                  <OptionCard
-                    key={img.id}
-                    label={`Image ${i + 1}`}
-                    selected={selected === img.id}
-                    onSelect={() => setSelected(img.id)}
-                    footer={
-                      <div className="flex flex-col gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="w-full"
-                          disabled={
-                            creditAccount && !planUnlimited
-                              ? creditAccount.balance < imageCost(count)
-                              : false
-                          }
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            generate();
-                          }}
-                        >
-                          <RefreshCw className="size-3.5" />
-                          Regenerate
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="w-full"
-                          disabled={
-                            creditAccount && !planUnlimited
-                              ? creditAccount.balance < imageCost(1)
-                              : false
-                          }
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            createVariation(img.id);
-                          }}
-                        >
-                          <Copy className="size-3.5" />
-                          Create variation
-                        </Button>
-                        <div className="text-center">
-                          <CostHint
-                            credits={imageCost(1)}
-                            balance={planUnlimited ? undefined : creditAccount?.balance}
-                          />
-                        </div>
-                      </div>
-                    }
-                  >
-                    <ImageFrame
-                      ratio={ratio}
-                      className="mt-1"
-                      url={img.url}
-                      onExpand={() => setLightboxUrl(img.url)}
-                    />
-                  </OptionCard>
-                ))}
-              </div>
-            )}
-          </Panel>
-
+            <div className={gridClass(images.length, ratio)}>
+              {images.map((img, i) => (
+                <OptionCard
+                  key={img.id}
+                  label={`Image ${i + 1}`}
+                  selected={selected === img.id}
+                  onSelect={() => setSelected(img.id)}
+                  footer={
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Button
+                        variant="ghost"
+                        disabled={cannotAfford(imageCost(1))}
+                        onClick={() => createVariation(img.id)}
+                      >
+                        <Copy />
+                        Create variation
+                      </Button>
+                      <CostHint credits={imageCost(1)} balance={balance} />
+                    </div>
+                  }
+                >
+                  <Frame ratio={ratio} url={img.url} onExpand={() => setLightboxUrl(img.url)} />
+                </OptionCard>
+              ))}
+            </div>
+          </Results>
           {selectedImage ? (
-            <Panel title="Basic editing" bodyClassName="space-y-6">
-              <div className="max-w-xs space-y-2">
-                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                  Preview
-                </p>
-                <ImageFrame
+            <section>
+              <SectionLabel>Edit</SectionLabel>
+              <div className="grid items-start gap-6 rounded-3xl bg-surface p-4 sm:p-6 md:grid-cols-2">
+                <Frame
                   ratio={ratio}
                   url={editedImageUrl ?? selectedImage.url}
                   filter={previewFilter}
                   loading={editLoading}
                   onLoad={() => setEditLoading(false)}
+                  fit
+                  className="mx-auto"
                 />
-              </div>
-
-              <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="space-y-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                    Size
-                  </p>
-                  <Field label="Crop presets">
-                    <ChipGroup
-                      options={["16:9", "1:1", "9:16", "4:5"]}
-                      value={ratio}
-                      onChange={setRatio}
-                    />
-                  </Field>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Field label="Width">
-                      <Input
-                        type="number"
-                        value={width}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          setWidth(v);
-                          if (lockAspect) setHeight(Math.round((v * 5) / 4));
-                        }}
-                      />
-                    </Field>
-                    <Field label="Height">
-                      <Input
-                        type="number"
-                        value={height}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          setHeight(v);
-                          if (lockAspect) setWidth(Math.round((v * 4) / 5));
-                        }}
-                      />
-                    </Field>
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2">
-                    <span className="text-[12px] text-text-muted">Lock aspect ratio</span>
-                    <Switch checked={lockAspect} onCheckedChange={setLockAspect} />
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                    Color adjustments — preview only
-                  </p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-                    <Field label={`Exposure — ${exposure}`}>
-                      <Slider
-                        aria-label="Exposure"
-                        value={[exposure]}
-                        min={-50}
-                        max={50}
-                        onValueChange={([v]) => setExposure(v ?? exposure)}
-                      />
-                    </Field>
-                    <Field label={`Contrast — ${contrast}`}>
-                      <Slider
-                        aria-label="Contrast"
-                        value={[contrast]}
-                        min={-50}
-                        max={50}
-                        onValueChange={([v]) => setContrast(v ?? contrast)}
-                      />
-                    </Field>
-                    <Field label={`Saturation — ${saturation}`}>
-                      <Slider
-                        aria-label="Saturation"
-                        value={[saturation]}
-                        min={-50}
-                        max={50}
-                        onValueChange={([v]) => setSaturation(v ?? saturation)}
-                      />
-                    </Field>
-                    <Field label={`Warmth — ${warmth}`}>
-                      <Slider
-                        aria-label="Warmth"
-                        value={[warmth]}
-                        min={-50}
-                        max={50}
-                        onValueChange={([v]) => setWarmth(v ?? warmth)}
-                      />
-                    </Field>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                    Real edits — applied to preview &amp; export
-                  </p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-                    <Field label={`Shadows — ${shadows}`} hint="Lifts shadow detail.">
-                      <Slider
-                        aria-label="Shadows"
-                        value={[shadows]}
-                        min={0}
-                        max={100}
-                        onValueChange={([v]) => setShadows(v ?? shadows)}
-                      />
-                    </Field>
-                    <Field
-                      label={`Highlights — ${highlights}`}
-                      hint="Negative recovers blown highlights."
-                    >
-                      <Slider
-                        aria-label="Highlights"
-                        value={[highlights]}
-                        min={-50}
-                        max={50}
-                        onValueChange={([v]) => setHighlights(v ?? highlights)}
-                      />
-                    </Field>
-                  </div>
-                  <div className="space-y-2 rounded-lg border border-border bg-surface-2 px-3 py-2.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[12px] text-text-muted">AI upscale</span>
-                      <PaidFeatureLock enabled={canUpscale} label="AI upscale">
-                        <Switch
-                          checked={upscale}
-                          onCheckedChange={setUpscale}
-                          disabled={!canUpscale}
+                <div className="flex h-full flex-col gap-6">
+                  <Tabs defaultValue="enhance">
+                    <TabsList>
+                      <TabsTrigger value="enhance">Enhance</TabsTrigger>
+                      <TabsTrigger value="size">Size</TabsTrigger>
+                      <TabsTrigger value="colour">Colour</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="enhance" className="mt-5 space-y-5">
+                      <Field label={`Shadows: ${shadows}`} hint="Lifts shadow detail.">
+                        <Slider
+                          aria-label="Shadows"
+                          value={[shadows]}
+                          min={0}
+                          max={100}
+                          onValueChange={([v]) => setShadows(v ?? shadows)}
                         />
+                      </Field>
+                      <Field
+                        label={`Highlights: ${highlights}`}
+                        hint="Lower it to recover bright areas."
+                      >
+                        <Slider
+                          aria-label="Highlights"
+                          value={[highlights]}
+                          min={-50}
+                          max={50}
+                          onValueChange={([v]) => setHighlights(v ?? highlights)}
+                        />
+                      </Field>
+                      <div className="flex min-h-11 items-center justify-between gap-3">
+                        <span className="text-[13px] font-medium text-foreground">
+                          AI upscale
+                          <span className="block font-normal text-text-muted">
+                            4x size. The first one takes a few seconds.
+                          </span>
+                        </span>
+                        <PaidFeatureLock enabled={canUpscale} label="AI upscale">
+                          <Switch
+                            aria-label="AI upscale"
+                            checked={effectiveUpscale}
+                            onCheckedChange={setUpscale}
+                            disabled={!canUpscale}
+                          />
+                        </PaidFeatureLock>
+                      </div>
+                      <PaidFeatureLock enabled={canRemoveBackground} label="Remove background">
+                        <Button
+                          variant={removeBackground ? "secondary" : "outline"}
+                          aria-pressed={removeBackground}
+                          disabled={!canRemoveBackground}
+                          onClick={() => canRemoveBackground && setRemoveBackground((v) => !v)}
+                        >
+                          <Eraser />
+                          {removeBackground ? "Background removed" : "Remove background"}
+                        </Button>
                       </PaidFeatureLock>
-                    </div>
-                    <p className="text-[10px] text-text-subtle">
-                      4x resolution. First render can take a few seconds.
-                    </p>
+                    </TabsContent>
+                    <TabsContent value="size" className="mt-5 space-y-5">
+                      <Field label="Crop">
+                        <ChipGroup options={CROPS} value={ratio} onChange={changeRatio} />
+                      </Field>
+                      <div className="grid grid-cols-2 gap-4">
+                        <Field label="Width">
+                          <Input
+                            aria-label="Width"
+                            type="number"
+                            value={width}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setWidth(v);
+                              if (lockAspect) setHeight(fitHeight(v, ratio));
+                            }}
+                          />
+                        </Field>
+                        <Field label="Height">
+                          <Input
+                            aria-label="Height"
+                            type="number"
+                            value={height}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setHeight(v);
+                              if (lockAspect)
+                                setWidth(fitHeight(v, ratio.split(":").reverse().join(":")));
+                            }}
+                          />
+                        </Field>
+                      </div>
+                      <label className="flex min-h-11 items-center justify-between text-[13px] font-medium">
+                        Lock aspect ratio
+                        <Switch checked={lockAspect} onCheckedChange={setLockAspect} />
+                      </label>
+                    </TabsContent>
+                    <TabsContent value="colour" className="mt-5 space-y-5">
+                      <p className="text-[13px] text-text-muted">
+                        A preview on this screen only. The exported file keeps its original colours.
+                      </p>
+                      <div className="grid grid-cols-2 gap-5">
+                        <Field label={`Exposure: ${exposure}`}>
+                          <Slider
+                            aria-label="Exposure"
+                            value={[exposure]}
+                            min={-50}
+                            max={50}
+                            onValueChange={([v]) => setExposure(v ?? exposure)}
+                          />
+                        </Field>
+                        <Field label={`Contrast: ${contrast}`}>
+                          <Slider
+                            aria-label="Contrast"
+                            value={[contrast]}
+                            min={-50}
+                            max={50}
+                            onValueChange={([v]) => setContrast(v ?? contrast)}
+                          />
+                        </Field>
+                        <Field label={`Saturation: ${saturation}`}>
+                          <Slider
+                            aria-label="Saturation"
+                            value={[saturation]}
+                            min={-50}
+                            max={50}
+                            onValueChange={([v]) => setSaturation(v ?? saturation)}
+                          />
+                        </Field>
+                        <Field label={`Warmth: ${warmth}`}>
+                          <Slider
+                            aria-label="Warmth"
+                            value={[warmth]}
+                            min={-50}
+                            max={50}
+                            onValueChange={([v]) => setWarmth(v ?? warmth)}
+                          />
+                        </Field>
+                      </div>
+                    </TabsContent>
+                  </Tabs>
+                  <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button>
+                          <Download />
+                          Export
+                          <ChevronDown />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        {["png", "jpg", "webp"].map((format) => (
+                          <DropdownMenuItem
+                            key={format}
+                            onClick={() => {
+                              const a = document.createElement("a");
+                              a.href = toExportUrl(editedImageUrl ?? selectedImage.url, {
+                                format,
+                                width,
+                                height,
+                              });
+                              a.click();
+                            }}
+                          >
+                            {format.toUpperCase()}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <ContextActions
+                      actions={[
+                        {
+                          label: "Use as thumbnail",
+                          icon: Wand2,
+                          onClick: () =>
+                            navigate({
+                              to: "/thumbnail-studio",
+                              search: { referenceImageUrl: editedImageUrl ?? selectedImage.url },
+                            }),
+                        },
+                      ]}
+                    />
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="secondary">
+                          <FolderKanban />
+                          Add to project
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-56 space-y-1 p-2">
+                        {projectOptions.length === 0 ? (
+                          <p className="px-2 py-1.5 text-[13px] text-text-muted">
+                            No projects yet.{" "}
+                            <button
+                              type="button"
+                              className="text-accent-brand hover:underline"
+                              onClick={() => navigate({ to: "/projects" })}
+                            >
+                              Create one
+                            </button>
+                          </p>
+                        ) : (
+                          projectOptions.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              disabled={linkToProjectMutation.isPending}
+                              onClick={() =>
+                                linkToProjectMutation.mutate({
+                                  assetId: selectedImage.id,
+                                  projectId: p.id,
+                                })
+                              }
+                              className="block min-h-10 w-full rounded-xl px-3 text-left text-[13px] hover:bg-surface-2 disabled:opacity-50"
+                            >
+                              {p.name}
+                            </button>
+                          ))
+                        )}
+                      </PopoverContent>
+                    </Popover>
+                    <Button variant="ghost" className="ml-auto" onClick={resetAdjustments}>
+                      <RotateCcw />
+                      Reset all
+                    </Button>
                   </div>
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">
-                <Button size="sm" variant="outline" onClick={resetAdjustments}>
-                  <RotateCcw className="size-3.5" />
-                  Reset all
-                </Button>
-                <PaidFeatureLock enabled={canRemoveBackground} label="Remove background">
-                  <Button
-                    size="sm"
-                    variant={removeBackground ? "default" : "outline"}
-                    aria-pressed={removeBackground}
-                    disabled={!canRemoveBackground}
-                    onClick={() => canRemoveBackground && setRemoveBackground((v) => !v)}
-                  >
-                    <Eraser className="size-3.5" />
-                    {removeBackground ? "Background removed" : "Remove background"}
-                  </Button>
-                </PaidFeatureLock>
-              </div>
-            </Panel>
-          ) : null}
-
-          {selectedImage ? (
-            <Panel title="Output" bodyClassName="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline">
-                      <Download className="size-3.5" />
-                      Export
-                      <ChevronDown className="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {["png", "jpg", "webp"].map((format) => (
-                      <DropdownMenuItem
-                        key={format}
-                        onClick={() => {
-                          const a = document.createElement("a");
-                          a.href = toExportUrl(editedImageUrl ?? selectedImage.url, {
-                            format,
-                            width,
-                            height,
-                          });
-                          a.click();
-                        }}
-                      >
-                        {format.toUpperCase()}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-              <SectionLabel>Next</SectionLabel>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <ContextActions
-                  actions={[
-                    {
-                      label: "Use as thumbnail",
-                      icon: Wand2,
-                      onClick: () =>
-                        navigate({
-                          to: "/thumbnail-studio",
-                          search: { referenceImageUrl: editedImageUrl ?? selectedImage.url },
-                        }),
-                    },
-                  ]}
-                />
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 text-[12px] text-text-muted transition-colors duration-150 hover:border-accent-brand/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent-brand"
-                    >
-                      <FolderKanban className="size-3.5" />
-                      Use as project asset
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-56 space-y-1">
-                    {projectOptions.length === 0 ? (
-                      <p className="px-2 py-1.5 text-[12px] text-text-subtle">
-                        No projects yet.{" "}
-                        <button
-                          type="button"
-                          className="text-accent-brand hover:underline"
-                          onClick={() => navigate({ to: "/projects" })}
-                        >
-                          Create one
-                        </button>
-                      </p>
-                    ) : (
-                      projectOptions.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          disabled={linkToProjectMutation.isPending}
-                          onClick={() =>
-                            linkToProjectMutation.mutate({
-                              assetId: selectedImage.id,
-                              projectId: p.id,
-                            })
-                          }
-                          className="block w-full rounded-md px-2 py-1.5 text-left text-[12px] text-text-muted hover:bg-surface-2 hover:text-foreground disabled:opacity-50"
-                        >
-                          {p.name}
-                        </button>
-                      ))
-                    )}
-                  </PopoverContent>
-                </Popover>
-              </div>
-            </Panel>
-          ) : null}
+            </section>
+          ) : (
+            <p className="rounded-3xl bg-surface p-5 text-[14px] text-text-muted">
+              Select an image to edit or export it.
+            </p>
+          )}
         </div>
-      </div>
+      )}
 
       <ImageLightbox url={lightboxUrl} onOpenChange={(open) => !open && setLightboxUrl(null)} />
     </div>

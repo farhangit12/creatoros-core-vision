@@ -140,7 +140,7 @@ const tools = [
 
 function Landing() {
   return (
-    <div className="min-h-screen overflow-x-clip bg-background">
+    <div className="horizon min-h-screen overflow-x-clip">
       <div className="peak">
         <div className="peak-sky" aria-hidden="true">
           <i className="peak-night" />

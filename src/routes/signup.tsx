@@ -185,7 +185,7 @@ function SignupPage() {
               type="button"
               onClick={() => setShow((v) => !v)}
               aria-label={show ? "Hide password" : "Show password"}
-              className="absolute right-1 top-1 grid size-8 place-items-center rounded-md text-text-subtle hover:text-foreground"
+              className="absolute right-1 top-1 grid size-8 place-items-center rounded-md text-text-muted hover:text-foreground"
             >
               {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
@@ -208,9 +208,7 @@ function SignupPage() {
                 />
               ))}
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-              {password ? labels[score] : "—"}
-            </span>
+            <span className="text-[12px] text-text-muted">{password ? labels[score] : "—"}</span>
           </div>
         </div>
 
@@ -278,9 +276,7 @@ function SignupPage() {
 
       <div className="my-5 flex items-center gap-3" aria-hidden>
         <div className="h-px flex-1 bg-border" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-          or
-        </span>
+        <span className="text-[12px] text-text-muted">or</span>
         <div className="h-px flex-1 bg-border" />
       </div>
 

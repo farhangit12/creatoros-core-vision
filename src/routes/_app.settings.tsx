@@ -84,7 +84,7 @@ function Row({
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 border-b border-border-subtle px-5 py-5 last:border-0">
       <div className="min-w-0">
         <p className="text-[14px] text-foreground">{title}</p>
-        <p className="mt-1 text-[13px] leading-relaxed text-text-subtle">{description}</p>
+        <p className="mt-1 text-[13px] leading-relaxed text-text-muted">{description}</p>
       </div>
       <div className="shrink-0">{control}</div>
     </div>
@@ -422,7 +422,7 @@ function TwoFactorSection() {
                     </div>
                   ) : null}
                   {manualSecret ? (
-                    <p className="break-all text-center font-mono text-[11px] text-text-subtle">
+                    <p className="break-all text-center text-[12px] text-text-muted">
                       {manualSecret}
                     </p>
                   ) : null}
@@ -437,9 +437,9 @@ function TwoFactorSection() {
                       onChange={(e) => setCode(e.target.value)}
                     />
                   </div>
-                  <div className="rounded-lg border border-border-subtle bg-surface-2 p-3">
-                    <p className="mb-2 text-[12px] font-medium text-text-subtle">Backup codes</p>
-                    <div className="grid grid-cols-2 gap-1.5 font-mono text-[12px] text-foreground">
+                  <div className="rounded-2xl bg-surface-2 p-3">
+                    <p className="mb-2 text-[12px] font-medium text-text-muted">Backup codes</p>
+                    <div className="grid grid-cols-2 gap-1.5 text-[12px] tabular-nums text-foreground">
                       {backupCodes.map((c) => (
                         <span key={c}>{c}</span>
                       ))}
@@ -527,7 +527,7 @@ function ActiveSessionsSection() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-[14px] text-foreground">Active sessions</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-text-subtle">
+          <p className="mt-1 text-[13px] leading-relaxed text-text-muted">
             Devices currently signed in to your account.
           </p>
         </div>
@@ -553,16 +553,16 @@ function ActiveSessionsSection() {
           sessions.map((s) => (
             <div
               key={s.id}
-              className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2.5"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-3 py-2.5"
             >
               <div className="min-w-0">
                 <p className="truncate text-[13px] text-foreground">
                   {describeUserAgent(s.userAgent)}
                   {s.id === currentSessionId ? (
-                    <span className="ml-2 text-[11px] text-accent-brand">This device</span>
+                    <span className="ml-2 text-[12px] text-accent-brand">This device</span>
                   ) : null}
                 </p>
-                <p className="mt-0.5 text-[12px] text-text-subtle">
+                <p className="mt-0.5 text-[12px] text-text-muted">
                   {s.ipAddress ? `${s.ipAddress} · ` : ""}
                   Last active {new Date(s.updatedAt).toLocaleString()}
                 </p>
@@ -780,7 +780,7 @@ function SettingsPage() {
   });
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHeader title="Settings" description="Preferences apply to this workspace." />
 
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
@@ -806,7 +806,7 @@ function SettingsPage() {
           </ul>
         </nav>
 
-        <div className="min-w-0 rounded-xl border border-border bg-surface">
+        <div className="min-w-0 rounded-3xl bg-surface">
           {isLoading ? (
             <div className="space-y-4 p-5">
               {Array.from({ length: 4 }, (_, i) => (
@@ -885,11 +885,11 @@ function SettingsPage() {
                           <Icon
                             className={cn(
                               "size-4",
-                              selected ? "text-accent-brand" : "text-text-subtle",
+                              selected ? "text-accent-brand" : "text-text-muted",
                             )}
                           />
                           <p className="mt-4 text-[14px] text-foreground">{label}</p>
-                          <p className="mt-1 text-[13px] text-text-subtle">{description}</p>
+                          <p className="mt-1 text-[13px] text-text-muted">{description}</p>
                         </button>
                       );
                     })}

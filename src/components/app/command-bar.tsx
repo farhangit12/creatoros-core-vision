@@ -46,10 +46,13 @@ type Row = {
  */
 export function CommandBar({
   compact,
+  cornered = false,
   shortcutEnabled,
   panelSpace,
 }: {
   compact: boolean;
+  /** Small button in the corner, clear of long content. */
+  cornered?: boolean;
   shortcutEnabled: boolean;
   /** Width of the left panel in px, so the bar centres on the workspace beside it. */
   panelSpace: number;
@@ -227,7 +230,7 @@ export function CommandBar({
                 <span className="shrink-0 text-[12px] text-text-muted">{row.hint}</span>
                 {i === active ? (
                   <CornerDownLeft
-                    className="size-3.5 shrink-0 text-text-subtle max-md:hidden"
+                    className="size-3.5 shrink-0 text-text-muted max-md:hidden"
                     aria-hidden="true"
                   />
                 ) : null}
@@ -241,7 +244,10 @@ export function CommandBar({
             type="button"
             onClick={openCommandBar}
             aria-label="Open command bar"
-            className="pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-full bg-popover text-foreground shadow-floating ring-1 ring-border transition-colors hover:bg-surface-2"
+            className={cn(
+              "pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-full bg-popover text-foreground shadow-floating ring-1 ring-border transition-colors hover:bg-surface-2",
+              cornered && "fixed bottom-4 right-4 lg:bottom-5",
+            )}
           >
             <Search className="size-[18px]" />
           </button>
@@ -299,7 +305,7 @@ export function CommandBar({
                 <X className="size-4" />
               </button>
             ) : shortcutEnabled ? (
-              <kbd className="mr-2 shrink-0 rounded-md bg-surface-2 px-2 py-1 font-mono text-[11px] text-text-muted max-md:hidden">
+              <kbd className="mr-2 shrink-0 rounded-md bg-surface-2 px-2 py-1 text-[12px] text-text-muted max-md:hidden">
                 Ctrl K
               </kbd>
             ) : null}

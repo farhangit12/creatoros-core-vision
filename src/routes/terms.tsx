@@ -35,13 +35,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function TermsPage() {
   return (
-    <div className="min-h-screen brand-wash">
+    <div className="horizon min-h-screen">
       <PublicNav />
 
       <main className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        <section className="border-b border-border-subtle py-20 sm:py-24">
-          <p className="label-eyebrow">Legal</p>
-          <h1 className="mt-5 text-[32px] font-medium tracking-[-0.02em] text-foreground">
+        <section className="mx-auto max-w-[860px] pb-8 pt-28 sm:pt-32">
+          <h1 className="text-[32px] sm:text-[40px] font-medium tracking-[-0.02em] text-foreground">
             Terms of Service
           </h1>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
@@ -49,7 +48,7 @@ function TermsPage() {
           </p>
         </section>
 
-        <div className="max-w-2xl space-y-10 py-20 sm:py-24">
+        <div className="mx-auto mb-20 max-w-[860px] space-y-10 rounded-3xl bg-surface p-6 sm:p-10">
           <Section title="Acceptance of terms">
             <p>
               By creating an account or using CreatorOS AI ("CreatorOS", "we", "us"), operated by Md

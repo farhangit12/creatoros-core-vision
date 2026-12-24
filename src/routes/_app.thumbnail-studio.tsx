@@ -1,36 +1,39 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-  ImageIcon,
-  UploadCloud,
   RefreshCw,
   Undo2,
   Redo2,
-  Crop,
-  Maximize2,
   Download,
   ChevronDown,
   CalendarDays,
-  Columns2,
-  X,
-  Loader2,
-  Expand,
+  SlidersHorizontal,
 } from "lucide-react";
-import { PageHeader, SectionLabel } from "@/components/app/primitives";
+import { SectionLabel } from "@/components/app/primitives";
+import { PagePanel, PagePanelButton } from "@/components/app/page-panel";
+import { ReferenceImageField, useReferenceImage } from "@/components/app/reference-image";
 import {
-  Panel,
+  aspectClass,
+  CROPS,
+  Frame,
+  gridClass,
+  Results,
+  studioSplit,
+} from "@/components/app/studio-results";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
   Field,
   ChipGroup,
+  Composer,
   PlatformPicker,
+  PlatformTips,
+  RecentWork,
   usePlatform,
   OptionCard,
   ContextActions,
-  AiNotice,
-  CostHint,
   GeneratingState,
   WireLine,
 } from "@/components/app/studio-kit";
@@ -44,10 +47,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 import { generateThumbnailAction } from "@/lib/server/ai/thumbnail-studio";
-import { getReferenceImageUploadSignature } from "@/lib/server/ai/image-studio";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
@@ -56,9 +56,6 @@ import { imageCost, isUnlimitedPlan, type PlanId } from "@/lib/credits";
 import { hasFeature, maxThumbnailBatch } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
-
-const MAX_REFERENCE_IMAGE_BYTES = 8 * 1024 * 1024;
-const ALLOWED_REFERENCE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 /** Same Cloudinary "force download" + format/resize transform pattern used
  * by Image Studio's export -- no new backend needed. */
@@ -112,94 +109,29 @@ type Variation = {
   url: string;
 };
 
-function aspectClass(ratio: string) {
-  if (ratio === "9:16") return "aspect-[9/16]";
-  if (ratio === "1:1") return "aspect-square";
-  if (ratio === "4:5") return "aspect-[4/5]";
-  return "aspect-video";
-}
+const posClass: Record<Position, string> = {
+  TL: "items-start justify-start text-left",
+  TC: "items-start justify-center text-center",
+  TR: "items-start justify-end text-right",
+  ML: "items-center justify-start text-left",
+  MC: "items-center justify-center text-center",
+  MR: "items-center justify-end text-right",
+  BL: "items-end justify-start text-left",
+  BC: "items-end justify-center text-center",
+  BR: "items-end justify-end text-right",
+};
 
-function ThumbnailFrame({
-  ratio,
-  className,
-  overlay,
-  fontSize,
-  position,
-  url,
-  onLoad,
-  loading,
-  onExpand,
-}: {
-  ratio: string;
-  className?: string;
-  overlay?: string;
-  fontSize?: number;
-  position?: Position;
-  url?: string;
-  onLoad?: () => void;
-  loading?: boolean;
-  onExpand?: () => void;
-}) {
-  const posClass: Record<Position, string> = {
-    TL: "items-start justify-start text-left",
-    TC: "items-start justify-center text-center",
-    TR: "items-start justify-end text-right",
-    ML: "items-center justify-start text-left",
-    MC: "items-center justify-center text-center",
-    MR: "items-center justify-end text-right",
-    BL: "items-end justify-start text-left",
-    BC: "items-end justify-center text-center",
-    BR: "items-end justify-end text-right",
-  };
-  return (
-    <div
-      className={cn(
-        "group relative flex w-full overflow-hidden rounded-lg border border-border bg-surface-2",
-        aspectClass(ratio),
-        posClass[position ?? "BC"],
-        className,
-      )}
-    >
-      {url ? (
-        <img
-          src={url}
-          alt=""
-          className="absolute inset-0 size-full object-cover"
-          onLoad={onLoad}
-          onError={onLoad}
-        />
-      ) : (
-        <ImageIcon className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 text-text-subtle/50" />
-      )}
-      {loading ? (
-        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40">
-          <Loader2 className="size-5 animate-spin text-white" />
-        </div>
-      ) : null}
-      {url && onExpand ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onExpand();
-          }}
-          aria-label="View full size"
-          className="absolute right-2 top-2 z-30 grid size-7 place-items-center rounded-md bg-black/50 text-white opacity-0 transition-opacity duration-150 hover:bg-black/70 focus-visible:opacity-100 group-hover:opacity-100"
-        >
-          <Expand className="size-3.5" />
-        </button>
-      ) : null}
-      {overlay ? (
-        <span
-          className="relative z-10 m-3 max-w-full break-words font-medium leading-tight text-foreground drop-shadow"
-          style={{ fontSize: `${fontSize ?? 20}px` }}
-        >
-          {overlay}
-        </span>
-      ) : null}
-    </div>
-  );
-}
+const positionNames: Record<Position, string> = {
+  TL: "top left",
+  TC: "top centre",
+  TR: "top right",
+  ML: "middle left",
+  MC: "centre",
+  MR: "middle right",
+  BL: "bottom left",
+  BC: "bottom centre",
+  BR: "bottom right",
+};
 
 function ThumbnailStudioPage() {
   const navigate = useNavigate();
@@ -212,8 +144,6 @@ function ThumbnailStudioPage() {
   const [status, setStatus] = useState<"idle" | "generating" | "done">("idle");
   const [variations, setVariations] = useState<Variation[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [compare, setCompare] = useState(false);
-  const [compareIds, setCompareIds] = useState<string[]>([]);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const [overlay, setOverlay] = useState("");
@@ -231,11 +161,7 @@ function ThumbnailStudioPage() {
   const [editLoading, setEditLoading] = useState(false);
   const [exportSize, setExportSize] = useState<{ width: number; height: number } | null>(null);
 
-  const [referencePreview, setReferencePreview] = useState<string | null>(null);
-  const [referenceImageUrl, setReferenceImageUrl] = useState<string | null>(null);
-  const [referenceUploading, setReferenceUploading] = useState(false);
-  const [referenceDragOver, setReferenceDragOver] = useState(false);
-  const referenceInputRef = useRef<HTMLInputElement>(null);
+  const reference = useReferenceImage();
 
   // Picks up an image handed off from Image Studio's "Use as thumbnail"
   // action -- already a real, hosted Cloudinary URL, so it's used directly
@@ -243,8 +169,7 @@ function ThumbnailStudioPage() {
   const search = Route.useSearch();
   useEffect(() => {
     if (!search.referenceImageUrl) return;
-    setReferenceImageUrl(search.referenceImageUrl);
-    setReferencePreview(search.referenceImageUrl);
+    reference.use(search.referenceImageUrl);
     void navigate({ to: "/thumbnail-studio", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.referenceImageUrl]);
@@ -295,8 +220,7 @@ function ThumbnailStudioPage() {
           setCount(input.count as (typeof counts)[number]);
         }
         if (input.referenceImageUrl) {
-          setReferenceImageUrl(input.referenceImageUrl);
-          setReferencePreview(input.referenceImageUrl);
+          reference.use(input.referenceImageUrl);
         }
         toast.success("Reopened your original generation.");
       })
@@ -306,36 +230,6 @@ function ThumbnailStudioPage() {
   }, [search.reedit]);
 
   const generateThumbnailFn = useServerFn(generateThumbnailAction);
-  const getReferenceSignatureFn = useServerFn(getReferenceImageUploadSignature);
-
-  async function handleReferenceFile(file: File) {
-    if (!ALLOWED_REFERENCE_MIME_TYPES.has(file.type)) {
-      toast.error("Reference image must be JPEG, PNG, or WebP.");
-      return;
-    }
-    if (file.size > MAX_REFERENCE_IMAGE_BYTES) {
-      toast.error("Reference image must be 8MB or smaller.");
-      return;
-    }
-    const localPreview = URL.createObjectURL(file);
-    setReferencePreview(localPreview);
-    setReferenceUploading(true);
-    try {
-      const result = await uploadFileToCloudinary(file, await getReferenceSignatureFn(), () => {});
-      setReferenceImageUrl(result.url);
-    } catch {
-      toast.error("Couldn't upload that reference image. Try again.");
-      setReferencePreview(null);
-    } finally {
-      setReferenceUploading(false);
-    }
-  }
-
-  function clearReferenceImage() {
-    if (referencePreview) URL.revokeObjectURL(referencePreview);
-    setReferencePreview(null);
-    setReferenceImageUrl(null);
-  }
 
   const generateMutation = useMutation({
     mutationFn: () =>
@@ -346,7 +240,7 @@ function ThumbnailStudioPage() {
           count,
           ...(style ? { style } : {}),
           platform: platform.label,
-          ...(referenceImageUrl ? { referenceImageUrl } : {}),
+          ...(reference.url ? { referenceImageUrl: reference.url } : {}),
         },
       }),
     onSuccess: (result) => {
@@ -358,6 +252,7 @@ function ThumbnailStudioPage() {
           url: v.asset.url,
         })),
       );
+      if (result.variations.length === 1) setSelected(result.variations[0]?.id ?? null);
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
@@ -369,15 +264,18 @@ function ThumbnailStudioPage() {
     },
   });
 
+  function changePlatform(next: typeof id) {
+    setId(next);
+    // Keep the shape when the new platform supports it.
+    const shapes = platforms.find((p) => p.id === next)?.aspectRatios ?? [];
+    if (!shapes.includes(ratio)) setRatio(shapes[0] ?? ratio);
+  }
+
   function generate() {
     setStatus("generating");
     setVariations([]);
     setSelected(null);
     generateMutation.mutate();
-  }
-
-  function regenerate(_vid: string) {
-    generate();
   }
 
   function pushHistory(prevOverlay: string) {
@@ -412,11 +310,9 @@ function ThumbnailStudioPage() {
     setExportSize(null);
   }, [selected]);
 
+  const balance = planUnlimited ? undefined : creditAccount?.balance;
+  const cannotAfford = (credits: number) => balance !== undefined && balance < credits;
   const selectedVariation = variations.find((v) => v.id === selected);
-  const compareVariations = useMemo(
-    () => variations.filter((v) => compareIds.includes(v.id)),
-    [variations, compareIds],
-  );
   const effectiveUpscale = upscale && canUpscale;
   const editedVariationUrl = selectedVariation
     ? applyImageEdits(selectedVariation.url, {
@@ -433,512 +329,314 @@ function ThumbnailStudioPage() {
   }, [editedVariationUrl, selectedVariation]);
 
   return (
-    <div className="space-y-10">
-      <PageHeader
-        title="Thumbnail Studio"
-        description="Compose click-worthy frames from layout presets, typography and generated imagery."
-      />
-
-      <div className="space-y-6">
-        <Panel title="Input" bodyClassName="space-y-6">
-          <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-            <Field label="Topic / title" className="sm:col-span-2">
-              <Input
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="e.g. I tried the $1 vs $1000 setup"
-              />
-            </Field>
-            <Field label="Platform">
-              <PlatformPicker value={id} onChange={setId} />
-            </Field>
-            <Field label="Aspect ratio">
-              <ChipGroup options={platform.aspectRatios} value={ratio} onChange={setRatio} />
-            </Field>
-            <Field label="Style" className="sm:col-span-2">
-              <ChipGroup options={styles} value={style} onChange={setStyle} />
-            </Field>
-            <Field label="Variations">
-              <ChipGroup
-                options={counts.map(String)}
-                value={String(count)}
-                onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
-                disabled={status === "generating"}
-              />
-              {count > thumbnailBatchLimit ? (
-                <p className="text-[11px] text-danger">
-                  Your plan allows up to {thumbnailBatchLimit} at a time — upgrade to generate more
-                  per batch.
-                </p>
-              ) : null}
-            </Field>
-            <Field
-              label="Reference image"
-              hint="Optional — used as a visual anchor."
-              className="sm:col-span-2 xl:col-span-4"
-            >
-              <input
-                ref={referenceInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleReferenceFile(file);
-                  e.target.value = "";
-                }}
-              />
-              <PaidFeatureLock
-                enabled={canReferenceImage}
-                label="reference image upload"
-                className="block"
-              >
-                {referencePreview ? (
-                  <div className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/60 p-2.5">
-                    <div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-surface-3">
-                      <img src={referencePreview} alt="" className="size-full object-cover" />
-                      {referenceUploading ? (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                          <Loader2 className="size-4 animate-spin text-white" />
-                        </div>
-                      ) : null}
-                    </div>
-                    <p className="flex-1 text-[12px] text-text-muted">
-                      {referenceUploading ? "Uploading…" : "Reference image ready"}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="size-7"
-                      onClick={clearReferenceImage}
-                      aria-label="Remove reference image"
-                    >
-                      <X className="size-3.5" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => canReferenceImage && referenceInputRef.current?.click()}
-                    onKeyDown={(e) => {
-                      if (canReferenceImage && (e.key === "Enter" || e.key === " ")) {
-                        e.preventDefault();
-                        referenceInputRef.current?.click();
-                      }
-                    }}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setReferenceDragOver(true);
-                    }}
-                    onDragLeave={() => setReferenceDragOver(false)}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setReferenceDragOver(false);
-                      const file = e.dataTransfer.files?.[0];
-                      if (file) void handleReferenceFile(file);
-                    }}
-                    className={cn(
-                      "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center transition-colors duration-150",
-                      referenceDragOver
-                        ? "border-accent-brand/60 bg-accent-tint"
-                        : "border-border bg-surface-2/60 hover:border-accent-brand/40",
-                    )}
-                  >
-                    <UploadCloud className="size-5 text-text-subtle" />
-                    <p className="text-[12px] text-text-subtle">Drag an image or browse</p>
-                    <p className="text-[10px] text-text-subtle">JPEG, PNG or WebP, up to 8MB</p>
-                  </div>
-                )}
-              </PaidFeatureLock>
-            </Field>
-          </div>
-          <div className="flex items-center justify-between border-t border-border-subtle pt-5">
-            <CostHint
-              credits={imageCost(count)}
-              balance={planUnlimited ? undefined : creditAccount?.balance}
+    <div className="space-y-8">
+      <PagePanel title="Thumbnail options">
+        <div className="space-y-5">
+          <PlatformPicker value={id} onChange={changePlatform} />
+          <Field label="Shape">
+            <ChipGroup options={platform.aspectRatios} value={ratio} onChange={setRatio} />
+          </Field>
+          <Field label="Style">
+            <ChipGroup options={styles} value={style} onChange={setStyle} />
+          </Field>
+          <Field label="How many">
+            <ChipGroup
+              options={counts.map(String)}
+              value={String(count)}
+              onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
+              disabled={status === "generating"}
             />
-            <Button
-              size="sm"
-              onClick={generate}
-              disabled={
-                status === "generating" ||
-                !topic.trim() ||
-                count > thumbnailBatchLimit ||
-                (creditAccount && !planUnlimited ? creditAccount.balance < imageCost(count) : false)
-              }
-            >
-              {status === "generating"
-                ? "Generating…"
-                : `Generate ${count} variation${count > 1 ? "s" : ""}`}
-            </Button>
-          </div>
-          <AiNotice className="mt-3" />
-        </Panel>
+            {count > thumbnailBatchLimit ? (
+              <p className="text-[13px] text-danger">
+                Your plan allows up to {thumbnailBatchLimit} at a time.
+              </p>
+            ) : null}
+          </Field>
+          <ReferenceImageField image={reference} enabled={canReferenceImage} />
+        </div>
+      </PagePanel>
 
-        <div className="space-y-6">
-          <Panel
-            title="Results"
-            aside={
-              variations.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCompare((c) => !c);
-                    setCompareIds([]);
-                  }}
-                  className={cn(
-                    "inline-flex h-7 items-center gap-1.5 rounded-md border px-2 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors",
-                    compare
-                      ? "border-accent-brand/40 bg-accent-tint text-accent-brand"
-                      : "border-border bg-surface-2 text-text-muted",
-                  )}
-                >
-                  <Columns2 className="size-3" />
-                  Compare
-                </button>
-              ) : null
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-[28px] font-medium tracking-[-0.03em] sm:text-[32px]">
+          Thumbnail Studio
+        </h1>
+        <PagePanelButton>
+          <SlidersHorizontal />
+          Options
+        </PagePanelButton>
+      </header>
+
+      <Composer
+        summary={[platform.label, ratio, style]}
+        credits={imageCost(count)}
+        balance={balance}
+        busy={status === "generating"}
+        disabled={!topic.trim() || count > thumbnailBatchLimit}
+        action={count > 1 ? `Create ${count} thumbnails` : "Create thumbnail"}
+        onGenerate={generate}
+      >
+        <label htmlFor="thumbnail-topic" className="text-[13px] font-medium text-foreground">
+          Video title or topic
+        </label>
+        <Input
+          id="thumbnail-topic"
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          placeholder="e.g. I tried the $1 vs $1000 setup"
+          className="mt-2 h-12 text-[16px] md:text-[16px]"
+        />
+      </Composer>
+
+      {status === "generating" ? (
+        <div className="space-y-4">
+          <GeneratingState label="Creating your thumbnails" />
+          <div className={gridClass(count, ratio)}>
+            {Array.from({ length: count }, (_, i) => (
+              <WireLine key={i} className={`w-full ${aspectClass(ratio)}`} />
+            ))}
+          </div>
+        </div>
+      ) : variations.length === 0 ? (
+        <div className="grid items-start gap-8">
+          <RecentWork
+            feature="thumbnail-studio"
+            operations={["thumbnail.generate"]}
+            title="Recent thumbnails"
+          />
+          <PlatformTips platform={platform} />
+        </div>
+      ) : (
+        <div className={studioSplit(variations.length, ratio)}>
+          <Results
+            items={variations}
+            ratio={ratio}
+            actions={
+              <Button
+                variant="outline"
+                disabled={cannotAfford(imageCost(count))}
+                onClick={generate}
+                title={`${imageCost(count)} credits`}
+              >
+                <RefreshCw />
+                Regenerate
+              </Button>
             }
           >
-            {status === "idle" && variations.length === 0 ? (
-              <p className="py-10 text-center text-[13px] text-text-subtle">
-                Generate to see your thumbnail variation{count > 1 ? "s" : ""} here.
-              </p>
-            ) : status === "generating" ? (
-              <div className="space-y-4">
-                <GeneratingState label="Rendering variations" />
-                <div className={cn("grid gap-4", count === 1 ? "grid-cols-1" : "grid-cols-2")}>
-                  {Array.from({ length: count }).map((_, i) => (
-                    <WireLine key={i} className={cn("w-full", aspectClass(ratio))} />
-                  ))}
-                </div>
-              </div>
-            ) : compare ? (
-              <div className="space-y-4">
-                <p className="text-[12px] text-text-subtle">
-                  Select two variations below to compare side by side.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {variations.map((v) => (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() =>
-                        setCompareIds((ids) =>
-                          ids.includes(v.id)
-                            ? ids.filter((i) => i !== v.id)
-                            : ids.length < 2
-                              ? [...ids, v.id]
-                              : [ids[1] ?? v.id, v.id],
-                        )
-                      }
-                      className={cn(
-                        "h-8 rounded-lg border px-2.5 text-[12px]",
-                        compareIds.includes(v.id)
-                          ? "border-accent-brand/40 bg-accent-tint text-foreground"
-                          : "border-border bg-surface-2 text-text-muted",
-                      )}
-                    >
-                      {v.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {compareVariations.length === 2 ? (
-                    compareVariations.map((v) => (
-                      <div key={v.id} className="space-y-2">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                          {v.label}
-                        </p>
-                        <ThumbnailFrame ratio={ratio} url={v.url} />
-                      </div>
-                    ))
-                  ) : (
-                    <p className="col-span-2 py-6 text-center text-[12px] text-text-subtle">
-                      Pick two variations to compare.
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div
-                className={cn(
-                  "grid gap-4",
-                  variations.length === 1 ? "grid-cols-1" : "grid-cols-2",
-                )}
-              >
-                {variations.map((v) => (
-                  <OptionCard
-                    key={v.id}
-                    label={v.label}
-                    selected={selected === v.id}
-                    onSelect={() => setSelected(v.id)}
-                    meta={v.rationale}
-                    footer={
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="w-full"
-                        disabled={
-                          creditAccount && !planUnlimited
-                            ? creditAccount.balance < imageCost(count)
-                            : false
-                        }
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          regenerate(v.id);
-                        }}
-                      >
-                        <RefreshCw className="size-3.5" />
-                        Regenerate variation
-                      </Button>
-                    }
-                  >
-                    <ThumbnailFrame
-                      ratio={ratio}
-                      className="mt-1"
-                      url={v.url}
-                      onExpand={() => setLightboxUrl(v.url)}
-                    />
-                  </OptionCard>
-                ))}
-              </div>
-            )}
-          </Panel>
-
+            <div className={gridClass(variations.length, ratio)}>
+              {variations.map((v) => (
+                <OptionCard
+                  key={v.id}
+                  label={v.label}
+                  selected={selected === v.id}
+                  onSelect={() => setSelected(v.id)}
+                  meta={v.rationale}
+                >
+                  <Frame ratio={ratio} url={v.url} onExpand={() => setLightboxUrl(v.url)} />
+                </OptionCard>
+              ))}
+            </div>
+          </Results>
           {selectedVariation ? (
-            <Panel title="Basic editor" bodyClassName="space-y-6">
-              <div className="max-w-xs space-y-2">
-                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                  Live preview
-                </p>
-                <ThumbnailFrame
-                  ratio={ratio}
-                  overlay={overlay}
-                  fontSize={fontSize}
-                  position={position}
-                  url={editedVariationUrl ?? selectedVariation.url}
-                  loading={editLoading}
-                  onLoad={() => setEditLoading(false)}
-                />
-              </div>
-
-              <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="space-y-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                    Text &amp; layout
-                  </p>
-                  <Field label="Text overlay">
-                    <Input
-                      value={overlay}
-                      onChange={(e) => {
-                        pushHistory(overlay);
-                        setOverlay(e.target.value);
-                      }}
-                      placeholder="Add a headline over the frame"
-                    />
-                  </Field>
-                  <Field label={`Font size — ${fontSize}px`}>
-                    <Slider
-                      aria-label="Font size"
-                      value={[fontSize]}
-                      min={12}
-                      max={48}
-                      step={1}
-                      onValueChange={([v]) => setFontSize(v ?? fontSize)}
-                    />
-                  </Field>
-                  <Field label="Text position">
-                    <div className="grid w-32 grid-cols-3 gap-1.5">
-                      {positions.map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => setPosition(p)}
-                          className={cn(
-                            "size-9 rounded-md border",
-                            position === p
-                              ? "border-accent-brand/40 bg-accent-tint"
-                              : "border-border bg-surface-2",
-                          )}
-                          aria-label={`Position ${p}`}
-                        />
-                      ))}
-                    </div>
-                  </Field>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button size="sm" variant="outline">
-                          <Crop className="size-3.5" />
-                          Crop
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-44 space-y-1">
-                        {["16:9", "1:1", "9:16", "4:5"].map((p) => (
-                          <button
-                            key={p}
-                            type="button"
-                            onClick={() => setRatio(p)}
-                            className={cn(
-                              "block w-full rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-surface-2 hover:text-foreground",
-                              ratio === p ? "text-foreground" : "text-text-muted",
-                            )}
-                          >
-                            {p}
-                          </button>
-                        ))}
-                      </PopoverContent>
-                    </Popover>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button size="sm" variant="outline">
-                          <Maximize2 className="size-3.5" />
-                          Resize
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-44 space-y-1">
-                        {["1280×720", "1920×1080", "1080×1080"].map((p) => {
-                          const [w, h] = p.split("×").map(Number);
-                          const isActive = exportSize?.width === w && exportSize?.height === h;
-                          return (
-                            <button
-                              key={p}
-                              type="button"
-                              onClick={() => setExportSize({ width: w!, height: h! })}
-                              className={cn(
-                                "block w-full rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-surface-2 hover:text-foreground",
-                                isActive ? "text-foreground" : "text-text-muted",
-                              )}
-                            >
-                              {p}
-                            </button>
-                          );
-                        })}
-                      </PopoverContent>
-                    </Popover>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={undo}
-                      disabled={history.length === 0}
-                    >
-                      <Undo2 className="size-3.5" />
+            <section>
+              <SectionLabel
+                aside={
+                  <div className="flex gap-1">
+                    <Button variant="ghost" onClick={undo} disabled={history.length === 0}>
+                      <Undo2 />
                       Undo
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={redo}
-                      disabled={future.length === 0}
-                    >
-                      <Redo2 className="size-3.5" />
+                    <Button variant="ghost" onClick={redo} disabled={future.length === 0}>
+                      <Redo2 />
                       Redo
                     </Button>
                   </div>
-                </div>
-
-                <div className="space-y-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                    Real edits — applied to preview &amp; export
-                  </p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-                    <Field label={`Shadows — ${shadows}`} hint="Lifts shadow detail.">
-                      <Slider
-                        aria-label="Shadows"
-                        value={[shadows]}
-                        min={0}
-                        max={100}
-                        onValueChange={([v]) => setShadows(v ?? shadows)}
-                      />
-                    </Field>
-                    <Field
-                      label={`Highlights — ${highlights}`}
-                      hint="Negative recovers blown highlights."
-                    >
-                      <Slider
-                        aria-label="Highlights"
-                        value={[highlights]}
-                        min={-50}
-                        max={50}
-                        onValueChange={([v]) => setHighlights(v ?? highlights)}
-                      />
-                    </Field>
-                  </div>
-                  <div className="space-y-2 rounded-lg border border-border bg-surface-2 px-3 py-2.5">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[12px] text-text-muted">AI upscale</span>
-                      <PaidFeatureLock enabled={canUpscale} label="AI upscale">
-                        <Switch
-                          checked={upscale}
-                          onCheckedChange={setUpscale}
-                          disabled={!canUpscale}
-                        />
-                      </PaidFeatureLock>
-                    </div>
-                    <p className="text-[10px] text-text-subtle">
-                      4x resolution. First render can take a few seconds.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </Panel>
-          ) : null}
-
-          {selectedVariation ? (
-            <Panel title="Output" bodyClassName="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" variant="outline">
-                      <Download className="size-3.5" />
-                      Export
-                      <ChevronDown className="size-3.5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {["png", "jpg"].map((format) => (
-                      <DropdownMenuItem
-                        key={format}
-                        onClick={() => {
-                          const a = document.createElement("a");
-                          a.href = toExportUrl(
-                            editedVariationUrl ?? selectedVariation.url,
-                            format,
-                            exportSize,
-                          );
-                          a.click();
-                        }}
+                }
+              >
+                Edit
+              </SectionLabel>
+              <div className="grid items-start gap-6 rounded-3xl bg-surface p-4 sm:p-6 md:grid-cols-2">
+                <Frame
+                  ratio={ratio}
+                  url={editedVariationUrl ?? selectedVariation.url}
+                  loading={editLoading}
+                  onLoad={() => setEditLoading(false)}
+                  fit
+                  className="mx-auto"
+                >
+                  {overlay ? (
+                    <div className={`absolute inset-0 z-10 flex ${posClass[position]}`}>
+                      <span
+                        className="m-3 max-w-full break-words font-medium leading-tight text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.7)]"
+                        style={{ fontSize: `${fontSize}px` }}
                       >
-                        {format.toUpperCase()}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-              <SectionLabel>Next</SectionLabel>
-              <ContextActions
-                actions={[
-                  {
-                    label: "Add to planner",
-                    icon: CalendarDays,
-                    onClick: () =>
-                      navigate({
-                        to: "/content-planner",
-                        search: {
-                          title: topic.trim() || "Untitled thumbnail",
-                          platform: id,
-                          coverImage: editedVariationUrl ?? selectedVariation.url,
+                        {overlay}
+                      </span>
+                    </div>
+                  ) : null}
+                </Frame>
+                <div className="flex h-full flex-col gap-6">
+                  <Tabs defaultValue="text">
+                    <TabsList>
+                      <TabsTrigger value="text">Text</TabsTrigger>
+                      <TabsTrigger value="size">Size</TabsTrigger>
+                      <TabsTrigger value="enhance">Enhance</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="text" className="mt-5 space-y-5">
+                      <Field
+                        label="Text overlay"
+                        hint="A preview on this screen only. The exported file does not include it."
+                      >
+                        <Input
+                          aria-label="Text overlay"
+                          value={overlay}
+                          onChange={(e) => {
+                            pushHistory(overlay);
+                            setOverlay(e.target.value);
+                          }}
+                          placeholder="Add a headline over the frame"
+                        />
+                      </Field>
+                      <Field label={`Font size: ${fontSize}px`}>
+                        <Slider
+                          aria-label="Font size"
+                          value={[fontSize]}
+                          min={12}
+                          max={48}
+                          step={1}
+                          onValueChange={([v]) => setFontSize(v ?? fontSize)}
+                        />
+                      </Field>
+                      <Field label="Text position">
+                        <div className="grid w-36 grid-cols-3 gap-1">
+                          {positions.map((p) => (
+                            <button
+                              key={p}
+                              type="button"
+                              onClick={() => setPosition(p)}
+                              aria-pressed={position === p}
+                              aria-label={`Position ${positionNames[p]}`}
+                              className="group grid h-11 cursor-pointer place-items-center rounded-xl bg-surface-2 hover:bg-surface-3 aria-pressed:bg-accent-tint"
+                            >
+                              <span className="size-1.5 rounded-full bg-text-muted group-aria-pressed:size-2.5 group-aria-pressed:bg-accent-brand" />
+                            </button>
+                          ))}
+                        </div>
+                      </Field>
+                    </TabsContent>
+                    <TabsContent value="size" className="mt-5 space-y-5">
+                      <Field label="Crop">
+                        <ChipGroup options={CROPS} value={ratio} onChange={setRatio} />
+                      </Field>
+                      <Field
+                        label="Export size"
+                        {...(exportSize ? {} : { hint: "Original size until you choose one." })}
+                      >
+                        <ChipGroup
+                          options={["1280×720", "1920×1080", "1080×1080"]}
+                          value={exportSize ? `${exportSize.width}×${exportSize.height}` : ""}
+                          onChange={(size) => {
+                            const [w, h] = size.split("×").map(Number);
+                            setExportSize({ width: w!, height: h! });
+                          }}
+                        />
+                      </Field>
+                    </TabsContent>
+                    <TabsContent value="enhance" className="mt-5 space-y-5">
+                      <Field label={`Shadows: ${shadows}`} hint="Lifts shadow detail.">
+                        <Slider
+                          aria-label="Shadows"
+                          value={[shadows]}
+                          min={0}
+                          max={100}
+                          onValueChange={([v]) => setShadows(v ?? shadows)}
+                        />
+                      </Field>
+                      <Field
+                        label={`Highlights: ${highlights}`}
+                        hint="Lower it to recover bright areas."
+                      >
+                        <Slider
+                          aria-label="Highlights"
+                          value={[highlights]}
+                          min={-50}
+                          max={50}
+                          onValueChange={([v]) => setHighlights(v ?? highlights)}
+                        />
+                      </Field>
+                      <div className="flex min-h-11 items-center justify-between gap-3">
+                        <span className="text-[13px] font-medium text-foreground">
+                          AI upscale
+                          <span className="block font-normal text-text-muted">
+                            4x size. The first one takes a few seconds.
+                          </span>
+                        </span>
+                        <PaidFeatureLock enabled={canUpscale} label="AI upscale">
+                          <Switch
+                            aria-label="AI upscale"
+                            checked={effectiveUpscale}
+                            onCheckedChange={setUpscale}
+                            disabled={!canUpscale}
+                          />
+                        </PaidFeatureLock>
+                      </div>
+                    </TabsContent>
+                  </Tabs>
+                  <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button>
+                          <Download />
+                          Export
+                          <ChevronDown />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        {["png", "jpg"].map((format) => (
+                          <DropdownMenuItem
+                            key={format}
+                            onClick={() => {
+                              const a = document.createElement("a");
+                              a.href = toExportUrl(
+                                editedVariationUrl ?? selectedVariation.url,
+                                format,
+                                exportSize,
+                              );
+                              a.click();
+                            }}
+                          >
+                            {format.toUpperCase()}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    <ContextActions
+                      actions={[
+                        {
+                          label: "Add to planner",
+                          icon: CalendarDays,
+                          onClick: () =>
+                            navigate({
+                              to: "/content-planner",
+                              search: {
+                                title: topic.trim() || "Untitled thumbnail",
+                                platform: id,
+                                coverImage: editedVariationUrl ?? selectedVariation.url,
+                              },
+                            }),
                         },
-                      }),
-                  },
-                ]}
-              />
-            </Panel>
-          ) : null}
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <p className="rounded-3xl bg-surface p-5 text-[14px] text-text-muted">
+              Select a thumbnail to edit or export it.
+            </p>
+          )}
         </div>
-      </div>
+      )}
 
       <ImageLightbox url={lightboxUrl} onOpenChange={(open) => !open && setLightboxUrl(null)} />
     </div>

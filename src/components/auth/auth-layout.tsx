@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { BrandLockup } from "@/components/brand/logo";
-import { Atmosphere } from "@/components/brand/atmosphere";
 import { Mascot } from "@/components/brand/mascot";
 
 export function AuthLayout({
@@ -16,8 +15,7 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      <Atmosphere />
+    <div className="horizon min-h-screen overflow-hidden">
       <div className="relative z-10 grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
         <aside className="hidden flex-col justify-between px-12 py-12 lg:flex xl:px-20">
           <Link to="/" className="w-fit">
@@ -42,13 +40,13 @@ export function AuthLayout({
           <p className="text-[13px] text-text-subtle">© 2026 CreatorOS AI</p>
         </aside>
 
-        <main className="flex items-center justify-center px-5 py-12 lg:bg-surface/50">
+        <main className="flex items-center justify-center px-5 py-12">
           <div className="w-full max-w-[420px]">
             <Link to="/" className="mb-8 flex justify-center lg:hidden">
               <BrandLockup />
             </Link>
 
-            <div className="rounded-3xl border border-border bg-surface p-7 shadow-floating sm:p-9">
+            <div className="rounded-3xl glass p-7 sm:p-9">
               <h1 className="text-[28px] font-medium leading-[1.1] tracking-[-0.03em] text-foreground">
                 {title}
               </h1>
