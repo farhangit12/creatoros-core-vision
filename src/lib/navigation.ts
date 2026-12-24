@@ -4,6 +4,7 @@ import {
   Bot,
   Brain,
   CalendarRange,
+  CreditCard,
   Database,
   Files,
   FileText,
@@ -53,6 +54,7 @@ export const panelGroups: readonly (readonly NavItem[])[] = [
 
 export const panelFooter: readonly NavItem[] = [
   { label: "AI usage & credits", to: "/ai-usage", icon: Gauge },
+  { label: "Billing", to: "/billing", icon: CreditCard },
   { label: "Settings", to: "/settings", icon: Settings },
 ];
 
@@ -60,7 +62,6 @@ const labels = new Map<string, string>(
   [...launcherItems, ...panelGroups.flat(), ...panelFooter]
     .map((item): [string, string] => [item.to, item.label])
     .concat([
-      ["/billing", "Billing"],
       ["/profile", "Profile"],
       ["/notifications", "Notifications"],
     ]),

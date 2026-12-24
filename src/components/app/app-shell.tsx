@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useRouterState } from "@tanstack/react-router";
+import { useRouter, type AnyRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { SidebarNav } from "@/components/app/app-sidebar";
@@ -11,6 +11,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { getUserSettings } from "@/lib/server/settings";
 import { hasPreferencesConsent } from "@/lib/cookie-consent";
+import { markSpace } from "@/lib/space-morph";
+import { launcherItems, panelFooter, panelGroups } from "@/lib/navigation";
+import { useShownPath } from "@/lib/shown-path";
 import { cn } from "@/lib/utils";
 import { applyTheme, type ThemeSetting } from "@/lib/theme";
 
@@ -20,8 +23,10 @@ const PANEL_STORAGE_KEY = "creatoros-panel";
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useShownPath();
+  const router = useRouter();
   const isChat = pathname === "/chat";
+  const isHome = pathname === "/dashboard";
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const pagePanel = useMemo(
@@ -51,6 +56,28 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
+  useEffect(
+    () =>
+      router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) =>
+        markSpace(fromLocation?.pathname ?? "", toLocation.pathname),
+      ),
+    [router],
+  );
+
+  // Once the first page is quiet, fetch the code of the others, so a typed command opens at once.
+  useEffect(() => {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (connection?.saveData) return;
+    const timer = setTimeout(() => {
+      for (const { to } of [...launcherItems, ...panelGroups.flat(), ...panelFooter]) {
+        const route = (router.routesByPath as unknown as Record<string, AnyRoute>)[to];
+        if (!route) continue;
+        void Promise.resolve(router.loadRouteChunk(route)).catch(() => undefined);
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [router]);
+
   const getUserSettingsFn = useServerFn(getUserSettings);
   const { data: settings } = useQuery({
     queryKey: SETTINGS_QUERY_KEY,
@@ -72,9 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <TooltipProvider delayDuration={200}>
       <div className="horizon flex min-h-screen w-full">
         <aside
-          style={{ viewTransitionName: "panel" }}
           className={cn(
-            "sticky top-0 hidden h-screen shrink-0 py-3 pl-3 transition-[width] duration-300 ease-os lg:block",
+            "paper sticky top-0 hidden h-screen shrink-0 py-3 pl-3 transition-[width] duration-300 ease-os lg:block",
             collapsed ? "w-[80px]" : "w-[292px]",
           )}
         >
@@ -85,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SheetContent
             side="bottom"
             aria-describedby={undefined}
-            className="max-h-[88svh] overflow-y-auto rounded-t-3xl border-border p-0"
+            className="paper max-h-[88svh] overflow-y-auto rounded-t-3xl border-border p-0"
           >
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <SidebarNav sheet onNavigate={() => setMobileNav(false)} />
@@ -99,11 +125,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           />
           <main
             className={cn(
-              "min-w-0 flex-1 px-4 pt-2 sm:px-6 lg:px-8",
-              isChat ? "pb-[4.75rem]" : PANEL_PAGES.has(pathname) ? "pb-24" : "pb-32",
+              "flex min-w-0 flex-1 flex-col px-2 pb-2 text-foreground sm:px-3 lg:pb-3 lg:pl-4",
+              isHome && "px-4 pb-24 sm:px-6 lg:pb-[104px] lg:pr-6",
             )}
           >
-            <div className="mx-auto w-full max-w-[1360px]">
+            <div
+              style={isHome ? undefined : { viewTransitionName: "workspace" }}
+              className={cn(
+                "mx-auto w-full",
+                isHome
+                  ? "flex max-w-[1180px] flex-1 flex-col"
+                  : "paper sheet flex-1 rounded-[24px] px-4 pt-6 sm:px-7 lg:rounded-[28px] lg:px-9 lg:pt-8",
+                !isHome && (isChat ? "pb-[60px]" : PANEL_PAGES.has(pathname) ? "pb-20" : "pb-28"),
+              )}
+            >
               <PagePanelContext value={pagePanel}>{children}</PagePanelContext>
             </div>
           </main>

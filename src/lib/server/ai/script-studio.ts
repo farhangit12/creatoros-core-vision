@@ -1,3 +1,4 @@
+import { loadPersonalNote } from "./personal-note";
 import { createServerFn } from "@tanstack/react-start";
 import {
   assertOwnedConversation,
@@ -64,11 +65,13 @@ export const generateScriptAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
+    const personal = await loadPersonalNote(userId);
     return withCredits(userId, cost, async () => {
       try {
         const result = await generateScript({
           userId,
           ...input,
+          personal,
           ...(conversationId !== undefined ? { conversationId } : {}),
         });
         await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));

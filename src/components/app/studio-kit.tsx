@@ -162,6 +162,7 @@ export function Composer({
             <Button
               type="submit"
               size="lg"
+              title={formatEstimate(cost)}
               disabled={busy || disabled || (available ?? cost.typical) < cost.typical}
             >
               {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
@@ -398,8 +399,10 @@ export function StatusPill({
   );
 }
 
-/** What an action costs, shown next to its button. Pass what the user can spend right now to flag when it
- * isn't enough. */
+/**
+ * Quiet unless it matters: says something only when there aren't enough credits.
+ * The price itself is on the button (hover) and in Help.
+ */
 export function CostHint({
   cost,
   available,
@@ -407,13 +410,11 @@ export function CostHint({
   cost: CreditEstimate;
   available?: number | undefined;
 }) {
-  const insufficient = available !== undefined && available < cost.typical;
+  if (available === undefined || available >= cost.typical) return null;
   return (
-    <span className={cn("text-[12px]", insufficient ? "text-danger" : "text-text-muted")}>
-      {insufficient
-        ? `Needs ${cost.typical}, you can use ${available} right now`
-        : formatEstimate(cost)}
-    </span>
+    <Link to="/ai-usage" className="text-[13px] text-danger underline underline-offset-3">
+      Not enough credits left today
+    </Link>
   );
 }
 

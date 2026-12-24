@@ -77,7 +77,8 @@ import {
 } from "@/lib/credits";
 import type { ImageQuality } from "@/lib/ai/image-size";
 import { hasFeature } from "@/lib/plan-features";
-import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
+import { useBrief } from "@/components/app/use-brief";
+import { PaidFeature } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
 /** Same Cloudinary "force download" pattern already used by the Files module,
@@ -317,6 +318,11 @@ function ImageStudioPage() {
     if (!shapes.includes(ratio)) changeRatio(shapes[0] ?? ratio);
   }
 
+  useBrief("/image-studio", (brief) => {
+    if (brief.platform) changePlatform(brief.platform);
+    setPrompt(brief.topic);
+  });
+
   function generate() {
     setStatus("generating");
     setImages([]);
@@ -447,7 +453,7 @@ function ImageStudioPage() {
           </Field>
           <Field label="How many">
             <ChipGroup
-              options={counts.filter((c) => c <= Math.max(4, imageBatchLimit)).map(String)}
+              options={counts.filter((c) => c <= imageBatchLimit || c === count).map(String)}
               value={String(count)}
               onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
             />
@@ -457,9 +463,11 @@ function ImageStudioPage() {
               </p>
             ) : null}
           </Field>
-          <MoreOptions>
-            <ReferenceImageField image={reference} enabled={canReferenceImage} />
-          </MoreOptions>
+          <PaidFeature enabled={canReferenceImage}>
+            <MoreOptions>
+              <ReferenceImageField image={reference} />
+            </MoreOptions>
+          </PaidFeature>
         </div>
       </PagePanel>
 
@@ -508,7 +516,6 @@ function ImageStudioPage() {
             <Wand2 />
             {detailMutation.isPending ? "Adding detail…" : "Add detail"}
           </Button>
-          <CostHint cost={CREDIT_ESTIMATES.imagePrompt} available={available} />
         </div>
         <Input
           aria-label="Exact text to overlay (optional)"
@@ -623,33 +630,31 @@ function ImageStudioPage() {
                           onValueChange={([v]) => setHighlights(v ?? highlights)}
                         />
                       </Field>
-                      <div className="flex min-h-11 items-center justify-between gap-3">
-                        <span className="text-[13px] font-medium text-foreground">
-                          AI upscale
-                          <span className="block font-normal text-text-muted">
-                            4x size. The first one takes a few seconds.
+                      <PaidFeature enabled={canUpscale}>
+                        <div className="flex min-h-11 items-center justify-between gap-3">
+                          <span className="text-[13px] font-medium text-foreground">
+                            AI upscale
+                            <span className="block font-normal text-text-muted">
+                              4x size. The first one takes a few seconds.
+                            </span>
                           </span>
-                        </span>
-                        <PaidFeatureLock enabled={canUpscale} label="AI upscale">
                           <Switch
                             aria-label="AI upscale"
                             checked={effectiveUpscale}
                             onCheckedChange={setUpscale}
-                            disabled={!canUpscale}
                           />
-                        </PaidFeatureLock>
-                      </div>
-                      <PaidFeatureLock enabled={canRemoveBackground} label="Remove background">
+                        </div>
+                      </PaidFeature>
+                      <PaidFeature enabled={canRemoveBackground}>
                         <Button
                           variant={removeBackground ? "secondary" : "outline"}
                           aria-pressed={removeBackground}
-                          disabled={!canRemoveBackground}
-                          onClick={() => canRemoveBackground && setRemoveBackground((v) => !v)}
+                          onClick={() => setRemoveBackground((v) => !v)}
                         >
                           <Eraser />
                           {removeBackground ? "Background removed" : "Remove background"}
                         </Button>
-                      </PaidFeatureLock>
+                      </PaidFeature>
                     </TabsContent>
                     <TabsContent value="size" className="mt-5 space-y-5">
                       <Field label="Crop">

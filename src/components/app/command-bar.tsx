@@ -16,7 +16,7 @@ import {
 import { allPages } from "@/lib/all-pages";
 import { listFiles } from "@/lib/server/files";
 import { listProjects } from "@/lib/server/projects";
-import { CREDIT_ESTIMATES, formatEstimate } from "@/lib/credits";
+import { briefSummary, readBrief, type Brief } from "@/lib/brief";
 import { matchCommand, matchNames, OPEN_EVENT, openCommandBar, TARGETS } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +24,8 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     /** Text the command bar hands to AI Chat. It is only filled in, never sent. */
     chatDraft?: string;
+    /** What the words said about the work. The studio fills itself in from it. */
+    brief?: Brief;
     /** File name the command bar hands to the Files search box. */
     fileSearch?: string;
   }
@@ -42,8 +44,9 @@ type Row = {
 /**
  * The one command box: it floats at the bottom of every signed-in page, and is
  * a small button in AI Chat, which has its own box. Matching runs on the device
- * (lib/intent). AI is offered only when nothing fits, with its cost shown, and
- * the words are handed to AI Chat unsent.
+ * (lib/intent). A sentence such as "write a script
+ * about night trains" opens the studio already set up for it (lib/brief). AI is
+ * offered only when nothing fits, and the words are handed to AI Chat unsent.
  */
 export function CommandBar({
   compact,
@@ -111,17 +114,28 @@ export function CommandBar({
 
   const rows = useMemo<Row[]>(() => {
     const typed = query.trim();
+    const { command, brief } = readBrief(typed);
     const { targets, sure } = typed
-      ? matchCommand(typed)
+      ? matchCommand(command)
       : { targets: TARGETS.slice(), sure: true };
-    const list: Row[] = targets.map((t) => ({
-      key: t.id,
-      icon: ArrowRight,
-      label: t.label,
-      hint: t.hint,
-      place: t.hint === "Soon" ? "Analytics" : t.hint,
-      go: () => void navigate({ to: t.to }),
-    }));
+    const list: Row[] = targets.map((t) => {
+      const place = t.hint === "Soon" ? "Analytics" : t.hint;
+      const filled = brief && t.to.endsWith("-studio") ? brief : null;
+      return {
+        key: t.id,
+        icon: ArrowRight,
+        label: filled ? `${t.label}: ${filled.topic}` : t.label,
+        hint: (filled && briefSummary(filled)) || t.hint,
+        place,
+        go: () =>
+          void navigate({
+            to: t.to,
+            ...(t.search ? { search: t.search } : {}),
+            ...(filled ? { state: { brief: filled } } : {}),
+            ...(brief && t.to === "/chat" ? { state: { chatDraft: typed } } : {}),
+          }),
+      };
+    });
     const named: Row[] = [
       ...matchNames(projects, typed).map((p) => ({
         key: `project-${p.id}`,
@@ -147,7 +161,7 @@ export function CommandBar({
         key: "ask",
         icon: MessagesSquare,
         label: `Ask AI: “${typed}”`,
-        hint: `${formatEstimate(CREDIT_ESTIMATES.chat)}, when you press Send`,
+        hint: "AI Chat",
         place: "AI Chat",
         go: () => void navigate({ to: "/chat", state: { chatDraft: typed } }),
       });
@@ -175,7 +189,11 @@ export function CommandBar({
   return (
     <>
       {open ? (
-        <div aria-hidden="true" className="fixed inset-0 z-40 bg-background/60" onClick={close} />
+        <div
+          aria-hidden="true"
+          className="fade-in fixed inset-0 z-40 bg-black/50"
+          onClick={close}
+        />
       ) : null}
       <div
         data-command-bar=""
@@ -213,7 +231,7 @@ export function CommandBar({
             id={listId}
             role="listbox"
             aria-label="Suggestions"
-            className="pointer-events-auto max-h-[min(420px,50svh)] w-full overflow-y-auto rounded-3xl bg-popover p-2 shadow-modal ring-1 ring-border"
+            className="command-list pointer-events-auto max-h-[min(420px,50svh)] w-full overflow-y-auto rounded-3xl bg-popover p-2 shadow-modal ring-1 ring-border"
           >
             {rows.map((row, i) => (
               <li
@@ -268,7 +286,7 @@ export function CommandBar({
               enterKeyHint="go"
               maxLength={300}
               value={query}
-              placeholder="Tell CreatorOS what to do…"
+              placeholder="Write a script about…"
               onChange={(e) => {
                 setQuery(e.target.value);
                 setActive(0);

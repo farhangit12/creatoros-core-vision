@@ -52,8 +52,9 @@ export function buildChatMessages(request: TextProviderRequest): PromptMessage[]
     "You are the AI assistant inside CreatorOS, helping content creators plan and produce videos.",
     "Be concise, practical, and actionable.",
     tone ? `Respond in a ${tone} tone.` : undefined,
+    request.metadata?.["personal"],
     toSystemInstruction(messages),
-  ].filter((part): part is string => Boolean(part));
+  ].filter((part): part is string => typeof part === "string" && part !== "");
 
   return [
     { role: "system", content: systemParts.join("\n\n") },
@@ -76,11 +77,12 @@ export function buildScriptPrompt(request: TextProviderRequest): string {
     `Tone: ${metadata["tone"] ?? "unspecified"}.`,
     `Language: ${metadata["language"] ?? "English"}.`,
     metadata["audience"] ? `Audience: ${metadata["audience"]}.` : undefined,
+    metadata["personal"],
     'Each option must have a key (lowercase letter, e.g. "a"), a label (e.g. "Option A"), whether it is the recommended option, an optional one-sentence rationale for the recommended option, and sections with id/label/text for exactly: hook, intro, body, cta.',
     "Only the first option should be marked recommended.",
     "Return ONLY valid JSON matching this shape, no markdown fences, no preamble: an array of objects with fields key, label, recommended, rationale, sections (array of {id, label, text}).",
   ]
-    .filter((line): line is string => Boolean(line))
+    .filter((line): line is string => typeof line === "string" && line !== "")
     .join("\n");
 }
 

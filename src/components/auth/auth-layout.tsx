@@ -17,7 +17,7 @@ export function AuthLayout({
   return (
     <div className="horizon min-h-screen overflow-hidden">
       <div className="relative z-10 grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-        <aside className="hidden flex-col justify-between px-12 py-12 lg:flex xl:px-20">
+        <aside className="hidden flex-col bg-linear-to-r from-[#0a1122]/80 via-[#0a1122]/60 to-transparent justify-between px-12 py-12 lg:flex xl:px-20">
           <Link to="/" className="w-fit">
             <BrandLockup />
           </Link>
@@ -37,7 +37,7 @@ export function AuthLayout({
               keep every file and project together.
             </p>
           </div>
-          <p className="text-[13px] text-text-subtle">© 2026 CreatorOS AI</p>
+          <p className="text-[13px] text-text-muted">© 2026 CreatorOS AI</p>
         </aside>
 
         <main className="flex items-center justify-center px-5 py-12">
@@ -46,17 +46,16 @@ export function AuthLayout({
               <BrandLockup />
             </Link>
 
-            <div className="rounded-3xl glass p-7 sm:p-9">
+            <div className="paper sheet rounded-[28px] p-7 sm:p-9">
               <h1 className="text-[28px] font-medium leading-[1.1] tracking-[-0.03em] text-foreground">
                 {title}
               </h1>
               <p className="mt-2.5 text-[14px] leading-relaxed text-text-muted">{subtitle}</p>
               <div className="mt-7">{children}</div>
+              {footer ? (
+                <p className="mt-6 text-center text-[14px] text-text-muted">{footer}</p>
+              ) : null}
             </div>
-
-            {footer ? (
-              <p className="mt-6 text-center text-[14px] text-text-muted">{footer}</p>
-            ) : null}
           </div>
         </main>
       </div>

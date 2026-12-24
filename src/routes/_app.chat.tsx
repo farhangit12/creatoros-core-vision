@@ -82,7 +82,7 @@ import { getUserSettings } from "@/lib/server/settings";
 import { getCreditBalance } from "@/lib/server/credits";
 import { CREDIT_ESTIMATES, type PlanId } from "@/lib/credits";
 import { hasFeature } from "@/lib/plan-features";
-import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
+import { PaidFeature } from "@/components/app/paid-feature-gate";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
@@ -549,7 +549,7 @@ function ChatPageImpl() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[560px] gap-4">
+    <div className="flex h-[calc(100dvh-11rem)] min-h-[560px] gap-4">
       <PagePanel title="Chats">
         <Button size="lg" className="w-full" onClick={startNewChat}>
           <Plus />
@@ -706,7 +706,7 @@ function ChatPageImpl() {
           aria-label="Messages"
         >
           {messages.length === 0 ? (
-            <div className="mt-auto pb-2">
+            <div className="my-auto">
               <p className="text-[26px] font-medium tracking-[-0.03em] text-foreground sm:text-[32px]">
                 What do you want to work on?
               </p>
@@ -881,18 +881,17 @@ function ChatPageImpl() {
               }}
             />
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <PaidFeatureLock enabled={canAttach} label="file attachments">
+              <PaidFeature enabled={canAttach}>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="text-text-muted hover:text-foreground"
-                  onClick={() => canAttach && fileInputRef.current?.click()}
+                  onClick={() => fileInputRef.current?.click()}
                   aria-label="Attach files"
-                  disabled={!canAttach}
                 >
                   <Paperclip className="size-4" />
                 </Button>
-              </PaidFeatureLock>
+              </PaidFeature>
               <Select value={toneValue} onValueChange={setToneValue}>
                 <SelectTrigger aria-label="Tone" className="w-[150px]">
                   <SelectValue />

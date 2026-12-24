@@ -39,7 +39,7 @@ function TermsPage() {
       <PublicNav />
 
       <main className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        <section className="mx-auto max-w-[860px] pb-8 pt-28 sm:pt-32">
+        <section className="mx-auto max-w-[860px] pb-8 pt-14 sm:pt-20">
           <h1 className="text-[32px] sm:text-[40px] font-medium tracking-[-0.02em] text-foreground">
             Terms of Service
           </h1>
@@ -48,7 +48,7 @@ function TermsPage() {
           </p>
         </section>
 
-        <div className="mx-auto mb-20 max-w-[860px] space-y-10 rounded-3xl bg-surface p-6 sm:p-10">
+        <div className="mx-auto mb-20 max-w-[860px] space-y-10 paper sheet rounded-[28px] p-6 sm:p-10">
           <Section title="Acceptance of terms">
             <p>
               By creating an account or using CreatorOS AI ("CreatorOS", "we", "us"), operated by Md

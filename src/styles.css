@@ -117,6 +117,7 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-sheet: var(--sheet);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-surface-3: var(--surface-3);
@@ -133,27 +134,31 @@
   --color-danger: var(--danger);
 }
 
-:root {
+:root,
+.paper {
   color-scheme: dark;
   --radius: 0.75rem;
 
   /* Environment */
-  --background: oklch(0.159 0.021 261);
-  --surface: oklch(0.235 0.03 262 / 66%);
-  --surface-2: oklch(0.78 0.06 268 / 8%);
-  --surface-3: oklch(0.78 0.06 268 / 15%);
-  --foreground: oklch(0.958 0.013 267);
-  --text-muted: oklch(0.75 0.037 266);
+  --background: oklch(0.145 0.02 262);
+  /* The work surface, and the see-through panes that float on the sky. */
+  --sheet: oklch(0.168 0.021 262);
+  --pane: oklch(0.175 0.026 262 / 78%);
+  --surface: oklch(0.217 0.026 263);
+  --surface-2: oklch(0.78 0.06 268 / 10%);
+  --surface-3: oklch(0.78 0.06 268 / 18%);
+  --foreground: oklch(0.985 0.006 267);
+  --text-muted: oklch(0.79 0.028 266);
   --text-subtle: oklch(0.689 0.042 266);
 
-  --border: oklch(0.86 0.068 269 / 12%);
-  --border-subtle: oklch(0.86 0.068 269 / 7%);
-  --input: oklch(0.86 0.068 269 / 16%);
+  --border: oklch(0.86 0.05 269 / 17%);
+  --border-subtle: oklch(0.86 0.05 269 / 11%);
+  --input: oklch(0.86 0.05 269 / 24%);
 
   /* Accent — blue */
-  --accent-brand: oklch(0.743 0.107 268);
-  --accent-hover: oklch(0.803 0.083 269);
-  --accent-tint: oklch(0.743 0.107 268 / 14%);
+  --accent-brand: oklch(0.76 0.125 268);
+  --accent-hover: oklch(0.82 0.09 269);
+  --accent-tint: oklch(0.76 0.125 268 / 18%);
   --ring: oklch(0.743 0.107 268 / 70%);
 
   /* Semantic */
@@ -166,7 +171,7 @@
   --card-foreground: var(--foreground);
   --shadow-color: oklch(0 0 0 / 0.75);
   --glass-edge: oklch(1 0 0 / 7%);
-  --popover: oklch(0.245 0.034 263 / 94%);
+  --popover: oklch(0.225 0.03 263);
   --popover-foreground: var(--foreground);
   /* Darker than the accent: white text on it needs 4.5:1. */
   --primary: oklch(0.958 0.013 267);
@@ -201,21 +206,24 @@
   --m-ink: oklch(0.183 0.031 263);
 }
 
-.light {
+.light,
+.light .paper {
   color-scheme: light;
 
   /* Environment */
   --background: oklch(0.977 0.005 275);
-  --surface: oklch(1 0 0 / 66%);
-  --surface-2: oklch(0.45 0.09 270 / 6%);
-  --surface-3: oklch(0.45 0.09 270 / 12%);
-  --foreground: oklch(0.249 0.043 271);
-  --text-muted: oklch(0.478 0.047 271);
+  --sheet: #fff;
+  --pane: oklch(1 0 0 / 86%);
+  --surface: oklch(0.967 0.009 275);
+  --surface-2: oklch(0.45 0.09 270 / 8%);
+  --surface-3: oklch(0.45 0.09 270 / 14%);
+  --foreground: oklch(0.21 0.042 271);
+  --text-muted: oklch(0.44 0.045 271);
   --text-subtle: oklch(0.509 0.044 270);
 
-  --border: oklch(0.353 0.098 270 / 14%);
-  --border-subtle: oklch(0.353 0.098 270 / 9%);
-  --input: oklch(0.353 0.098 270 / 20%);
+  --border: oklch(0.353 0.07 270 / 18%);
+  --border-subtle: oklch(0.353 0.07 270 / 11%);
+  --input: oklch(0.353 0.07 270 / 30%);
 
   /* Accent — blue (darkened/saturated slightly for contrast on white) */
   --accent-brand: oklch(0.482 0.129 272);
@@ -231,7 +239,7 @@
   /* shadcn mappings that are hardcoded (not var()-derived) in :root */
   --shadow-color: oklch(0.369 0.101 271 / 34%);
   --glass-edge: oklch(1 0 0 / 80%);
-  --popover: oklch(1 0 0 / 94%);
+  --popover: #fff;
 
   --chart-1: oklch(0.58 0.191 256);
   --chart-2: oklch(0.552 0.14 156);
@@ -389,7 +397,6 @@
 
 /* The command bar's soft light: shown only while it has focus. */
 .command-box {
-  backdrop-filter: blur(20px);
   box-shadow:
     var(--shadow-floating),
     inset 0 0 0 1px var(--border);
@@ -403,35 +410,118 @@
     32px 14px 56px -18px color-mix(in oklab, var(--accent-warm) 60%, transparent);
 }
 
+/* Suggestions grow out of the box, from the edge that touches it. */
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.command-list {
+  transform-origin: 50% 100%;
+  animation: grow 0.2s var(--ease-os);
+}
+.fade-in {
+  animation: fade 0.2s var(--ease-os);
+}
+
 /*
- * The sky behind every page: the same mountain, pre-blurred and held to a
- * brightness that keeps text at 4.5:1 anywhere on it. Because the blur is in
- * the picture, see-through cards look like frosted glass at no cost.
+ * The sky behind every page: the sharp mountain picture, fixed, with a shade at
+ * the top for text. Words sit on it only as white (these tokens); everything
+ * else sits on a solid work surface (`sheet`) or a glass pane (`glass`), and
+ * `paper` turns the normal theme colours back on inside them.
  */
-.horizon {
+.horizon,
+.peak {
+  --foreground: #fff;
+  --text-muted: rgb(255 255 255 / 0.9);
+  --primary: #fff;
+  --primary-foreground: #1a2036;
+  --accent-brand: #b9c8f7;
+  --accent-tint: rgb(185 200 247 / 0.2);
+  --pane: rgb(12 18 34 / 0.74);
+  --surface: rgb(12 18 34 / 0.72);
+  --surface-2: rgb(255 255 255 / 0.12);
+  --surface-3: rgb(255 255 255 / 0.2);
+  --border: rgb(255 255 255 / 0.2);
+  --border-subtle: rgb(255 255 255 / 0.13);
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --ring: #fff;
+  --success: oklch(0.8 0.15 156);
+  --warning: oklch(0.84 0.14 76);
+  --danger: oklch(0.8 0.12 24);
+  /* Under the picture, so white words are readable even if it never loads. */
+  background-color: #0a111d;
+  color: var(--foreground);
   position: relative;
   isolation: isolate;
+}
+.light .horizon,
+.light .peak {
+  background-color: #4a5a99;
+  --accent-brand: #d3ddfc;
+  --pane: rgb(34 45 98 / 0.8);
+  --surface: rgb(34 45 98 / 0.8);
 }
 .horizon::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--background) center bottom / cover;
-}
-.horizon::before {
-  background-image: url("/hero/sky-night.webp");
-  background-image: image-set(
-    url("/hero/sky-night.avif") type("image/avif"),
-    url("/hero/sky-night.webp") type("image/webp")
-  );
+  background:
+    linear-gradient(rgb(6 10 20 / 0.5), transparent 60%),
+    image-set(
+        url("/hero/peak-night.avif") type("image/avif"),
+        url("/hero/peak-night.webp") type("image/webp")
+      )
+      center bottom / cover,
+    #0a111d;
 }
 .light .horizon::before {
-  background-image: url("/hero/sky-day.webp");
-  background-image: image-set(
-    url("/hero/sky-day.avif") type("image/avif"),
-    url("/hero/sky-day.webp") type("image/webp")
-  );
+  background:
+    linear-gradient(rgb(40 53 110 / 0.7), rgb(44 58 118 / 0.62) 45%, transparent 85%),
+    image-set(
+        url("/hero/peak-day.avif") type("image/avif"),
+        url("/hero/peak-day.webp") type("image/webp")
+      )
+      center bottom / cover,
+    #5164a0;
+}
+@media (max-width: 767px) {
+  .horizon::before {
+    background:
+      linear-gradient(rgb(6 10 20 / 0.5), transparent 60%),
+      image-set(
+          url("/hero/peak-night-phone.avif") type("image/avif"),
+          url("/hero/peak-night-phone.webp") type("image/webp")
+        )
+        center bottom / cover,
+      #0a111d;
+  }
+  .light .horizon::before {
+    background:
+      linear-gradient(rgb(40 53 110 / 0.7), rgb(44 58 118 / 0.62) 45%, transparent 85%),
+      image-set(
+          url("/hero/peak-day-phone.avif") type("image/avif"),
+          url("/hero/peak-day-phone.webp") type("image/webp")
+        )
+        center bottom / cover,
+      #5164a0;
+  }
+}
+/* The one solid surface work happens on. */
+@utility sheet {
+  background: var(--sheet);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 1px 0 var(--glass-edge),
+    var(--shadow-floating);
 }
 
 /* A link inside a sentence is underlined, so it does not rely on colour. */
@@ -443,42 +533,32 @@ p button.text-accent-brand {
 
 /* Real glass, for things that float over moving content. */
 @utility glass {
-  background: var(--surface);
+  background: var(--pane);
+  color: var(--foreground);
   box-shadow:
     inset 0 0 0 1px var(--border),
     inset 0 1px 0 var(--glass-edge),
     var(--shadow-floating);
-  backdrop-filter: blur(20px) saturate(1.3);
-}
-[data-radix-popper-content-wrapper] > *,
-[role="dialog"],
-[role="alertdialog"] {
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(18px) saturate(1.5);
 }
 @media (prefers-reduced-transparency: reduce) {
-  :root {
-    --surface: oklch(0.212 0.03 262);
-    --popover: oklch(0.245 0.034 263);
+  :root,
+  .paper,
+  .horizon,
+  .peak {
+    --pane: #0f1626;
+    --surface: #0f1626;
   }
-  .light {
-    --surface: #fff;
-    --popover: #fff;
+  .light,
+  .light .paper {
+    --pane: #fff;
+    --surface: #f3f4f9;
   }
-  .horizon::before {
-    background-image: none !important;
+  .light .horizon,
+  .light .peak {
+    --pane: #26325f;
+    --surface: #26325f;
   }
-}
-
-/* The top bar has no edge: what scrolls under it softens and fades. */
-.topbar::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -12px;
-  z-index: -1;
-  pointer-events: none;
-  background: color-mix(in oklab, var(--background) 45%, transparent);
-  backdrop-filter: blur(18px);
-  mask-image: linear-gradient(#000 60%, transparent);
 }
 
 /* The command bar floats at the bottom: keep the cookie notice above it. */
@@ -491,37 +571,12 @@ p button.text-accent-brand {
  * top of night, so switching theme only fades the sky and light. A picture is
  * fetched only when its theme is on (or about to be: data-peak-both).
  */
-.peak {
-  --foreground: #fff;
-  --text-muted: rgb(255 255 255 / 0.88);
-  --primary: #fff;
-  --primary-foreground: #1a2036;
-  --accent-brand: #b9c8f7;
-  --surface: rgb(10 16 30 / 0.55);
-  --surface-2: rgb(255 255 255 / 0.14);
-  --border: rgb(255 255 255 / 0.14);
-  --ring: #fff;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  min-height: max(100svh, 640px);
-  overflow: hidden;
-}
-.peak-sky,
-.peak-shade {
-  mask-image: linear-gradient(#000 74%, transparent 98%);
-}
-.peak-cloud {
-  mask-image: linear-gradient(#000 45%, transparent 84%);
-}
-.light .peak {
-  --surface: rgb(38 50 104 / 0.78);
-}
+/* Fixed, so the mountain is never cut off: the page scrolls over it. */
 .peak-sky {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -2;
+  overflow: hidden;
   background: oklch(0.16 0.03 262);
 }
 .light .peak-sky {
@@ -560,7 +615,7 @@ p button.text-accent-brand {
   );
 }
 .peak-shade {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: -1;
   background: radial-gradient(60% 46% at 50% 24%, rgb(6 10 20 / 0.55), transparent);
@@ -572,7 +627,7 @@ p button.text-accent-brand {
 }
 /* Drifting clouds: one small texture, tinted by each theme. */
 .peak-cloud {
-  position: absolute;
+  position: fixed;
   z-index: -1;
   bottom: -9%;
   width: max(66vw, 560px);
@@ -626,12 +681,71 @@ p button.text-accent-brand {
   }
 }
 
-/* Moving between spaces: a short, interruptible crossfade; panel and bar stay put. */
+/*
+ * Moving between spaces. The workspace is one named shape: an icon on the
+ * dashboard grows into it, and it shrinks back into that icon. Between two
+ * tools it stays put while the old content lifts out and the new content
+ * settles in. Clicks pass through while it runs, so it can never get stuck.
+ */
+::view-transition {
+  pointer-events: none;
+}
 ::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
   animation-duration: 0.32s;
   animation-timing-function: var(--ease-os);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+::view-transition-group(workspace) {
+  overflow: clip;
+  border-radius: 28px;
+  background: var(--sheet);
+}
+::view-transition-image-pair(workspace) {
+  isolation: auto;
+}
+::view-transition-old(workspace),
+::view-transition-new(workspace) {
+  width: 100%;
+  height: auto;
+  mix-blend-mode: normal;
+}
+::view-transition-old(workspace) {
+  animation: space-out 0.12s var(--ease-os) both;
+}
+::view-transition-new(workspace) {
+  animation: space-in 0.32s var(--ease-os) both;
+}
+/* Going back: the icon shows only once the shape is nearly its size, never enlarged. */
+[data-going-home]::view-transition-new(workspace) {
+  animation: arrive 0.32s linear both;
+}
+@keyframes arrive {
+  0%,
+  60% {
+    opacity: 0;
+  }
+}
+::view-transition-old(panel) {
+  animation: space-out 0.12s var(--ease-os) both;
+}
+::view-transition-new(panel) {
+  animation: space-in 0.28s var(--ease-os) both;
+}
+@keyframes space-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes space-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -666,5 +780,34 @@ p button.text-accent-brand {
   }
   .peak-copy {
     animation: settle 1s var(--ease-os);
+  }
+}
+
+/* The dashboard belt: two copies side by side, moved by one copy's width. */
+@keyframes belt {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.belt {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.belt > div {
+  display: flex;
+  width: max-content;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .belt[data-moving="true"] > div {
+    animation: belt 48s linear infinite;
+  }
+  .belt:hover > div,
+  .belt:focus-within > div {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .belt {
+    overflow-x: auto;
   }
 }

@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Loader2, UploadCloud, X } from "lucide-react";
 import { Field } from "@/components/app/studio-kit";
-import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { Button } from "@/components/ui/button";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { getReferenceImageUploadSignature } from "@/lib/server/ai/image-studio";
@@ -59,13 +58,7 @@ export function useReferenceImage() {
   };
 }
 
-export function ReferenceImageField({
-  image,
-  enabled,
-}: {
-  image: ReturnType<typeof useReferenceImage>;
-  enabled: boolean;
-}) {
+export function ReferenceImageField({ image }: { image: ReturnType<typeof useReferenceImage> }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   return (
@@ -82,58 +75,55 @@ export function ReferenceImageField({
           e.target.value = "";
         }}
       />
-      <PaidFeatureLock enabled={enabled} label="reference image upload" className="flex">
-        {image.preview ? (
-          <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-2">
-            <div className="relative size-12 shrink-0 overflow-hidden rounded-xl">
-              <img src={image.preview} alt="" className="size-full object-cover" />
-              {image.uploading ? (
-                <div className="absolute inset-0 grid place-items-center bg-black/50">
-                  <Loader2 className="size-4 animate-spin text-white" />
-                </div>
-              ) : null}
-            </div>
-            <p className="flex-1 text-[13px] text-text-muted">
-              {image.uploading ? "Uploading…" : "Ready"}
-            </p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={image.clear}
-              aria-label="Remove reference image"
-            >
-              <X className="size-4" />
-            </Button>
+      {image.preview ? (
+        <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-2">
+          <div className="relative size-12 shrink-0 overflow-hidden rounded-xl">
+            <img src={image.preview} alt="" className="size-full object-cover" />
+            {image.uploading ? (
+              <div className="absolute inset-0 grid place-items-center bg-black/50">
+                <Loader2 className="size-4 animate-spin text-white" />
+              </div>
+            ) : null}
           </div>
-        ) : (
-          <button
+          <p className="flex-1 text-[13px] text-text-muted">
+            {image.uploading ? "Uploading…" : "Ready"}
+          </p>
+          <Button
             type="button"
-            disabled={!enabled}
-            onClick={() => inputRef.current?.click()}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              const file = e.dataTransfer.files?.[0];
-              if (file) void image.upload(file);
-            }}
-            className={cn(
-              "flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed text-[13px] text-text-muted transition-colors",
-              dragOver
-                ? "border-accent-brand/60 bg-accent-tint"
-                : "border-border hover:border-accent-brand/40 hover:text-foreground",
-            )}
+            variant="ghost"
+            size="icon"
+            onClick={image.clear}
+            aria-label="Remove reference image"
           >
-            <UploadCloud className="size-4" aria-hidden="true" />
-            Drag or browse
-          </button>
-        )}
-      </PaidFeatureLock>
+            <X className="size-4" />
+          </Button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) void image.upload(file);
+          }}
+          className={cn(
+            "flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed text-[13px] text-text-muted transition-colors",
+            dragOver
+              ? "border-accent-brand/60 bg-accent-tint"
+              : "border-border hover:border-accent-brand/40 hover:text-foreground",
+          )}
+        >
+          <UploadCloud className="size-4" aria-hidden="true" />
+          Drag or browse
+        </button>
+      )}
     </Field>
   );
 }

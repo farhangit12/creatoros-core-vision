@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { CREDIT_ESTIMATES, scriptGenerateCost } from "@/lib/credits";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
@@ -48,7 +49,7 @@ function HelpPage() {
       <PublicNav />
 
       <main className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        <section className="mx-auto max-w-[860px] pb-8 pt-28 sm:pt-32">
+        <section className="mx-auto max-w-[860px] pb-8 pt-14 sm:pt-20">
           <h1 className="text-[32px] sm:text-[40px] font-medium tracking-[-0.02em] text-foreground">
             Help &amp; FAQ
           </h1>
@@ -62,7 +63,7 @@ function HelpPage() {
           </p>
         </section>
 
-        <div className="mx-auto mb-20 max-w-[860px] space-y-10 rounded-3xl bg-surface p-6 sm:p-10">
+        <div className="mx-auto mb-20 max-w-[860px] space-y-10 paper sheet rounded-[28px] p-6 sm:p-10">
           <Section title="Getting started">
             <Question q="How do I create an account?">
               <p>
@@ -83,9 +84,12 @@ function HelpPage() {
             <Question q="What are credits, and what uses them?">
               <p>
                 One credit is 1,000 AI tokens, which is about 750 words read and written by the AI.
-                Pictures have a fixed price. You see the usual and the highest price before you
-                press the button. The highest price is held while the AI works, then you pay only
-                for what was used. Work that fails or that you stop costs nothing.
+                A chat reply usually costs {CREDIT_ESTIMATES.chat.typical} credits (at most{" "}
+                {CREDIT_ESTIMATES.chat.max}), a script {scriptGenerateCost(false, "fast").typical}{" "}
+                (at most {scriptGenerateCost(false, "fast").max}), and pictures have a fixed price.
+                Rest the pointer on a button to see its price. The highest price is held while the
+                AI works, then you pay only for what was used. Work that fails or that you stop
+                costs nothing.
               </p>
             </Question>
             <Question q="What happens if I run out of credits?">

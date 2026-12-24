@@ -40,7 +40,7 @@ function PrivacyPage() {
       <PublicNav />
 
       <main className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        <section className="mx-auto max-w-[860px] pb-8 pt-28 sm:pt-32">
+        <section className="mx-auto max-w-[860px] pb-8 pt-14 sm:pt-20">
           <h1 className="text-[32px] sm:text-[40px] font-medium tracking-[-0.02em] text-foreground">
             Privacy Policy
           </h1>
@@ -49,7 +49,7 @@ function PrivacyPage() {
           </p>
         </section>
 
-        <div className="mx-auto mb-20 max-w-[860px] space-y-10 rounded-3xl bg-surface p-6 sm:p-10">
+        <div className="mx-auto mb-20 max-w-[860px] space-y-10 paper sheet rounded-[28px] p-6 sm:p-10">
           <Section title="Who we are">
             <p>
               CreatorOS AI ("CreatorOS", "we", "us") is a workspace for planning, creating and

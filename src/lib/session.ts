@@ -7,8 +7,30 @@ export const getCurrentSession = createServerFn({ method: "GET" }).handler(async
   return auth.api.getSession({ headers: getRequest().headers });
 });
 
+type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentSession>>>["user"];
+
+/**
+ * Browser only: who is signed in, kept for five minutes so changing pages does
+ * not wait for the server. It only decides whether to draw a page. Every server
+ * function still checks the session itself.
+ */
+const KEEP_MS = 5 * 60_000;
+let known: { user: SessionUser; at: number } | null = null;
+
+export function rememberUser(user: SessionUser | null) {
+  if (typeof window !== "undefined") known = user && { user, at: Date.now() };
+}
+
+export async function currentUser(): Promise<SessionUser | null> {
+  if (known && Date.now() - known.at < KEEP_MS) return known.user;
+  const user = (await getCurrentSession())?.user ?? null;
+  rememberUser(user);
+  return user;
+}
+
 /** For /login and /signup: a user who is already signed in goes straight to the app. */
 export async function redirectIfSignedIn() {
+  rememberUser(null);
   let signedIn = false;
   try {
     signedIn = Boolean(await getCurrentSession());

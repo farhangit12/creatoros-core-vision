@@ -1,3 +1,4 @@
+import { loadPersonalNote } from "./personal-note";
 import { createServerFn } from "@tanstack/react-start";
 import {
   type Json,
@@ -183,6 +184,7 @@ async function answerMessage(
   signal?: AbortSignal,
 ) {
   const startedAt = new Date();
+  const personalPromise = loadPersonalNote(userId);
 
   const conversation = data.conversationId
     ? await loadOwnedConversation(userId, data.conversationId)
@@ -265,6 +267,7 @@ async function answerMessage(
       });
     }
   }
+  const personal = await personalPromise;
   const systemMessages: ChatMessage[] = [
     ...(attachmentContext || retrievalContext || earlierSummary
       ? [{ role: "system" as const, content: UNTRUSTED_RULE }]
@@ -285,6 +288,7 @@ async function answerMessage(
     const result = await chat({
       userId,
       messages: history,
+      personal,
       conversationId: conversation.id,
       ...(data.tone !== undefined ? { tone: data.tone } : {}),
       ...(onDelta ? { onDelta } : {}),

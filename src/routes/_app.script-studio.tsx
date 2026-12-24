@@ -62,7 +62,9 @@ import {
 } from "@/lib/credits";
 import { noteBackupModel } from "@/lib/backup-model";
 import { hasFeature } from "@/lib/plan-features";
-import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
+import { nearestDuration } from "@/lib/brief";
+import { useBrief } from "@/components/app/use-brief";
+import { PaidFeature } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
@@ -209,6 +211,14 @@ function ScriptStudioPage() {
     setContentType(next.contentTypes[0] ?? "");
     setDuration(next.durations[0] ?? "");
   };
+
+  useBrief("/script-studio", (brief) => {
+    const next = platforms.find((p) => p.id === brief.platform) ?? platform;
+    if (brief.platform) handlePlatformChange(brief.platform);
+    setTopic(brief.topic);
+    if (brief.tone) setTone(brief.tone);
+    if (brief.length) setDuration(nearestDuration(next.durations, brief.length) ?? duration);
+  });
 
   const generateMutation = useMutation({
     mutationFn: () =>
@@ -434,17 +444,16 @@ function ScriptStudioPage() {
                 step={5}
               />
             </Field>
-            <div className="flex min-h-11 items-center justify-between gap-3">
-              <span className="text-[13px] font-medium text-foreground">Write 3 options</span>
-              <PaidFeatureLock enabled={canMultiOption} label="multi-option generate">
+            <PaidFeature enabled={canMultiOption}>
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <span className="text-[13px] font-medium text-foreground">Write 3 options</span>
                 <Switch
                   aria-label="Write 3 options"
                   checked={effectiveMultiOption}
                   onCheckedChange={setMultiOption}
-                  disabled={!canMultiOption}
                 />
-              </PaidFeatureLock>
-            </div>
+              </div>
+            </PaidFeature>
           </MoreOptions>
         </div>
       </PagePanel>

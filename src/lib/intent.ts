@@ -7,6 +7,7 @@ export type Target = {
   label: string;
   hint: string;
   to: string;
+  search?: Record<string, string>;
   keywords: readonly string[];
 };
 
@@ -129,6 +130,14 @@ export const TARGETS: readonly Target[] = [
     hint: "Settings",
     to: "/settings",
     keywords: ["theme", "dark", "light", "preferences", "security", "notifications"],
+  },
+  {
+    id: "personalise",
+    label: "Personalise the AI",
+    hint: "Personalisation",
+    to: "/settings",
+    search: { section: "Personalisation" },
+    keywords: ["instructions", "preferences", "custom", "tone", "about"],
   },
   {
     id: "profile",

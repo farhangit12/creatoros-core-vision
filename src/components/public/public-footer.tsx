@@ -3,8 +3,8 @@ import { BrandLockup } from "@/components/brand/logo";
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-border-subtle py-10">
-      <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center justify-between gap-6 px-5 sm:px-8">
+    <footer className="mx-auto w-full max-w-[1120px] px-4 pb-6 sm:px-8">
+      <div className="glass flex flex-wrap items-center justify-between gap-6 rounded-[28px] px-6 py-6 sm:px-8">
         <div className="flex flex-col gap-2">
           <BrandLockup />
           <span className="text-[13px] text-text-muted">© 2026 CreatorOS AI</span>

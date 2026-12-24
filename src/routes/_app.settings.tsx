@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { AlertCircle, Check, Laptop, Loader2, Moon, ShieldCheck, Sun } from "lucide-react";
 import QRCode from "qrcode";
+import { PersonalizationSection } from "@/components/app/personalization-section";
 import { PageHeader } from "@/components/app/primitives";
 import { WireLine } from "@/components/app/studio-kit";
 import { Switch } from "@/components/ui/switch";
@@ -40,7 +41,14 @@ import { exportMyData } from "@/lib/server/data-export";
 import { authClient, useSession } from "@/lib/auth-client";
 import { applyTheme, type ThemeSetting } from "@/lib/theme";
 
-const sections = ["Account", "Appearance", "Notifications", "Security", "Preferences"] as const;
+const sections = [
+  "Account",
+  "Personalisation",
+  "Appearance",
+  "Notifications",
+  "Security",
+  "Preferences",
+] as const;
 
 type Section = (typeof sections)[number];
 
@@ -576,7 +584,6 @@ function ActiveSessionsSection() {
 }
 
 function DeleteAccountDialog() {
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmText, setConfirmText] = useState("");
@@ -608,7 +615,7 @@ function DeleteAccountDialog() {
       setError(deleteError.message ?? "Couldn't delete your account. Try again.");
       return;
     }
-    navigate({ to: "/login" });
+    window.location.assign("/login");
   };
 
   return (
@@ -838,6 +845,8 @@ function SettingsPage() {
                 </>
               ) : null}
 
+              {section === "Personalisation" ? <PersonalizationSection /> : null}
+
               {section === "Appearance" ? (
                 <div className="p-5">
                   <p className="label-eyebrow">Theme</p>
@@ -997,7 +1006,7 @@ function SettingsPage() {
           )}
         </div>
       </div>
-      <div className="flex justify-end gap-2">
+      <div className={cn("flex justify-end gap-2", section === "Personalisation" && "hidden")}>
         <Button
           variant="ghost"
           size="sm"
