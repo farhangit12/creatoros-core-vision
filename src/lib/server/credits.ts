@@ -61,13 +61,14 @@ async function loadOrCreateAccount(userId: string): Promise<CreditAccountRecord>
     return existing;
   }
   const plan = PLANS.free;
+  const grant = plan.monthlyCredits ?? 0;
   const created = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(userCredits)
       .values({
         userId,
         planId: plan.id,
-        balance: plan.monthlyCredits,
+        balance: grant,
         renewsAt: addMonths(new Date(), 1),
       })
       .onConflictDoNothing()
@@ -76,9 +77,9 @@ async function loadOrCreateAccount(userId: string): Promise<CreditAccountRecord>
       await tx.insert(creditLedger).values({
         id: crypto.randomUUID(),
         userId,
-        delta: plan.monthlyCredits,
+        delta: grant,
         reason: "signup_bonus",
-        balanceAfter: plan.monthlyCredits,
+        balanceAfter: grant,
       });
     }
     return row;
@@ -132,12 +133,12 @@ async function applyMonthlyResetIfDue(account: CreditAccountRecord): Promise<Cre
   if (account.polarSubscriptionId) {
     return refreshExpiredSubscription(account);
   }
-  const plan = planOf(account.planId);
+  const grant = planOf(account.planId).monthlyCredits ?? account.balance;
   return db.transaction(async (tx) => {
     const [updated] = await tx
       .update(userCredits)
       .set({
-        balance: plan.monthlyCredits,
+        balance: grant,
         renewsAt: addMonths(new Date(), 1),
         updatedAt: new Date(),
       })
@@ -154,7 +155,7 @@ async function applyMonthlyResetIfDue(account: CreditAccountRecord): Promise<Cre
     await tx.insert(creditLedger).values({
       id: crypto.randomUUID(),
       userId: account.userId,
-      delta: plan.monthlyCredits - account.balance,
+      delta: grant - account.balance,
       reason: "monthly_reset",
       balanceAfter: updated.balance,
     });
@@ -173,13 +174,17 @@ export const getCreditBalance = createServerFn({ method: "GET" }).handler(async 
   const userId = await requireUserId();
   const account = await getOrInitCreditAccount(userId);
   const spentToday = await getTodaysCreditSpend(db, userId);
-  const { dailyCredits } = planOf(account.planId);
+  const { dailyCredits, monthlyCredits } = planOf(account.planId);
+  const leftToday = dailyCredits - spentToday;
   return {
     ...account,
     spentToday,
     dailyCredits,
-    /** What can be spent right now: the balance, or what is left of today's share if that is less. */
-    available: Math.max(0, Math.min(account.balance, dailyCredits - spentToday)),
+    /** What can be spent right now: what is left of today's share, or the balance if that is less. */
+    available: Math.max(
+      0,
+      monthlyCredits === null ? leftToday : Math.min(account.balance, leftToday),
+    ),
   };
 });
 
@@ -228,7 +233,14 @@ async function getTodaysCreditSpend(executor: Tx | typeof db, userId: string): P
   return Math.max(0, Number(row?.value ?? 0));
 }
 
-export type CreditHold = { ledgerId: string; userId: string; reason: SpendReason; held: number };
+export type CreditHold = {
+  ledgerId: string;
+  userId: string;
+  reason: SpendReason;
+  held: number;
+  /** False on an unlimited plan: the use is recorded for the daily share, but the balance stays. */
+  fromBalance: boolean;
+};
 
 /** Takes the most the work can cost BEFORE the AI call; settleCredits gives the unused part back. With less
  * left than that, everything left is held, as long as it covers what the work usually costs. The account
@@ -247,17 +259,18 @@ export async function holdCredits(
       .where(eq(userCredits.userId, userId))
       .for("update");
     if (!account) throw new Error("Credit account not found.");
-    if (account.balance < estimate.typical) {
+    const { dailyCredits, monthlyCredits } = planOf(account.planId);
+    const fromBalance = monthlyCredits !== null;
+    if (fromBalance && account.balance < estimate.typical) {
       throw new InsufficientCreditsError(estimate.typical, account.balance);
     }
-    const { dailyCredits } = planOf(account.planId);
     const spentToday = await getTodaysCreditSpend(tx, userId);
     const leftToday = dailyCredits - spentToday;
     if (leftToday < estimate.typical)
       throw new DailyCreditCapExceededError(dailyCredits, spentToday);
 
-    const held = Math.min(estimate.max, account.balance, leftToday);
-    const balanceAfter = account.balance - held;
+    const held = Math.min(estimate.max, leftToday, fromBalance ? account.balance : Infinity);
+    const balanceAfter = fromBalance ? account.balance - held : account.balance;
     await tx
       .update(userCredits)
       .set({ balance: balanceAfter, updatedAt: new Date() })
@@ -266,7 +279,7 @@ export async function holdCredits(
     await tx
       .insert(creditLedger)
       .values({ id: ledgerId, userId, delta: -held, reason, balanceAfter });
-    return { ledgerId, userId, reason, held };
+    return { ledgerId, userId, reason, held, fromBalance };
   });
 }
 
@@ -288,7 +301,10 @@ export async function settleCredits(
     if (unused === 0) return;
     const [updated] = await tx
       .update(userCredits)
-      .set({ balance: sql`${userCredits.balance} + ${unused}`, updatedAt: new Date() })
+      .set({
+        balance: sql`${userCredits.balance} + ${hold.fromBalance ? unused : 0}`,
+        updatedAt: new Date(),
+      })
       .where(eq(userCredits.userId, hold.userId))
       .returning();
     if (!updated) return;

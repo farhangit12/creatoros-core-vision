@@ -13,6 +13,7 @@ import { authClient } from "@/lib/auth-client";
 import {
   CHECKOUT_ENABLED,
   CREDIT_ESTIMATES,
+  EXTRA_CREDITS,
   PLANS,
   imageCost,
   planOf,
@@ -68,21 +69,22 @@ const plans = [
   },
   {
     ...PLANS.scale,
-    tagline: "For daily publishing and bigger batches.",
+    tagline: "For daily publishing without counting credits.",
     features: [
       "Everything in Pro",
-      "Three times the credits",
+      "No monthly credit limit",
       "Twice the pictures at once",
+      "Five times the file storage",
       "The last to pause on a busy day",
     ],
   },
 ];
 
-const repliesFor = (p: PlanDefinition) =>
-  Math.floor(p.monthlyCredits / CREDIT_ESTIMATES.chat.typical).toLocaleString("en-US");
-const imagesFor = (p: PlanDefinition) =>
+const repliesFor = (credits: number) =>
+  Math.floor(credits / CREDIT_ESTIMATES.chat.typical).toLocaleString("en-US");
+const imagesFor = (credits: number) =>
   Math.floor(
-    p.monthlyCredits /
+    credits /
       imageCost({ kind: "image", aspectRatio: "1:1", hasReference: false, count: 1 }).typical,
   ).toLocaleString("en-US");
 
@@ -94,11 +96,26 @@ const perPlan = (value: (plan: PlanDefinition) => string) => ({
 const PAID_ONLY = { free: "No", pro: "Yes", scale: "Yes" };
 
 const comparisonRows = [
-  { feature: "Credits a month", ...perPlan((p) => p.monthlyCredits.toLocaleString("en-US")) },
-  { feature: "Credits a day, at most", ...perPlan((p) => String(p.dailyCredits)) },
+  {
+    feature: "Credits a month",
+    ...perPlan((p) => p.monthlyCredits?.toLocaleString("en-US") ?? "Unlimited"),
+  },
+  {
+    feature: "Credits a day, at most",
+    ...perPlan(
+      (p) =>
+        `${p.dailyCredits.toLocaleString("en-US")}${p.monthlyCredits === null ? " (fair use)" : ""}`,
+    ),
+  },
   { feature: "Images at once", ...perPlan((p) => String(p.imagesAtOnce)) },
   { feature: "Thumbnails at once", ...perPlan((p) => String(p.thumbnailsAtOnce)) },
   { feature: "File storage", ...perPlan((p) => formatFileSize(p.storageBytes)) },
+  {
+    feature: "Extra credits (coming soon)",
+    free: "No",
+    pro: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}`,
+    scale: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}, past fair use`,
+  },
   { feature: "Files in chat", ...PAID_ONLY },
   { feature: "Your photo as a starting point", ...PAID_ONLY },
   { feature: "Three script versions at once", ...PAID_ONLY },
@@ -190,14 +207,17 @@ function BillingPage() {
           {account && currentPlan ? (
             <>
               <p className="text-[15px] font-medium text-foreground">{currentPlan.name} plan</p>
-              <Progress
-                aria-label="Credits left"
-                value={Math.min(100, (account.balance / currentPlan.monthlyCredits) * 100)}
-                className="mt-4 h-1.5"
-              />
+              {currentPlan.monthlyCredits === null ? null : (
+                <Progress
+                  aria-label="Credits left"
+                  value={Math.min(100, (account.balance / currentPlan.monthlyCredits) * 100)}
+                  className="mt-4 h-1.5"
+                />
+              )}
               <p className="mt-3 text-[13px] tabular-nums text-foreground">
-                {account.balance.toLocaleString()} of {currentPlan.monthlyCredits.toLocaleString()}{" "}
-                credits left
+                {currentPlan.monthlyCredits === null
+                  ? "Unlimited credits, within fair use"
+                  : `${account.balance.toLocaleString()} of ${currentPlan.monthlyCredits.toLocaleString()} credits left`}
               </p>
               <p className="mt-2 text-[13px] tabular-nums text-text-muted">
                 Today: {account.spentToday} of {account.dailyCredits} used
@@ -244,10 +264,14 @@ function BillingPage() {
                   <span className="text-[13px] font-normal text-text-muted">/month</span>
                 </p>
                 <p className="mt-3 text-[14px] text-foreground">
-                  {p.monthlyCredits.toLocaleString("en-US")} credits a month
+                  {p.monthlyCredits === null
+                    ? "Unlimited AI use"
+                    : `${p.monthlyCredits.toLocaleString("en-US")} credits a month`}
                 </p>
                 <p className="mt-1 text-[13px] text-text-muted">
-                  About {repliesFor(p)} chat replies or {imagesFor(p)} images
+                  {p.monthlyCredits === null
+                    ? `Fair use: ${p.dailyCredits.toLocaleString("en-US")} credits a day, about ${repliesFor(p.dailyCredits)} chat replies or ${imagesFor(p.dailyCredits)} images`
+                    : `About ${repliesFor(p.monthlyCredits)} chat replies or ${imagesFor(p.monthlyCredits)} images`}
                 </p>
 
                 <ul className="mt-5 flex-1 space-y-2.5">

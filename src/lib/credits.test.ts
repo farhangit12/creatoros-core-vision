@@ -55,7 +55,6 @@ describe("credits", () => {
   it("gives more of everything on each higher plan", () => {
     const { free, pro, scale } = PLANS;
     const limits = [
-      "monthlyCredits",
       "dailyCredits",
       "imagesAtOnce",
       "thumbnailsAtOnce",
@@ -66,6 +65,8 @@ describe("credits", () => {
       expect(free[key]).toBeLessThan(pro[key]);
       expect(pro[key]).toBeLessThan(scale[key]);
     }
+    expect(pro.monthlyCredits).toBeGreaterThan(free.monthlyCredits ?? Infinity);
+    expect(scale.monthlyCredits).toBeNull(); // unlimited
     expect(planOf("something old")).toBe(free);
   });
 });

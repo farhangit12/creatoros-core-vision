@@ -194,6 +194,16 @@ shared allowance alone. Public pages are kept ready-made at Vercel's edge for a 
 What to do: find what is using it (AI Usage page, provider dashboard), delete data that is not needed, or
 wait for the reset. Neon's own storage figure also counts history, so it can be higher than ours.
 
+## Before selling plans
+
+Paid plans are off (`CHECKOUT_ENABLED` in `src/lib/credits.ts`). Before turning them on:
+
+1. Choose hosting that allows commercial use.
+2. Set the Polar product prices to the ones in `PLANS`: the sandbox products still say $29 and $79.
+3. Have AI capacity beyond the free allowance, then raise `DAILY_TEXT_TOKENS` and the image limit in
+   `src/lib/server/credits.ts`. One Scale customer may use up to 1,000 credits (1,000,000 tokens) a day.
+4. Build the purchase of extra credits (`EXTRA_CREDITS`), or remove it from the Billing page.
+
 ## Checks on every change
 
 - `npm run check:size`: JavaScript and CSS budgets. Run after a build.

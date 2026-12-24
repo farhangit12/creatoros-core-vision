@@ -318,15 +318,27 @@ describe("credits and limits", () => {
   });
 
   it("holds each plan's daily share under parallel requests, without counting failed work", async () => {
-    await account(6000, "scale");
+    await account(1000, "pro");
     await expect(
-      withCredits(owner, exactly(200), () => Promise.reject(new Error("x"))),
+      withCredits(owner, exactly(150), () => Promise.reject(new Error("x"))),
     ).rejects.toThrow("x");
     const results = await Promise.allSettled(
       [1, 2, 3, 4].map(() => withCredits(owner, exactly(100), () => generation(100_000))),
     );
-    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(3);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
     await expect(withCredits(owner, exactly(1), generation)).rejects.toThrow("for today");
+  });
+
+  it("lets Scale work with an empty balance, up to its daily fair use", async () => {
+    await account(0, "scale");
+    h.userId = owner;
+    await withCredits(owner, { typical: 2, max: 10 }, () => generation(3_000));
+    expect(await getCreditBalance()).toMatchObject({ balance: 0, spentToday: 3, available: 997 });
+    const results = await Promise.allSettled(
+      [1, 2, 3].map(() => withCredits(owner, exactly(400), () => generation(400_000))),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
+    expect(await getCreditBalance()).toMatchObject({ balance: 0, available: 197 });
   });
 
   it("creates settings once when two pages load together", async () => {

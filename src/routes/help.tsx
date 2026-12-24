@@ -92,7 +92,8 @@ function HelpPage() {
               <p>
                 AI tools pause until your balance renews next month; everything you made stays.
                 There is also a daily share, because everyone here uses the same free AI allowance.
-                It resets at midnight UTC. The AI Usage page shows both.
+                It resets at midnight UTC. The AI Usage page shows both. The planned Scale plan has
+                no monthly limit, only a daily fair-use one.
               </p>
             </Question>
             <Question q="How do I upgrade, downgrade or cancel?">

@@ -387,7 +387,9 @@ function DashboardPage() {
               <>
                 <p className="text-[14px] font-medium text-foreground">{creditPlan.name} plan</p>
                 <p className="mt-1.5 text-[15px] tabular-nums text-text-muted">
-                  {creditAccount.balance.toLocaleString()} credits left this month
+                  {creditPlan.monthlyCredits === null
+                    ? "Unlimited credits, within fair use"
+                    : `${creditAccount.balance.toLocaleString()} credits left this month`}
                 </p>
                 <p className="mt-1 text-[13px] tabular-nums text-text-muted">
                   {creditAccount.spentToday} of {creditAccount.dailyCredits} used today

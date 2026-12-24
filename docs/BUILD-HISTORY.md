@@ -780,3 +780,10 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Free limits:** no more dashboard polling, ready-made public pages, a 9 KB icon instead of 412 KB, the site check every 3 hours, and an early warning for Neon's compute hours.
 - **Bugs fixed:** picture variations ignored the plan's batch limit, and a variation of a picture with printed text showed the model that text.
 - **Checked with stand-in AI services only.** Not yet run with live keys: the new models and reasoning settings, 512 px drafts, thumbnail wording, and Neon's start time.
+
+## 2026-12-24 -- New plan prices, unlimited Scale (`claude/credits-and-limits`, not merged)
+
+- **Approved by the owner:** Pro $19 (was $29), 200 credits a day. Scale $49 (was $79), no monthly credit limit, fair use of 1,000 credits a day, 5 GB of files. This replaces the Pro and Scale numbers in the entry above.
+- **How unlimited works:** `monthlyCredits: null`. Use is still recorded, so the daily share holds, but the balance is never touched. Leaving Scale fills the balance up to the new plan's month.
+- **Extra credits:** $5 for 1,000, on paid plans. Shown as "coming soon"; buying them is not built.
+- **Not possible yet:** the free AI allowance (about 400 text credits a day for everyone) can't carry an unlimited plan. See `docs/OPERATIONS.md`, Before selling plans.

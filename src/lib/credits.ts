@@ -14,7 +14,8 @@ export interface PlanDefinition {
   id: PlanId;
   name: string;
   monthlyPriceUsd: number;
-  monthlyCredits: number;
+  /** null: unlimited. Only the daily share (fair use) applies, and the credit balance is left alone. */
+  monthlyCredits: number | null;
   /** Fair share per person per UTC day, because every user shares one free AI allowance. */
   dailyCredits: number;
   imagesAtOnce: number;
@@ -45,9 +46,9 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   pro: {
     id: "pro",
     name: "Pro",
-    monthlyPriceUsd: 29,
+    monthlyPriceUsd: 19,
     monthlyCredits: 2000,
-    dailyCredits: 150,
+    dailyCredits: 200,
     imagesAtOnce: 4,
     thumbnailsAtOnce: 2,
     storageBytes: 1024 * MB,
@@ -56,15 +57,18 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   scale: {
     id: "scale",
     name: "Scale",
-    monthlyPriceUsd: 79,
-    monthlyCredits: 6000,
-    dailyCredits: 300,
+    monthlyPriceUsd: 49,
+    monthlyCredits: null,
+    dailyCredits: 1000,
     imagesAtOnce: 8,
     thumbnailsAtOnce: 4,
-    storageBytes: 3 * 1024 * MB,
+    storageBytes: 5 * 1024 * MB,
     sharedPoolStop: 0.95,
   },
 };
+
+/** Planned top-up for paid plans. Can't be bought yet: build it together with real payments. */
+export const EXTRA_CREDITS = { credits: 1000, priceUsd: 5 };
 
 export function planOf(planId: string | null | undefined): PlanDefinition {
   return PLANS[planId as PlanId] ?? PLANS.free;

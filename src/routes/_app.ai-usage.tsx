@@ -207,7 +207,9 @@ function AiUsagePage() {
             {creditAccount && creditPlan ? (
               <>
                 <p className="mt-3 text-[32px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
-                  {creditAccount.balance.toLocaleString()}
+                  {creditPlan.monthlyCredits === null
+                    ? "Unlimited"
+                    : creditAccount.balance.toLocaleString()}
                 </p>
                 <p className="mt-2 text-[13px] text-text-muted">
                   {creditPlan.name} plan · renews{" "}
