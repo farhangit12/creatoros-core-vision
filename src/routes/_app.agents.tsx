@@ -109,11 +109,12 @@ function AgentsPage() {
               placeholder="e.g. Find what I wrote about thumbnails and remember my preferred style."
               aria-label="Agent goal"
             />
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[13px] text-text-muted">
-                {formatEstimate(CREDIT_ESTIMATES.agentStep)} for each step
-              </p>
-              <Button type="submit" disabled={!trimmed || startMutation.isPending}>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={!trimmed || startMutation.isPending}
+                title={`${formatEstimate(CREDIT_ESTIMATES.agentStep)} for each step`}
+              >
                 {startMutation.isPending ? "Running…" : "Run agent"}
               </Button>
             </div>

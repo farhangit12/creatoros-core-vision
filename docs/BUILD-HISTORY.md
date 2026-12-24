@@ -805,3 +805,13 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Shared AI allowance:** deleting creations, or an account, keeps that day's use as two numbers without a user in `audit_log` (event `ai_use_deleted`). No database change.
 - **Packages (from PR #43):** 35 small updates, plus vitest 5, globals 17, dotenv 18, plugin-react 6 and unpdf 3. **Held back:** react 19.3 (8 KB more on every page), lucide-react 1 (removed the YouTube, Instagram and LinkedIn icons), Polar 3 and its SDK 1 (rewritten; needs a sandbox test), eslint 10 with react-hooks 7 (20 places to rewrite), react-refresh 0.5 (72 new warnings), typescript 7 (our eslint setup can't run on it yet), and @types/node 26 (we run Node 22).
 - **Vercel installs with `npm ci`** (`vercel.json`). Plain `npm install` crashed on Vercel's saved packages from the last deploy (an npm bug in reify). `npm ci` starts clean and is what GitHub's checks use.
+
+## Interface rebuild on the owner's 13 points (branch `claude/ui-rebuild`)
+
+- Sharper mountain pictures, solid work surfaces, stronger contrast; the picture no longer cuts off on scroll.
+- The chosen icon grows into the workspace and back. Pages are fetched ahead: a change takes about 0.1 s instead of 0.6–0.9 s (measured locally on a slowed connection; the first change right after loading is still about 0.6 s).
+- A typed sentence fills in the studio it opens. No AI call, no cost.
+- Dashboard fits one screen; the home page is one hero and one section; locked controls and price lines are gone from the studios; Billing is in the left panel.
+- Settings > Personalisation (migration `0012`, one new table, **not applied to production yet**).
+- Fixed: Script Studio's "Audience" was never sent to the AI.
+- Waiting: the AI Memory tree, for the owner's reference picture.

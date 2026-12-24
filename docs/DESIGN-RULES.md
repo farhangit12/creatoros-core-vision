@@ -24,21 +24,23 @@ Priority when rules conflict: accessibility and performance on low-end devices >
 
 One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching theme turns day into night while the mountain stays still. Both share layout, type, spacing, motion and components. Only the tokens change.
 
-| Role (token)                 | Light      | Dark         |
-| ---------------------------- | ---------- | ------------ |
-| background                   | #F6F7FB    | #080D16      |
-| surface                      | white, 66% | #101826, 66% |
-| surface-2 (inside a surface) | tint, 6%   | tint, 8%     |
-| foreground                   | #1A2036    | #EDF1FA      |
-| text-muted                   | #535C78    | #A3AEC6      |
-| accent-brand                 | #4656A6    | #8FA9F0      |
-| accent-warm                  | #A84A37    | #F0A48C      |
-| primary (main button)        | #1A2036    | #EDF1FA      |
+| Role (token)                 | Light      | Dark      |
+| ---------------------------- | ---------- | --------- |
+| background                   | #F6F7FB    | #080C15   |
+| sheet (work surface)         | white      | #0C111B   |
+| pane (glass on the sky)      | white, 86% | navy, 78% |
+| surface (card on the sheet)  | #F3F4F9    | #151B29   |
+| surface-2 (inside a surface) | tint, 6%   | tint, 8%  |
+| foreground                   | #1A2036    | #EDF1FA   |
+| text-muted                   | #535C78    | #A3AEC6   |
+| accent-brand                 | #4656A6    | #8FA9F0   |
+| accent-warm                  | #A84A37    | #F0A48C   |
+| primary (main button)        | #1A2036    | #EDF1FA   |
 
 - About 90% neutral, 8% accent, 2% warm. One accent focus per screen.
-- **One world on every page.** The landing hero shows the full picture (`public/hero/peak-*`, under 200 KB, one theme at a time). Every other page, public and in-app, has the same mountain as a fixed, dimmed sky (`sky-night`, `sky-day`, under 20 KB). Add the `horizon` class to a page wrapper; never put a plain `bg-background` over it. No video, WebGL, canvas or parallax.
-- **The sky is held to a safe brightness**, so muted text stays above 4.5:1 anywhere on it. If the pictures change, measure this again.
-- **Glass:** `bg-surface` is a see-through card on the pre-blurred sky. The `glass` class (real blur) is only for the panel, dock, command bar, menus, dialogs and the studio's main box. No glass card inside another glass card; inside a card use `bg-surface-2`. Turns solid when the person prefers reduced transparency.
+- **One sharp world on every page.** The same mountain picture (`public/hero/peak-*`, about 125 KB, one theme at a time) sits fixed behind every page: never blurred, never dimmed as a whole, never cut off while scrolling. Add the `horizon` class to a page wrapper. No video, WebGL, canvas or parallax.
+- **Words never sit on the picture unprotected.** Only short white text may (headline, greeting, icon labels), over the shade at the top. Everything else sits on a solid `sheet` (work) or a `glass` pane (panel, dock, dashboard cards, footer). `paper` turns normal theme colours back on inside them.
+- **The dashboard is the open sky; every other page is one solid work surface.** Cards on it use `bg-surface`, things inside a card `bg-surface-2`. No glass inside glass. Panes turn solid when the person prefers reduced transparency.
 - Colours are named tokens (`src/styles.css`). No raw hex in components.
 - No gradient text, neon or purple gradients. No small label above a heading.
 - The theme follows the saved setting, with a manual switch on public pages and in the profile menu.
@@ -53,6 +55,8 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 ## 5. Layout and space
 
 - **Studios and AI Chat share one layout.** Left panel: that page's options, rarely used ones under "More options", and a row of page icons at the bottom. Main area: title, one box saying what you are making with its price and one main button, then results, then the editor. On a phone, or with the panel closed, an "Options" button opens the same controls.
+- **The dashboard fits one laptop screen**: greeting, icons, a slow running row of shortcuts (it stops on hover, focus and with a button), then three equal cards. No activity feed.
+- **Paid features are not drawn on plans that lack them**; Billing lists what each plan adds. Prices are on the button (hover) and in Help. The screen speaks up only when there aren't enough credits.
 - **No dead space.** An empty list is one slim row, never a tall box. Empty studios show recent real work and platform tips. One or two results share the row with the editor.
 
 - 8 px grid. Spacing steps: 4, 8, 12, 16, 24, 32, 48, 64, 96. More space above a heading than below.
@@ -104,6 +108,8 @@ Used only where it helps the person; every motion respects reduced motion and lo
 - It matches known commands, projects and files on the device: instant and free. AI is offered only when nothing fits, with its credit cost shown; the words are filled into AI Chat and the person presses Send.
 - It only opens places. It never changes or deletes anything. Undo returns to the previous page.
 - Its soft light shows only while it has focus.
+- **A sentence sets up the studio.** "Write a 10 min YouTube script about night trains in a friendly tone" opens Script Studio with topic, platform, length and tone filled in (`src/lib/brief.ts`: on the device, free). Nothing is generated until the person presses the button.
+- **The page reorganises, it doesn't reload.** The chosen icon grows into the workspace and shrinks back into its icon; the left panel's content swaps in the same moment. Frame and content change together (`useShownPath`), clicks pass through, 320 ms at most, and pages are fetched ahead so there is nothing to wait for.
 
 ## 7. Mascot
 
@@ -123,7 +129,7 @@ Used only where it helps the person; every motion respects reduced motion and lo
 ## 8. Performance budget (low-end devices are a requirement)
 
 - JavaScript added per route: 30 KB gzipped or less. New dependency (an animation library) only if CSS cannot do the job, and only with approval.
-- Landing page: no images above the fold except the tiny SVG mascot; largest content paint 2.5 s or better on slow 4G with a 4x slowed CPU; layout shift under 0.1.
+- Landing page: one hero, one section, footer. Largest content paint 2.5 s or better on slow 4G with a 4x slowed CPU; layout shift under 0.1.
 - No video, autoplay, WebGL, canvas particles, parallax or scroll-jacking.
 - Images modern formats and lazy-loaded below the fold, with reserved space.
 - Every phase is measured in a throttled browser run and the numbers go in the PR.

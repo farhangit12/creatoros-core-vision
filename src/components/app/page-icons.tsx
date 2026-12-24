@@ -1,5 +1,8 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { launcherItems } from "@/lib/navigation";
+import { isReturningFrom } from "@/lib/space-morph";
+import { useShownPath } from "@/lib/shown-path";
 import { cn } from "@/lib/utils";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -11,7 +14,13 @@ export function Launcher({
   onNavigate?: () => void;
   className?: string;
 }) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useShownPath();
+  // The icon the last workspace shrinks back into, only while that is moving.
+  const [arriving, setArriving] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setArriving(false), 500);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <nav aria-label="Create">
       <ul className={cn("grid grid-cols-4 gap-x-2 gap-y-5", className)}>
@@ -21,11 +30,17 @@ export function Launcher({
               to={item.to}
               {...(onNavigate ? { onClick: onNavigate } : {})}
               aria-current={pathname === item.to ? "page" : undefined}
-              className="group flex flex-col items-center gap-2.5 rounded-3xl text-center text-[12px] leading-tight text-text-muted transition-colors hover:text-foreground aria-[current=page]:text-foreground sm:text-[13px]"
+              className="group flex flex-col items-center gap-2.5 rounded-3xl text-center text-[12px] font-medium leading-tight text-foreground sm:text-[13px]"
             >
               <span
+                data-tile={item.to}
+                style={
+                  arriving && !onNavigate && isReturningFrom(item.to)
+                    ? { viewTransitionName: "workspace" }
+                    : undefined
+                }
                 className={cn(
-                  "grid size-[62px] place-items-center rounded-[22px] bg-surface text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-[transform,background-color] duration-200 ease-os group-hover:-translate-y-1 group-hover:bg-accent-tint group-active:translate-y-0 group-active:scale-95 group-aria-[current=page]:bg-accent-tint group-aria-[current=page]:text-accent-brand sm:size-[76px] sm:rounded-[26px]",
+                  "glass grid size-[62px] place-items-center rounded-[22px] transition-transform duration-200 ease-os group-hover:-translate-y-1 group-active:translate-y-0 group-active:scale-95 group-aria-[current=page]:text-accent-brand sm:size-[80px] sm:rounded-[26px]",
                   item.soon && "text-text-muted",
                 )}
               >
@@ -45,10 +60,10 @@ export function Launcher({
 
 /** The same places as a slim row, on every page except the dashboard. */
 export function Dock() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pathname = useShownPath();
   return (
     <nav aria-label="Create" className="hidden lg:block">
-      <ul className="flex items-center gap-0.5 glass rounded-full p-1">
+      <ul className="paper glass flex items-center gap-0.5 rounded-full p-1">
         {launcherItems.map((item) => {
           const active = pathname === item.to;
           return (
@@ -59,6 +74,7 @@ export function Dock() {
                     to={item.to}
                     aria-label={item.soon ? `${item.label}, soon` : item.label}
                     aria-current={active ? "page" : undefined}
+                    style={active ? { viewTransitionName: "dock-active" } : undefined}
                     className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-2.5 text-[13px] font-medium text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground aria-[current=page]:bg-accent-tint aria-[current=page]:text-accent-brand"
                   >
                     <item.icon className="size-[18px]" strokeWidth={1.7} aria-hidden="true" />

@@ -55,7 +55,8 @@ import { getGeneration } from "@/lib/server/ai/history";
 import { getCreditBalance } from "@/lib/server/credits";
 import { formatEstimate, imageCost, planOf, type CreditEstimate, type PlanId } from "@/lib/credits";
 import { hasFeature } from "@/lib/plan-features";
-import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
+import { useBrief } from "@/components/app/use-brief";
+import { PaidFeature } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
 export const Route = createFileRoute("/_app/thumbnail-studio")({
@@ -265,6 +266,11 @@ function ThumbnailStudioPage() {
     if (!shapes.includes(ratio)) setRatio(shapes[0] ?? ratio);
   }
 
+  useBrief("/thumbnail-studio", (brief) => {
+    if (brief.platform) changePlatform(brief.platform);
+    setTopic(brief.topic);
+  });
+
   function generate() {
     setStatus("generating");
     setVariations([]);
@@ -373,7 +379,7 @@ function ThumbnailStudioPage() {
           </Field>
           <Field label="How many">
             <ChipGroup
-              options={counts.filter((c) => c <= Math.max(2, thumbnailBatchLimit)).map(String)}
+              options={counts.filter((c) => c <= thumbnailBatchLimit || c === count).map(String)}
               value={String(count)}
               onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
               disabled={status === "generating"}
@@ -384,7 +390,9 @@ function ThumbnailStudioPage() {
               </p>
             ) : null}
           </Field>
-          <ReferenceImageField image={reference} enabled={canReferenceImage} />
+          <PaidFeature enabled={canReferenceImage}>
+            <ReferenceImageField image={reference} />
+          </PaidFeature>
         </div>
       </PagePanel>
 
@@ -595,22 +603,21 @@ function ThumbnailStudioPage() {
                           onValueChange={([v]) => setHighlights(v ?? highlights)}
                         />
                       </Field>
-                      <div className="flex min-h-11 items-center justify-between gap-3">
-                        <span className="text-[13px] font-medium text-foreground">
-                          AI upscale
-                          <span className="block font-normal text-text-muted">
-                            4x size. The first one takes a few seconds.
+                      <PaidFeature enabled={canUpscale}>
+                        <div className="flex min-h-11 items-center justify-between gap-3">
+                          <span className="text-[13px] font-medium text-foreground">
+                            AI upscale
+                            <span className="block font-normal text-text-muted">
+                              4x size. The first one takes a few seconds.
+                            </span>
                           </span>
-                        </span>
-                        <PaidFeatureLock enabled={canUpscale} label="AI upscale">
                           <Switch
                             aria-label="AI upscale"
                             checked={effectiveUpscale}
                             onCheckedChange={setUpscale}
-                            disabled={!canUpscale}
                           />
-                        </PaidFeatureLock>
-                      </div>
+                        </div>
+                      </PaidFeature>
                     </TabsContent>
                   </Tabs>
                   <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -194,7 +194,6 @@ function initialsFor(name: string) {
 }
 
 function ProfilePage() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const getUserProfileFn = useServerFn(getUserProfile);
   const updateUserProfileFn = useServerFn(updateUserProfile);
@@ -256,7 +255,7 @@ function ProfilePage() {
       // Best-effort: still sign this session out even if revoking others fails.
     }
     await authClient.signOut();
-    navigate({ to: "/login" });
+    window.location.assign("/login");
   };
 
   const { data: profile, isLoading } = useQuery({
