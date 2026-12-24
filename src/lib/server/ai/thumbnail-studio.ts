@@ -41,15 +41,17 @@ async function persistThumbnailAssets(
   );
 }
 
-const generateThumbnailSchema = z.object({
-  topic: z.string().trim().min(1, "Topic is required.").max(300),
-  aspectRatio: z.string().trim().min(1).max(20),
-  count: z.number().int().min(1).max(4).optional(),
-  style: z.string().trim().max(100).optional(),
-  platform: z.string().trim().max(60).optional(),
-  conversationId: z.string().min(1).optional(),
-  referenceImageUrl: z.string().url().optional(),
-});
+const generateThumbnailSchema = z
+  .object({
+    topic: z.string().trim().min(1, "Topic is required.").max(300),
+    aspectRatio: z.string().trim().min(1).max(20),
+    count: z.number().int().min(1).max(4).optional(),
+    style: z.string().trim().max(100).optional(),
+    platform: z.string().trim().max(60).optional(),
+    conversationId: z.string().min(1).optional(),
+    referenceImageUrl: z.string().url().optional(),
+  })
+  .strict();
 
 export const generateThumbnailAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateThumbnailSchema.parse(input))

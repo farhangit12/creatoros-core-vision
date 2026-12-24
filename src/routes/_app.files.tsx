@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { allPages } from "@/lib/all-pages";
 import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -144,12 +145,12 @@ function FilesPage() {
 
   const { data: files = [], isLoading } = useQuery({
     queryKey: FILES_QUERY_KEY,
-    queryFn: () => listFilesFn(),
+    queryFn: () => allPages((offset) => listFilesFn({ data: { offset } })),
   });
 
   const { data: projectOptions = [] } = useQuery({
     queryKey: ["projects"],
-    queryFn: () => listProjectsFn(),
+    queryFn: () => allPages((offset) => listProjectsFn({ data: { offset } })),
   });
   const projectsById = useMemo(
     () => new Map(projectOptions.map((p) => [p.id, p.name])),

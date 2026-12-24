@@ -49,7 +49,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { generateThumbnailAction } from "@/lib/server/ai/thumbnail-studio";
 import { downloadEdited } from "@/lib/image-export";
-import { applyImageEdits } from "@/lib/image-edit-transforms";
+import { editedPictureUrl, type PictureExport } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
 import { getCreditBalance } from "@/lib/server/credits";
@@ -57,17 +57,6 @@ import { formatEstimate, imageCost, planOf, type CreditEstimate, type PlanId } f
 import { hasFeature } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
-
-/** Same Cloudinary "force download" + format/resize transform pattern used
- * by Image Studio's export -- no new backend needed. */
-function toExportUrl(
-  url: string,
-  format: string,
-  size?: { width: number; height: number } | null,
-): string {
-  const dims = size ? `,w_${size.width},h_${size.height},c_fill` : "";
-  return url.replace("/upload/", `/upload/f_${format}${dims},fl_attachment/`);
-}
 
 export const Route = createFileRoute("/_app/thumbnail-studio")({
   validateSearch: (
@@ -326,13 +315,9 @@ function ThumbnailStudioPage() {
   });
   const selectedVariation = variations.find((v) => v.id === selected);
   const effectiveUpscale = upscale && canUpscale;
+  const edits = { shadows, highlights, upscale: effectiveUpscale, removeBackground: false };
   const editedVariationUrl = selectedVariation
-    ? applyImageEdits(selectedVariation.url, {
-        shadows,
-        highlights,
-        upscale: effectiveUpscale,
-        removeBackground: false,
-      })
+    ? editedPictureUrl(selectedVariation, edits)
     : undefined;
 
   useEffect(() => {
@@ -340,18 +325,22 @@ function ThumbnailStudioPage() {
     setEditLoading(editedVariationUrl !== selectedVariation.url);
   }, [editedVariationUrl, selectedVariation]);
 
-  const exportThumbnail = async (format: string) => {
+  const exportThumbnail = async (format: PictureExport["format"]) => {
     if (!selectedVariation) return;
-    const url = editedVariationUrl ?? selectedVariation.url;
     const text = overlay.trim();
     if (!text && exportSize) {
       const a = document.createElement("a");
-      a.href = toExportUrl(url, format, exportSize);
+      a.href = editedPictureUrl(selectedVariation, edits, {
+        format,
+        size: exportSize,
+        download: true,
+      });
       a.click();
       return;
     }
     try {
-      await downloadEdited(toExportUrl(url, "png", exportSize).replace(",fl_attachment", ""), {
+      const out = { format: "png", size: exportSize, download: false } as const;
+      await downloadEdited(editedPictureUrl(selectedVariation, edits, out), {
         format,
         name: "creatoros-thumbnail",
         ...(exportSize ? {} : { ratio }),
@@ -634,7 +623,7 @@ function ThumbnailStudioPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
-                        {["png", "jpg"].map((format) => (
+                        {(["png", "jpg"] as const).map((format) => (
                           <DropdownMenuItem
                             key={format}
                             onClick={() => void exportThumbnail(format)}

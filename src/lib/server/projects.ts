@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { parsePage, type PageInput } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -8,8 +9,6 @@ import { db } from "@/db";
 import { projectActivity, projectStatusValues, projects } from "@/db/schema";
 
 export type ProjectRecord = typeof projects.$inferSelect;
-
-const visibilityValues = ["private", "team", "public"] as const;
 
 function assertRow<T>(row: T | undefined, message: string): T {
   if (!row) {
@@ -44,42 +43,47 @@ async function recordActivity(params: {
   });
 }
 
-const createProjectSchema = z.object({
-  name: z.string().trim().min(1, "Name is required.").max(200),
-  description: z.string().trim().max(2000).optional(),
-  tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
-  cover: z.string().trim().max(200).optional(),
-  coverPattern: z.string().trim().max(60).optional(),
-  template: z.string().trim().max(80).optional(),
-  visibility: z.enum(visibilityValues).optional(),
-});
+const createProjectSchema = z
+  .object({
+    name: z.string().trim().min(1, "Name is required.").max(200),
+    description: z.string().trim().max(2000).optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+    cover: z.string().trim().max(200).optional(),
+    coverPattern: z.string().trim().max(60).optional(),
+    template: z.string().trim().max(80).optional(),
+  })
+  .strict();
 
-const updateProjectSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().trim().min(1).max(200).optional(),
-  description: z.string().trim().max(2000).optional(),
-  status: z.enum(projectStatusValues).optional(),
-  progress: z.number().int().min(0).max(100).optional(),
-  tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
-  favourite: z.boolean().optional(),
-  cover: z.string().trim().max(200).optional(),
-  coverPattern: z.string().trim().max(60).optional(),
-  template: z.string().trim().max(80).optional(),
-  visibility: z.enum(visibilityValues).optional(),
-});
+const updateProjectSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().max(2000).optional(),
+    status: z.enum(projectStatusValues).optional(),
+    progress: z.number().int().min(0).max(100).optional(),
+    tags: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
+    favourite: z.boolean().optional(),
+    cover: z.string().trim().max(200).optional(),
+    coverPattern: z.string().trim().max(60).optional(),
+    template: z.string().trim().max(80).optional(),
+  })
+  .strict();
 
-const projectIdSchema = z.object({ id: z.string().min(1) });
-const archiveSchema = z.object({ id: z.string().min(1), archived: z.boolean() });
+const projectIdSchema = z.object({ id: z.string().min(1) }).strict();
+const archiveSchema = z.object({ id: z.string().min(1), archived: z.boolean() }).strict();
 
-export const listProjects = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await requireUserId();
-  return db
-    .select()
-    .from(projects)
-    .where(eq(projects.userId, userId))
-    .orderBy(desc(projects.updatedAt))
-    .limit(MAX_LIST_ROWS);
-});
+export const listProjects = createServerFn({ method: "GET" })
+  .validator((input: PageInput) => parsePage(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return db
+      .select()
+      .from(projects)
+      .where(eq(projects.userId, userId))
+      .orderBy(desc(projects.updatedAt), projects.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
+  });
 
 export const getProject = createServerFn({ method: "GET" })
   .validator((input: unknown) => projectIdSchema.parse(input))
@@ -103,7 +107,6 @@ export const createProject = createServerFn({ method: "POST" })
         cover: data.cover ?? null,
         coverPattern: data.coverPattern ?? null,
         template: data.template ?? null,
-        visibility: data.visibility ?? "private",
       })
       .returning();
     const project = assertRow(created, "Failed to create project.");
@@ -183,7 +186,6 @@ export const duplicateProject = createServerFn({ method: "POST" })
         cover: source.cover,
         coverPattern: source.coverPattern,
         template: source.template,
-        visibility: source.visibility,
       })
       .returning();
     const project = assertRow(created, "Failed to duplicate project.");

@@ -1,5 +1,6 @@
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { allPages } from "@/lib/all-pages";
 import { ChatStreamUnavailableError, streamChatMessage } from "@/lib/chat-stream-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -277,12 +278,13 @@ function ChatPageImpl() {
 
   const { data: conversations = [] } = useQuery({
     queryKey: CHAT_CONVERSATIONS_KEY,
-    queryFn: () => listConversationsFn(),
+    queryFn: () => allPages((offset) => listConversationsFn({ data: { offset } })),
   });
 
   const messagesQuery = useQuery({
     queryKey: activeId ? chatMessagesKey(activeId) : ["ai-chat-messages", "none"],
-    queryFn: () => getMessagesFn({ data: { conversationId: activeId! } }),
+    queryFn: () =>
+      allPages((offset) => getMessagesFn({ data: { conversationId: activeId!, offset } })),
     enabled: !!activeId,
     retry: false,
   });

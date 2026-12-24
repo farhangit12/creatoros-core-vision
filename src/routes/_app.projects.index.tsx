@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import { allPages } from "@/lib/all-pages";
 import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -153,7 +154,7 @@ function ProjectsPage() {
     refetch,
   } = useQuery({
     queryKey: PROJECTS_QUERY_KEY,
-    queryFn: () => listProjectsFn(),
+    queryFn: () => allPages((offset) => listProjectsFn({ data: { offset } })),
   });
 
   function invalidateProjectData() {

@@ -12,10 +12,12 @@ import { recordAuditEvent } from "@/lib/server/audit-log";
 // Every message is an email from the shared free Resend quota (100 a day for the whole app).
 const MAX_FEEDBACK_PER_DAY = 5;
 
-const feedbackSchema = z.object({
-  message: z.string().trim().min(1, "Please write a message.").max(4000),
-  route: z.string().trim().max(200).optional(),
-});
+const feedbackSchema = z
+  .object({
+    message: z.string().trim().min(1, "Please write a message.").max(4000),
+    route: z.string().trim().max(200).optional(),
+  })
+  .strict();
 
 /** In-app feedback/bug-report submission -- emails the support inbox via the
  * existing Resend integration. No new table; not persisted beyond the email. */

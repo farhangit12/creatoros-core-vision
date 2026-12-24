@@ -24,22 +24,26 @@ function assertRow<T>(row: T | undefined, message: string): T {
   return row;
 }
 
-const updateProfileSchema = z.object({
-  name: z.string().trim().min(1).max(200).optional(),
-  role: z.string().trim().max(200).optional(),
-  website: z.string().trim().max(300).optional(),
-  bio: z.string().trim().max(2000).optional(),
-});
+const updateProfileSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    role: z.string().trim().max(200).optional(),
+    website: z.string().trim().max(300).optional(),
+    bio: z.string().trim().max(2000).optional(),
+  })
+  .strict();
 
-const updateSettingsSchema = z.object({
-  notifyProductUpdates: z.boolean().optional(),
-  notifyAiUpdates: z.boolean().optional(),
-  notifyCreditWarnings: z.boolean().optional(),
-  notifyPlannerReminders: z.boolean().optional(),
-  defaultAiTone: z.enum(tones as [string, ...string[]]).optional(),
-  keyboardFirstMode: z.boolean().optional(),
-  theme: z.enum(["dark", "light", "system"]).optional(),
-});
+const updateSettingsSchema = z
+  .object({
+    notifyProductUpdates: z.boolean().optional(),
+    notifyAiUpdates: z.boolean().optional(),
+    notifyCreditWarnings: z.boolean().optional(),
+    notifyPlannerReminders: z.boolean().optional(),
+    defaultAiTone: z.enum(tones as [string, ...string[]]).optional(),
+    keyboardFirstMode: z.boolean().optional(),
+    theme: z.enum(["dark", "light", "system"]).optional(),
+  })
+  .strict();
 
 async function loadOrCreateSettings(userId: string): Promise<UserSettingsRecord> {
   const [existing] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
@@ -93,11 +97,13 @@ export const getAvatarUploadSignature = createServerFn({ method: "POST" }).handl
   },
 );
 
-const updateAvatarSchema = z.object({
-  url: z.string().trim().url(),
-  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-  size: z.number().int().positive(),
-});
+const updateAvatarSchema = z
+  .object({
+    url: z.string().trim().url(),
+    mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+    size: z.number().int().positive(),
+  })
+  .strict();
 
 export const updateUserAvatar = createServerFn({ method: "POST" })
   .validator((input: unknown) => updateAvatarSchema.parse(input))

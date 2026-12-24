@@ -41,6 +41,8 @@ import {
   withCredits,
 } from "./credits";
 import type { PlanId } from "@/lib/credits";
+import { deleteGeneration } from "./ai/ai-usage";
+import { clearStudioCreations, listStudioCreations } from "./ai/history";
 import { createImageVariationAction } from "./ai/image-studio";
 import { submitFeedback } from "./feedback";
 import {
@@ -52,7 +54,8 @@ import {
 } from "./files";
 import { createMemoryForUser, updateMemory } from "./knowledge";
 import { linkFileToProject, listProjectActivity, unlinkFileFromProject } from "./project-content";
-import { deleteProject, getProject, updateProject } from "./projects";
+import { createProject, deleteProject, getProject, listProjects, updateProject } from "./projects";
+import { handlePicture } from "./picture";
 import { getUserSettings, updateUserAvatar } from "./settings";
 
 process.env["CLOUDINARY_CLOUD_NAME"] = "democloud";
@@ -104,6 +107,7 @@ beforeEach(async () => {
 // Their AI use would count against the shared daily allowance in other test files.
 afterEach(async () => {
   await db.delete(s.user).where(inArray(s.user.id, [owner, attacker]));
+  await db.delete(s.auditLog).where(eq(s.auditLog.event, "ai_use_deleted"));
 });
 
 describe("another user's data", () => {
@@ -380,6 +384,52 @@ describe("credits and limits", () => {
     expect((await getOrInitCreditAccount(owner)).balance).toBe(19);
   });
 
+  it("deleted creations still count toward the shared allowance, only once, without naming the user", async () => {
+    const day = 400_000;
+    const add = async (operation: string, totalTokens: number) => {
+      const generationId = id();
+      await db.insert(s.aiGenerations).values({
+        id: generationId,
+        userId: owner,
+        feature: "script-studio",
+        operation,
+        provider: "groq",
+        model: "test",
+        status: "completed",
+        totalTokens,
+      });
+      return generationId;
+    };
+    await db.update(s.userCredits).set({ balance: 100 }).where(eq(s.userCredits.userId, owner));
+    const [big, small] = [
+      await add("script.generate", day * 0.5),
+      await add("script.rewrite", day * 0.3),
+    ];
+    h.userId = owner;
+    await expect(withCredits(owner, exactly(1), generation)).rejects.toThrow("shared by everyone");
+    await deleteGeneration({ data: { generationId: small } });
+    await clearStudioCreations({
+      data: { feature: "script-studio", operations: ["script.generate"] },
+    });
+    const left = await listStudioCreations({
+      data: { feature: "script-studio", operations: ["script.generate", "script.rewrite"] },
+    });
+    expect(left.map((g) => g.id)).not.toContain(big);
+    await expect(withCredits(owner, exactly(1), generation)).rejects.toThrow("shared by everyone");
+
+    const kept = await db.select().from(s.auditLog).where(eq(s.auditLog.event, "ai_use_deleted"));
+    expect(kept.map((row) => row.userId)).toEqual([null, null]);
+    expect(kept.map((row) => row.metadata)).toEqual(
+      expect.arrayContaining([
+        { tokens: day * 0.5, micros: 0 },
+        { tokens: day * 0.3, micros: 0 },
+      ]),
+    );
+    // Pro pauses later than 80%, so nothing was counted twice.
+    await db.update(s.userCredits).set({ planId: "pro" }).where(eq(s.userCredits.userId, owner));
+    await expect(withCredits(owner, exactly(1), generation)).resolves.toBeDefined();
+  });
+
   it("checks how many pictures a plan may make at once, for variations too", async () => {
     await account(200);
     h.userId = owner;
@@ -404,5 +454,73 @@ describe("credits and limits", () => {
     for (let i = 0; i < 5; i++) await submitFeedback({ data: { message: "hi" } });
     await expect(submitFeedback({ data: { message: "hi" } })).rejects.toThrow("tomorrow");
     expect(h.sendFeedbackEmail).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("paid picture edits", () => {
+  const edit = (pictureId: string, change = "") =>
+    handlePicture(
+      new Request(
+        `https://app.test/api/picture?id=${pictureId}&shadows=0&highlights=0&upscale=true&removeBackground=false${change}`,
+      ),
+    );
+
+  it("need a plan that includes them, and your own picture", async () => {
+    const generationId = id();
+    const pictureId = id();
+    const url = "https://res.cloudinary.com/democloud/image/upload/v1/creatoros-ai/a.jpg";
+    await db.insert(s.aiGenerations).values({
+      id: generationId,
+      userId: owner,
+      feature: "image-studio",
+      operation: "image.generate",
+      provider: "test",
+      model: "test",
+      status: "completed",
+    });
+    await db
+      .insert(s.aiAssets)
+      .values({ id: pictureId, userId: owner, generationId, assetType: "image", url });
+
+    h.userId = owner;
+    expect((await edit(pictureId)).status).toBe(403);
+    await db.update(s.userCredits).set({ planId: "pro" }).where(eq(s.userCredits.userId, owner));
+    const allowed = await edit(pictureId);
+    expect(allowed.status).toBe(302);
+    expect(allowed.headers.get("Location")).toMatch(/\/upload\/s--.{8}--\/e_upscale\/v1\//);
+    expect((await edit(pictureId, "&steps=e_blur")).status).toBe(400);
+    expect((await edit(pictureId, "&width=99999")).status).toBe(400);
+
+    h.userId = attacker;
+    expect((await edit(pictureId)).status).toBe(404);
+    h.userId = "";
+    expect((await edit(pictureId)).status).toBe(401);
+  });
+});
+
+describe("lists and inputs", () => {
+  it("lists go on past the first page", async () => {
+    await db.insert(s.projects).values(
+      Array.from({ length: 1001 }, (_, i) => ({
+        id: `${owner}-${String(i).padStart(4, "0")}`,
+        userId: owner,
+        name: `P${i}`,
+        updatedAt: new Date(0), // all the same, so only the second sort key keeps pages apart
+      })),
+    );
+    h.userId = owner;
+    const first = await listProjects();
+    const second = await listProjects({ data: { offset: 1000 } });
+    expect(first).toHaveLength(1000);
+    expect(second).toHaveLength(1);
+    expect(new Set([...first, ...second].map((p) => p.id)).size).toBe(1001);
+    h.userId = attacker;
+    expect(await listProjects({ data: { offset: 1000 } })).toEqual([]);
+  });
+
+  it("refuses fields it doesn't know", async () => {
+    h.userId = owner;
+    const data = { name: "Mine", userId: attacker } as { name: string };
+    await expect(createProject({ data })).rejects.toThrow(/userId/);
   });
 });

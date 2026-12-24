@@ -1,6 +1,6 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { aiConversations, aiGenerations } from "@/db/schema";
+import { aiConversations, aiGenerations, auditLog } from "@/db/schema";
 import type { ImageOperation, TextOperation } from "@/lib/ai/operations";
 import { resolveOperation } from "@/lib/ai/registry";
 import type { GenerationRecord } from "@/lib/ai/types";
@@ -76,5 +76,40 @@ export async function recordFailedGeneration(params: {
     durationMs: completedAt.getTime() - params.startedAt.getTime(),
     createdAt: params.startedAt,
     completedAt,
+  });
+}
+
+export const DELETED_USE_EVENT = "ai_use_deleted";
+
+export function utcMidnightToday(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+/** Deletes the matching creations of one user, or all of them for `undefined` (their pictures' rows go with them). What they used of today's shared AI
+ * allowance is kept as two numbers without a user, because the providers still count it. */
+export async function deleteGenerations(userId: string, which: SQL | undefined): Promise<number> {
+  return db.transaction(async (tx) => {
+    const rows = await tx
+      .delete(aiGenerations)
+      .where(and(eq(aiGenerations.userId, userId), which))
+      .returning({
+        provider: aiGenerations.provider,
+        status: aiGenerations.status,
+        tokens: aiGenerations.totalTokens,
+        micros: aiGenerations.costMicros,
+        createdAt: aiGenerations.createdAt,
+      });
+    const midnight = utcMidnightToday();
+    const counted = rows.filter((r) => r.status === "completed" && r.createdAt >= midnight);
+    const total = (provider: string, key: "tokens" | "micros") =>
+      counted.reduce((sum, r) => sum + (r.provider === provider ? (r[key] ?? 0) : 0), 0);
+    const metadata = { tokens: total("groq", "tokens"), micros: total("cloudflare", "micros") };
+    if (metadata.tokens > 0 || metadata.micros > 0) {
+      await tx
+        .insert(auditLog)
+        .values({ id: crypto.randomUUID(), event: DELETED_USE_EVENT, metadata });
+    }
+    return rows.length;
   });
 }

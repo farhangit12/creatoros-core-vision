@@ -1,8 +1,10 @@
 import "./lib/error-capture";
 
+import { randomBytes } from "node:crypto";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { auth } from "./lib/auth";
+import { cspNonceStorage } from "./lib/server/csp-nonce";
 import { applySecurityHeaders } from "./lib/server/security-headers";
 import { logger } from "./lib/server/logger";
 import { executionContextStorage, getRequestWaitUntil } from "./lib/server/execution-context";
@@ -155,10 +157,11 @@ export default {
     // Falls back to a no-op-store `undefined` locally, where no such
     // runtime property exists -- auth.ts's handler already treats a missing
     // store the same as it always did (falls through to a plain `await`).
+    const nonce = randomBytes(16).toString("base64");
     const response = await executionContextStorage.run(getRequestWaitUntil(request), () =>
-      handleRequest(request, pathname, requestId),
+      cspNonceStorage.run(nonce, () => handleRequest(request, pathname, requestId)),
     );
-    const withSecurityHeaders = await applySecurityHeaders(response);
+    const withSecurityHeaders = await applySecurityHeaders(response, nonce);
     cachePublicPage(request, pathname, withSecurityHeaders);
     withSecurityHeaders.headers.set("X-Request-Id", requestId);
     return withSecurityHeaders;
@@ -176,6 +179,10 @@ async function handleRequest(
   if (pathname === "/api/chat/stream") {
     const { handleChatStream } = await import("./lib/server/ai/chat-stream");
     return handleChatStream(request, requestId);
+  }
+  if (pathname === "/api/picture") {
+    const { handlePicture } = await import("./lib/server/picture");
+    return handlePicture(request);
   }
   if (pathname.startsWith("/api/auth")) {
     // A thrown/hung auth.handler() call previously left zero application-

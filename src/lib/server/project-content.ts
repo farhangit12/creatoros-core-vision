@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { offsetSchema } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -14,8 +15,6 @@ import {
   projectActivity,
   projects,
 } from "@/db/schema";
-
-const LINKABLE_LIMIT = 50;
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -71,12 +70,15 @@ async function withGenerationPrompts<T extends { generationId: string }>(assets:
   return assets.map((a) => ({ ...a, prompt: promptById.get(a.generationId) ?? null }));
 }
 
-const projectIdSchema = z.object({ projectId: z.string().min(1) });
+const projectIdSchema = z.object({ projectId: z.string().min(1) }).strict();
+const projectListSchema = projectIdSchema.extend({ offset: offsetSchema });
+// Written out, because a type made from the schema would keep the schema in the browser's files.
+type ProjectList = { projectId: string; offset?: number };
 
 // ---- Linked content (already associated with the project) ----
 
 export const listProjectScripts = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     const rows = await db
@@ -89,8 +91,9 @@ export const listProjectScripts = createServerFn({ method: "GET" })
           eq(aiGenerations.operation, "script.generate"),
         ),
       )
-      .orderBy(desc(aiGenerations.createdAt))
-      .limit(MAX_LIST_ROWS);
+      .orderBy(desc(aiGenerations.createdAt), aiGenerations.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
     return rows.map(toSerializableGeneration);
   });
 
@@ -98,6 +101,7 @@ async function listProjectAssetsByType(
   userId: string,
   projectId: string,
   assetType: "image" | "thumbnail",
+  offset: number,
 ) {
   const rows = await db
     .select()
@@ -109,53 +113,56 @@ async function listProjectAssetsByType(
         eq(aiAssets.assetType, assetType),
       ),
     )
-    .orderBy(desc(aiAssets.createdAt))
-    .limit(MAX_LIST_ROWS);
+    .orderBy(desc(aiAssets.createdAt), aiAssets.id)
+    .limit(MAX_LIST_ROWS)
+    .offset(offset);
   return (await withGenerationPrompts(rows)).map(toSerializableAsset);
 }
 
 export const listProjectImages = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    return listProjectAssetsByType(userId, data.projectId, "image");
+    return listProjectAssetsByType(userId, data.projectId, "image", data.offset);
   });
 
 export const listProjectThumbnails = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    return listProjectAssetsByType(userId, data.projectId, "thumbnail");
+    return listProjectAssetsByType(userId, data.projectId, "thumbnail", data.offset);
   });
 
 export const listProjectFiles = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     return db
       .select()
       .from(files)
       .where(and(eq(files.userId, userId), eq(files.projectId, data.projectId)))
-      .orderBy(desc(files.createdAt))
-      .limit(MAX_LIST_ROWS);
+      .orderBy(desc(files.createdAt), files.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
   });
 
 export const listProjectChats = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     return db
       .select()
       .from(aiConversations)
       .where(and(eq(aiConversations.userId, userId), eq(aiConversations.projectId, data.projectId)))
-      .orderBy(desc(aiConversations.updatedAt))
-      .limit(MAX_LIST_ROWS);
+      .orderBy(desc(aiConversations.updatedAt), aiConversations.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
   });
 
 // ---- Linkable content (the user's own, not yet attached to any project) ----
 
 export const listLinkableScripts = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
@@ -170,12 +177,17 @@ export const listLinkableScripts = createServerFn({ method: "GET" })
           eq(aiGenerations.status, "completed"),
         ),
       )
-      .orderBy(desc(aiGenerations.createdAt))
-      .limit(LINKABLE_LIMIT);
+      .orderBy(desc(aiGenerations.createdAt), aiGenerations.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
     return rows.map(toSerializableGeneration);
   });
 
-async function listLinkableAssetsByType(userId: string, assetType: "image" | "thumbnail") {
+async function listLinkableAssetsByType(
+  userId: string,
+  assetType: "image" | "thumbnail",
+  offset: number,
+) {
   const rows = await db
     .select()
     .from(aiAssets)
@@ -186,29 +198,30 @@ async function listLinkableAssetsByType(userId: string, assetType: "image" | "th
         eq(aiAssets.assetType, assetType),
       ),
     )
-    .orderBy(desc(aiAssets.createdAt))
-    .limit(LINKABLE_LIMIT);
+    .orderBy(desc(aiAssets.createdAt), aiAssets.id)
+    .limit(MAX_LIST_ROWS)
+    .offset(offset);
   return (await withGenerationPrompts(rows)).map(toSerializableAsset);
 }
 
 export const listLinkableImages = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
-    return listLinkableAssetsByType(userId, "image");
+    return listLinkableAssetsByType(userId, "image", data.offset);
   });
 
 export const listLinkableThumbnails = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
-    return listLinkableAssetsByType(userId, "thumbnail");
+    return listLinkableAssetsByType(userId, "thumbnail", data.offset);
   });
 
 export const listLinkableFiles = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
@@ -216,12 +229,13 @@ export const listLinkableFiles = createServerFn({ method: "GET" })
       .select()
       .from(files)
       .where(and(eq(files.userId, userId), isNull(files.projectId)))
-      .orderBy(desc(files.createdAt))
-      .limit(LINKABLE_LIMIT);
+      .orderBy(desc(files.createdAt), files.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
   });
 
 export const listLinkableChats = createServerFn({ method: "GET" })
-  .validator((input: unknown) => projectIdSchema.parse(input))
+  .validator((input: ProjectList) => projectListSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await assertOwnedProject(userId, data.projectId);
@@ -229,20 +243,25 @@ export const listLinkableChats = createServerFn({ method: "GET" })
       .select()
       .from(aiConversations)
       .where(and(eq(aiConversations.userId, userId), isNull(aiConversations.projectId)))
-      .orderBy(desc(aiConversations.updatedAt))
-      .limit(LINKABLE_LIMIT);
+      .orderBy(desc(aiConversations.updatedAt), aiConversations.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
   });
 
 // ---- Link / unlink mutations ----
 
-const linkScriptSchema = z.object({
-  generationId: z.string().min(1),
-  projectId: z.string().min(1),
-});
-const unlinkScriptSchema = z.object({
-  generationId: z.string().min(1),
-  projectId: z.string().min(1),
-});
+const linkScriptSchema = z
+  .object({
+    generationId: z.string().min(1),
+    projectId: z.string().min(1),
+  })
+  .strict();
+const unlinkScriptSchema = z
+  .object({
+    generationId: z.string().min(1),
+    projectId: z.string().min(1),
+  })
+  .strict();
 
 export const linkScriptToProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => linkScriptSchema.parse(input))
@@ -280,8 +299,12 @@ export const unlinkScriptFromProject = createServerFn({ method: "POST" })
     return { id: data.generationId };
   });
 
-const linkAssetSchema = z.object({ assetId: z.string().min(1), projectId: z.string().min(1) });
-const unlinkAssetSchema = z.object({ assetId: z.string().min(1), projectId: z.string().min(1) });
+const linkAssetSchema = z
+  .object({ assetId: z.string().min(1), projectId: z.string().min(1) })
+  .strict();
+const unlinkAssetSchema = z
+  .object({ assetId: z.string().min(1), projectId: z.string().min(1) })
+  .strict();
 
 export const linkAssetToProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => linkAssetSchema.parse(input))
@@ -327,8 +350,12 @@ export const unlinkAssetFromProject = createServerFn({ method: "POST" })
     return { id: data.assetId };
   });
 
-const linkFileSchema = z.object({ fileId: z.string().min(1), projectId: z.string().min(1) });
-const unlinkFileSchema = z.object({ fileId: z.string().min(1), projectId: z.string().min(1) });
+const linkFileSchema = z
+  .object({ fileId: z.string().min(1), projectId: z.string().min(1) })
+  .strict();
+const unlinkFileSchema = z
+  .object({ fileId: z.string().min(1), projectId: z.string().min(1) })
+  .strict();
 
 export const linkFileToProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => linkFileSchema.parse(input))
@@ -366,14 +393,18 @@ export const unlinkFileFromProject = createServerFn({ method: "POST" })
     return { id: data.fileId };
   });
 
-const linkChatSchema = z.object({
-  conversationId: z.string().min(1),
-  projectId: z.string().min(1),
-});
-const unlinkChatSchema = z.object({
-  conversationId: z.string().min(1),
-  projectId: z.string().min(1),
-});
+const linkChatSchema = z
+  .object({
+    conversationId: z.string().min(1),
+    projectId: z.string().min(1),
+  })
+  .strict();
+const unlinkChatSchema = z
+  .object({
+    conversationId: z.string().min(1),
+    projectId: z.string().min(1),
+  })
+  .strict();
 
 export const linkChatToProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => linkChatSchema.parse(input))

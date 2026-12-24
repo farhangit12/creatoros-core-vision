@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { parsePage, type PageInput } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -40,38 +41,45 @@ async function loadOwnedItem(userId: string, itemId: string): Promise<PlannerIte
   return item;
 }
 
-const createPlannerItemSchema = z.object({
-  title: z.string().trim().min(1, "Title is required.").max(200),
-  platform: z.enum(PLATFORM_IDS),
-  projectId: z.string().min(1).nullable().optional(),
-  stage: z.enum(PLANNER_STAGES).optional(),
-  coverImage: z.string().trim().url().nullable().optional(),
-  day: z.number().int().min(1).max(31),
-  scheduledAt: z.coerce.date(),
-});
+const createPlannerItemSchema = z
+  .object({
+    title: z.string().trim().min(1, "Title is required.").max(200),
+    platform: z.enum(PLATFORM_IDS),
+    projectId: z.string().min(1).nullable().optional(),
+    stage: z.enum(PLANNER_STAGES).optional(),
+    coverImage: z.string().trim().url().nullable().optional(),
+    day: z.number().int().min(1).max(31),
+    scheduledAt: z.coerce.date(),
+  })
+  .strict();
 
-const updatePlannerItemSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().trim().min(1).max(200).optional(),
-  platform: z.enum(PLATFORM_IDS).optional(),
-  projectId: z.string().min(1).nullable().optional(),
-  stage: z.enum(PLANNER_STAGES).optional(),
-  coverImage: z.string().trim().url().nullable().optional(),
-  day: z.number().int().min(1).max(31).optional(),
-  scheduledAt: z.coerce.date().optional(),
-});
+const updatePlannerItemSchema = z
+  .object({
+    id: z.string().min(1),
+    title: z.string().trim().min(1).max(200).optional(),
+    platform: z.enum(PLATFORM_IDS).optional(),
+    projectId: z.string().min(1).nullable().optional(),
+    stage: z.enum(PLANNER_STAGES).optional(),
+    coverImage: z.string().trim().url().nullable().optional(),
+    day: z.number().int().min(1).max(31).optional(),
+    scheduledAt: z.coerce.date().optional(),
+  })
+  .strict();
 
-const itemIdSchema = z.object({ id: z.string().min(1) });
+const itemIdSchema = z.object({ id: z.string().min(1) }).strict();
 
-export const listPlannerItems = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await requireUserId();
-  return db
-    .select()
-    .from(plannerItems)
-    .where(eq(plannerItems.userId, userId))
-    .orderBy(desc(plannerItems.scheduledAt))
-    .limit(MAX_LIST_ROWS);
-});
+export const listPlannerItems = createServerFn({ method: "GET" })
+  .validator((input: PageInput) => parsePage(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return db
+      .select()
+      .from(plannerItems)
+      .where(eq(plannerItems.userId, userId))
+      .orderBy(desc(plannerItems.scheduledAt), plannerItems.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
+  });
 
 export const createPlannerItem = createServerFn({ method: "POST" })
   .validator((input: unknown) => createPlannerItemSchema.parse(input))

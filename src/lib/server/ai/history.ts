@@ -1,8 +1,12 @@
+import type { AiFeature } from "@/lib/ai/operations";
+import { deleteGenerations } from "@/lib/server/ai/generation-records";
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { CREATIONS_PAGE } from "@/lib/server/list-limit";
+import { offsetSchema } from "@/lib/server/page-input";
 import { db } from "@/db";
 import { aiFeatureValues, aiGenerations, aiAssets } from "@/db/schema";
 import { destroyImageFromCloudinary } from "@/lib/server/files-storage";
@@ -13,14 +17,24 @@ function toSerializableGeneration(row: typeof aiGenerations.$inferSelect) {
   return { ...row, input: row.input as Json, output: row.output as Json };
 }
 
-const listStudioCreationsSchema = z.object({
-  feature: z.enum(aiFeatureValues),
-  operations: z.array(z.string().min(1)).min(1),
-  limit: z.number().int().min(1).max(200).optional(),
-});
+// Written out, because a type made from the schema would keep the schema in the browser's files.
+type ListStudioCreations = {
+  feature: AiFeature;
+  operations: string[];
+  limit?: number;
+  offset?: number;
+};
+const listStudioCreationsSchema = z
+  .object({
+    feature: z.enum(aiFeatureValues),
+    operations: z.array(z.string().min(1)).min(1),
+    limit: z.number().int().min(1).max(CREATIONS_PAGE).default(CREATIONS_PAGE),
+    offset: offsetSchema,
+  })
+  .strict();
 
 export const listStudioCreations = createServerFn({ method: "GET" })
-  .validator((input: unknown) => listStudioCreationsSchema.parse(input))
+  .validator((input: ListStudioCreations) => listStudioCreationsSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
 
@@ -34,8 +48,9 @@ export const listStudioCreations = createServerFn({ method: "GET" })
           inArray(aiGenerations.operation, data.operations),
         ),
       )
-      .orderBy(desc(aiGenerations.createdAt))
-      .limit(data.limit ?? 100);
+      .orderBy(desc(aiGenerations.createdAt), aiGenerations.id)
+      .limit(data.limit)
+      .offset(data.offset);
 
     if (rows.length === 0) {
       return [];
@@ -71,10 +86,12 @@ export const listStudioCreations = createServerFn({ method: "GET" })
     }));
   });
 
-const clearStudioCreationsSchema = z.object({
-  feature: z.enum(aiFeatureValues),
-  operations: z.array(z.string().min(1)).min(1),
-});
+const clearStudioCreationsSchema = z
+  .object({
+    feature: z.enum(aiFeatureValues),
+    operations: z.array(z.string().min(1)).min(1),
+  })
+  .strict();
 
 export const clearStudioCreations = createServerFn({ method: "POST" })
   .validator((input: unknown) => clearStudioCreationsSchema.parse(input))
@@ -104,22 +121,22 @@ export const clearStudioCreations = createServerFn({ method: "POST" })
 
     // aiAssets rows cascade-delete with their parent generation (FK
     // onDelete: "cascade") -- no separate delete needed for them.
-    await db
-      .delete(aiGenerations)
-      .where(
-        and(
-          eq(aiGenerations.userId, userId),
-          eq(aiGenerations.feature, data.feature),
-          inArray(aiGenerations.operation, data.operations),
-        ),
-      );
+    await deleteGenerations(
+      userId,
+      and(
+        eq(aiGenerations.feature, data.feature),
+        inArray(aiGenerations.operation, data.operations),
+      ),
+    );
 
     return { deleted: ids.length };
   });
 
-const getGenerationSchema = z.object({
-  generationId: z.string().min(1),
-});
+const getGenerationSchema = z
+  .object({
+    generationId: z.string().min(1),
+  })
+  .strict();
 
 export const getGeneration = createServerFn({ method: "GET" })
   .validator((input: unknown) => getGenerationSchema.parse(input))

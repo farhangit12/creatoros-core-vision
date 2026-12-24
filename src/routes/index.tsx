@@ -91,7 +91,11 @@ export const Route = createFileRoute("/")({
       },
       ...ogUrlMeta("/"),
     ],
-    links: canonicalLinks("/"),
+    links: [
+      ...canonicalLinks("/"),
+      // The clouds count as the page's largest picture on phones, and CSS alone asks for them late.
+      { rel: "preload", href: "/hero/cloud.webp", as: "image", fetchPriority: "high" },
+    ],
   }),
   component: Landing,
 });

@@ -236,3 +236,10 @@ Entries in `audit_log` older than 90 days are deleted permanently after each sig
    it — even a few lines in a running log (this file, or a dedicated one)
    beats nothing. No formal postmortem template exists yet; add one here
    once a real incident happens and this is actually exercised.
+
+## Paid picture edits
+
+The app checks the plan before it hands out an upscaled or background-free picture. Cloudinary itself still
+answers addresses written by hand. Its "Strict transformations" setting stops that, but **don't turn it on yet**:
+free edits, downloads, profile pictures and text printed on pictures use unsigned addresses and would stop
+working. They would have to be signed first, and tested with the real Cloudinary account.

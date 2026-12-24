@@ -1,3 +1,4 @@
+import { deleteGenerations } from "@/lib/server/ai/generation-records";
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -205,6 +206,7 @@ export const auth = betterAuth({
         await recordAuditEvent({ userId: user.id, event: "account_deleted" });
         await cleanupUserFiles(user.id);
         await cleanupAiAssets(user.id);
+        await deleteGenerations(user.id, undefined);
         await cleanupAvatar(user.id, user.image);
         await deletePolarCustomerBestEffort(user.id);
       },
