@@ -266,7 +266,7 @@ function FilesPage() {
     ]);
 
     try {
-      const signature = await getUploadSignatureFn();
+      const signature = await getUploadSignatureFn({ data: { size: file.size } });
       const result = await uploadFileToCloudinary(file, signature, (percent) => {
         setUploads((prev) =>
           prev.map((u) => (u.id === uploadId ? { ...u, progress: percent } : u)),

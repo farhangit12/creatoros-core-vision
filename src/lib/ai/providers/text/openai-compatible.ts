@@ -7,6 +7,7 @@ import {
 import type { TextOperation } from "../../operations";
 import {
   buildChatMessages,
+  buildImagePromptMessages,
   buildRewritePrompt,
   buildScriptPrompt,
   type PromptMessage,
@@ -15,11 +16,26 @@ import { warnIfProviderNearLimit } from "@/lib/server/free-limits";
 import { streamChatCompletion, type StreamedCompletion } from "./openai-stream";
 
 // Output-token ceilings. script.generate covers the worst case (3 options at ~900 tokens each, plus JSON).
+// CREDIT_ESTIMATES in lib/credits.ts promises a maximum price based on these: change them together.
 const MAX_TOKENS: Record<TextOperation, number> = {
   chat: 2048,
   "script.generate": 4096,
   "script.rewrite": 1024,
+  "image.prompt": 1024,
 };
+// The model thinks longer in "best" mode, and that thinking counts as output. Stays under Groq's 8,000
+// tokens a minute together with the request itself.
+const BEST_SCRIPT_MAX_TOKENS = 6144;
+
+/** Reasoning settings, which differ per model; sent only to models known to accept them. */
+function reasoningOptions(request: TextProviderRequest): Record<string, unknown> {
+  // Without this, Qwen writes its thinking into the reply.
+  if (request.model.startsWith("qwen/")) return { reasoning_format: "hidden" };
+  if (!request.model.startsWith("openai/gpt-oss")) return {};
+  if (request.metadata?.["quality"] === "best") return { reasoning_effort: "high" };
+  if (request.operation === "image.prompt") return { reasoning_effort: "low" };
+  return {};
+}
 
 function toResult(completion: StreamedCompletion, label: string): TextProviderResult {
   const { finishReason, usage } = completion;
@@ -53,6 +69,8 @@ function buildMessages(request: TextProviderRequest): PromptMessage[] {
       return [{ role: "user", content: buildScriptPrompt(request) }];
     case "script.rewrite":
       return [{ role: "user", content: buildRewritePrompt(request) }];
+    case "image.prompt":
+      return buildImagePromptMessages(request.prompt ?? "");
   }
 }
 
@@ -76,7 +94,11 @@ export function createOpenAiCompatibleProvider(config: {
   const buildBody = (request: TextProviderRequest) => ({
     model: request.model,
     messages: buildMessages(request),
-    max_tokens: MAX_TOKENS[request.operation],
+    max_tokens:
+      request.metadata?.["quality"] === "best"
+        ? BEST_SCRIPT_MAX_TOKENS
+        : MAX_TOKENS[request.operation],
+    ...reasoningOptions(request),
     ...config.extraBody,
   });
 

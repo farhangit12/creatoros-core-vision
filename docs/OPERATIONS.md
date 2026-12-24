@@ -23,7 +23,7 @@ and "backup restore procedure documented" items.
 
 **Rollback**: in the Vercel dashboard, open Deployments, pick the previous
 good deployment and choose "Instant Rollback" (or revert the merge commit on
-`main`). It only reverts *code* -- it does not undo a database migration (see
+`main`). It only reverts _code_ -- it does not undo a database migration (see
 Migrations below).
 
 ## Production smoke test
@@ -40,13 +40,13 @@ non-zero on any failure, so it's CI/script-friendly.
 
 ## Uptime monitoring
 
-`.github/workflows/live-check.yml` runs the smoke test after each production deploy and hourly. If it
+`.github/workflows/live-check.yml` runs the smoke test after each production deploy and every 3 hours. If it
 fails three times in a row it opens an issue called "Live site check failed", assigned to the owner,
 which GitHub emails about. The issue closes itself when the site is back.
 
-- Hourly, not more often: every check wakes the Neon database for at least 5 minutes, about 15 of the
+- Every 3 hours, not more often: every check wakes the Neon database for at least 5 minutes, about 5 of the
   100 free compute hours a month (Neon docs, checked 2026-12-23).
-- GitHub runs scheduled jobs late or skips some when busy, so an outage can take over an hour to show.
+- GitHub runs scheduled jobs late or skips some when busy, so an outage can take over three hours to show.
 - GitHub turns scheduled jobs off after 60 days without repository activity. Turn it back on under
   Actions -> Live site check.
 
@@ -68,7 +68,7 @@ change it):
 4. Show the runner script too (reads the exact reviewed file, wraps in
    `BEGIN`/`COMMIT` with `ROLLBACK` on any failure, reads secrets via
    `process.env["KEY"]`, never prints them) — see `_phase-*-apply-
-   migration.mjs` in the repo root for the established pattern.
+migration.mjs` in the repo root for the established pattern.
 5. Apply only after explicit approval of both.
 6. Re-query the live DB afterward to confirm exactly the expected change and
    nothing else.
@@ -175,19 +175,37 @@ variables and redeploy; that turns the check off.
 The app emails `SUPPORT_EMAIL` once when a service reaches 80% of its free allowance and once at 95%, per
 day or month (`src/lib/server/free-limits.ts`). If the email fails, the warning is still in the Vercel logs.
 
-| Service | Free allowance (checked 2026-12-23) | How it is measured | When it runs out |
-|---|---|---|---|
-| Cloudflare AI | 10,000 neurons a day, about 96 images | Image costs in our database | Image tools pause until midnight UTC, with a message |
-| Groq | Set per account and model: console.groq.com, Limits | Response headers and daily-limit errors | Next model is used, then a "try again tomorrow" message |
-| OpenRouter | 50 free requests a day | Daily-limit errors | Same |
-| Neon storage | 1 GB | Database size, at sign-in and before indexing | At 95%, no new knowledge-base files |
-| Cloudinary | 25 credits a month | Cloudinary's usage API, at sign-in and before uploads | At 95%, no new uploads or images |
-| Resend | 100 emails a day, 3,000 a month | Not measured; a refusal is logged as an error | Sign-up and reset emails do not arrive |
-| Neon compute and transfer | 100 hours, 5 GB a month | **Not measured**: check the Neon dashboard | Neon stops the database |
-| Vercel, Sentry | See their dashboards | **Not measured** | The service pauses |
+| Service        | Free allowance (checked 2026-12-23)                 | How it is measured                                                                                                          | When it runs out                                                                                          |
+| -------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Cloudflare AI  | 10,000 neurons a day, about 86 full-size images     | Image costs in our database                                                                                                 | Image tools pause plan by plan (Free at 70%, Pro at 90%, Scale at 95%) until midnight UTC, with a message |
+| Groq           | Set per account and model: console.groq.com, Limits | Tokens in our database against `DAILY_TEXT_TOKENS` (default 400,000), response headers and daily-limit errors               | Text AI pauses plan by plan as above; a busy model hands over to the next one                             |
+| OpenRouter     | 50 free requests a day                              | Daily-limit errors                                                                                                          | Same                                                                                                      |
+| Neon storage   | 1 GB                                                | Database size, at sign-in and before indexing                                                                               | At 95%, no new knowledge-base files                                                                       |
+| Cloudinary     | 25 credits a month                                  | Cloudinary's usage API, at sign-in and before uploads                                                                       | At 95%, no new uploads or images                                                                          |
+| Resend         | 100 emails a day, 3,000 a month                     | Not measured; a refusal is logged as an error                                                                               | Sign-up and reset emails do not arrive                                                                    |
+| Neon compute   | 100 hours a month at size 1, 400 at size 0.25       | Estimated from how long Postgres has been awake (`trackDatabaseHours`), assuming size 0.25: set that as the maximum in Neon | Neon stops the database                                                                                   |
+| Neon transfer  | 5 GB a month                                        | **Not measured**: check the Neon dashboard                                                                                  | Neon stops the database                                                                                   |
+| Vercel, Sentry | See their dashboards                                | **Not measured**                                                                                                            | The service pauses                                                                                        |
+
+Each person also has a daily share of credits (`PLANS` in `src/lib/credits.ts`), so nobody can use up the
+shared allowance alone. Public pages are kept ready-made at Vercel's edge for a day (`PUBLIC_PAGES` in
+`src/server.ts`); a new deploy replaces them at once.
 
 What to do: find what is using it (AI Usage page, provider dashboard), delete data that is not needed, or
 wait for the reset. Neon's own storage figure also counts history, so it can be higher than ours.
+
+## Before selling plans
+
+Paid plans are off (`CHECKOUT_ENABLED` in `src/lib/credits.ts`). Before turning them on:
+
+1. Choose hosting that allows commercial use.
+2. In Polar, set the Pro and Scale prices to the ones in `PLANS` (the sandbox products still say $29 and
+   $79). Create a one-time product for extra credits at the price in `EXTRA_CREDITS`, and put its id in
+   `POLAR_EXTRA_CREDITS_PRODUCT_ID`. The access token needs `orders:read`; the webhook needs `order.paid`,
+   `order.refunded` and `customer.state_changed`.
+3. Have AI capacity beyond the free allowance, then raise `DAILY_TEXT_TOKENS` and the image limit in
+   `src/lib/server/credits.ts`. One Scale customer may use up to 1,000 credits (1,000,000 tokens) a day.
+4. In the sandbox, with `CHECKOUT_ENABLED` on: buy each plan and a pack, refund the pack, cancel the plan.
 
 ## Checks on every change
 

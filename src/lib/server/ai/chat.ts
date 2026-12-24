@@ -14,7 +14,7 @@ import { db } from "@/db";
 import { aiConversations, aiGenerations, aiMessages } from "@/db/schema";
 import { chat } from "@/lib/ai/text-service";
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
-import type { ChatMessage, ChatRole } from "@/lib/ai/types";
+import type { ChatMessage, ChatRole, TokenUsage } from "@/lib/ai/types";
 import { buildAttachmentContext } from "@/lib/server/ai/chat-attachments";
 import {
   createUploadSignature,
@@ -22,7 +22,7 @@ import {
   type UploadSignature,
 } from "@/lib/server/files-storage";
 import { getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
-import { CREDIT_COSTS, type PlanId } from "@/lib/credits";
+import { CREDIT_ESTIMATES, type PlanId } from "@/lib/credits";
 import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 import { fitToBudget } from "@/lib/ai/context";
@@ -53,6 +53,15 @@ function assertRow<T>(row: T | undefined, message: string): T {
     throw new Error(message);
   }
   return row;
+}
+
+function addUsage(a: TokenUsage | null, b: TokenUsage | null): TokenUsage | null {
+  if (!a || !b) return a ?? b;
+  return {
+    promptTokens: a.promptTokens + b.promptTokens,
+    completionTokens: a.completionTokens + b.completionTokens,
+    totalTokens: a.totalTokens + b.totalTokens,
+  };
 }
 
 const TITLE_MAX_LENGTH = 60;
@@ -152,7 +161,9 @@ export async function runChatTurn(
   if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
     throw new FeatureNotAvailableError("chat.attachments");
   }
-  return withCredits(userId, CREDIT_COSTS.chat, () => answerMessage(userId, data, onDelta, signal));
+  return withCredits(userId, CREDIT_ESTIMATES.chat, () =>
+    answerMessage(userId, data, onDelta, signal),
+  );
 }
 
 async function answerMessage(
@@ -220,12 +231,17 @@ async function answerMessage(
   ];
   const windowed = fitToBudget(fullThread, CHAT_CONTEXT_BUDGET_TOKENS);
   // Turns that fell out of the window are folded into a short, best-effort summary.
+  let summaryUsage: TokenUsage | null = null;
   const earlierSummary = await summarizeDropped(
     conversation.id,
     fullThread.slice(0, fullThread.length - windowed.length),
-    async (prompt) =>
-      (await generateText("chat", { messages: [{ role: "user", content: prompt }] })).result
-        .content,
+    async (prompt) => {
+      const { result } = await generateText("chat", {
+        messages: [{ role: "user", content: prompt }],
+      });
+      summaryUsage = result.usage;
+      return result.content;
+    },
   );
   // Retrieval is best-effort: if it fails (or finds nothing) chat still works.
   let retrievalContext: string | null = null;
@@ -278,7 +294,12 @@ async function answerMessage(
       })
       .returning();
 
-    await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+    // The summary is part of this turn, so its tokens are recorded and charged with it.
+    const generation = {
+      ...result.generation,
+      usage: addUsage(result.generation.usage, summaryUsage),
+    };
+    await db.insert(aiGenerations).values(toDbGeneration(userId, generation));
     const titleUpdate =
       priorMessages.length === 0 && !conversation.title
         ? { title: deriveConversationTitle(data.content) }
@@ -291,7 +312,8 @@ async function answerMessage(
     return {
       conversationId: conversation.id,
       message: toSerializableMessage(assertRow(assistantRow, "Failed to store assistant message.")),
-      generation: toSerializableGeneration(result.generation),
+      usedBackup: result.usedBackup,
+      generation: toSerializableGeneration(generation),
     };
   } catch (error) {
     await recordFailedGeneration({

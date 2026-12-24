@@ -17,7 +17,7 @@ import { Mascot } from "@/components/brand/mascot";
 import { Reveal } from "@/components/brand/reveal";
 import { Button } from "@/components/ui/button";
 import { canonicalLinks, ogUrlMeta, absoluteUrl } from "@/lib/canonical";
-import { PLANS } from "@/lib/credits";
+import { CHECKOUT_ENABLED, PLANS } from "@/lib/credits";
 
 /**
  * JSON-LD structured data for the homepage -- rendered via TanStack Router's
@@ -44,13 +44,16 @@ function structuredData() {
       url: siteUrl,
       description:
         "AI-powered workspace for content creators: script writing, AI chat, image and thumbnail generation, content planning and file organisation in one place.",
-      offers: Object.values(PLANS).map((plan) => ({
-        "@type": "Offer",
-        name: `${plan.name} plan`,
-        price: String(plan.monthlyPriceUsd),
-        priceCurrency: "USD",
-        ...(plan.monthlyPriceUsd === 0 ? {} : { billingIncrement: "P1M" }),
-      })),
+      offers: Object.values(PLANS)
+        // Paid plans can't be bought yet, so search engines must not advertise them.
+        .filter((plan) => CHECKOUT_ENABLED || plan.monthlyPriceUsd === 0)
+        .map((plan) => ({
+          "@type": "Offer",
+          name: `${plan.name} plan`,
+          price: String(plan.monthlyPriceUsd),
+          priceCurrency: "USD",
+          ...(plan.monthlyPriceUsd === 0 ? {} : { billingIncrement: "P1M" }),
+        })),
     },
   ];
 }

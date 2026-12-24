@@ -5,6 +5,7 @@ import {
   type ImageProviderRequest,
   type ImageProviderResult,
 } from "../types";
+import { imageDimensions } from "../../image-size";
 import { UserError } from "@/lib/errors";
 import { isOwnCloudinaryUrl, uploadImageToCloudinary } from "@/lib/server/files-storage";
 
@@ -31,11 +32,6 @@ import { isOwnCloudinaryUrl, uploadImageToCloudinary } from "@/lib/server/files-
 const CLOUDFLARE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const CLOUDINARY_FOLDER = "creatoros-ai-assets";
 
-// Longest side capped at 1024px. Verified live at 1024x1024 and 1280x720;
-// staying at/under the smaller of those two keeps every aspect ratio inside
-// already-proven bounds without guessing at this model's undocumented max.
-const MAX_DIMENSION = 1024;
-
 function getAccountId(): string {
   const accountId = process.env["CLOUDFLARE_ACCOUNT_ID"];
   if (!accountId) {
@@ -50,19 +46,6 @@ function getApiToken(): string {
     throw new Error("CLOUDFLARE_API_TOKEN is not configured on the server.");
   }
   return apiToken;
-}
-
-function dimensionsForAspectRatio(ratio: string): { width: number; height: number } {
-  const match = /^(\d+):(\d+)$/.exec(ratio.trim());
-  const w = match ? Number(match[1]) : 0;
-  const h = match ? Number(match[2]) : 0;
-  if (!w || !h) {
-    return { width: MAX_DIMENSION, height: MAX_DIMENSION };
-  }
-  const toMultipleOf8 = (n: number) => Math.max(8, Math.round(n / 8) * 8);
-  return w >= h
-    ? { width: MAX_DIMENSION, height: toMultipleOf8((MAX_DIMENSION * h) / w) }
-    : { width: toMultipleOf8((MAX_DIMENSION * w) / h), height: MAX_DIMENSION };
 }
 
 function buildPrompt(request: ImageProviderRequest): string {
@@ -97,6 +80,8 @@ function applyTextOverlay(url: string, text: string): string {
   const transformation = `l_text:Arial_64_bold:${encoded},co_white,g_south,y_48,w_0.86,c_fit,fl_relative,b_rgb:00000099`;
   return url.replace("/upload/", `/upload/${transformation}/`);
 }
+
+const TEXT_OVERLAY = /\/upload\/(l_text:[^/]+)\//;
 
 const SOURCE_IMAGE_TIMEOUT_MS = 15_000;
 // Under image-service.ts's 90s limit, so the request is really cancelled, not just abandoned.
@@ -188,8 +173,15 @@ async function generateOne(
   // "image" -- verified live via magic-byte inspection (ffd8ff... = JPEG).
   const uploaded = await uploadImageToCloudinary(imageBytes, "image/jpeg", CLOUDINARY_FOLDER);
   const overlayText = request.overlayText?.trim();
+  // The text printed on a source picture is left out of what the model sees and put back on the result.
+  const keptOverlay = TEXT_OVERLAY.exec(request.sourceAssetUrl ?? "")?.[1];
+  const url = overlayText
+    ? applyTextOverlay(uploaded.url, overlayText)
+    : keptOverlay
+      ? uploaded.url.replace("/upload/", `/upload/${keptOverlay}/`)
+      : uploaded.url;
   return {
-    url: overlayText ? applyTextOverlay(uploaded.url, overlayText) : uploaded.url,
+    url,
     width: uploaded.width || dimensions.width,
     height: uploaded.height || dimensions.height,
     variantIndex,
@@ -203,7 +195,11 @@ export const cloudflareImageProvider: ImageProvider = {
   async generate(request: ImageProviderRequest): Promise<ImageProviderResult> {
     const count = Math.max(1, request.count);
     const prompt = buildPrompt(request);
-    const dimensions = dimensionsForAspectRatio(request.aspectRatio);
+    const dimensions = imageDimensions({
+      kind: request.operation === "thumbnail.generate" ? "thumbnail" : "image",
+      aspectRatio: request.aspectRatio,
+      quality: request.quality,
+    });
 
     // image.variation always requires a source; image.generate may optionally
     // carry one too (a user-supplied reference image) -- both go through the
@@ -213,7 +209,9 @@ export const cloudflareImageProvider: ImageProvider = {
       throw new Error("Cloudflare image provider requires sourceAssetUrl for image.variation.");
     }
     if (request.sourceAssetUrl) {
-      sourceImage = await fetchSourceImage(request.sourceAssetUrl);
+      sourceImage = await fetchSourceImage(
+        request.sourceAssetUrl.replace(TEXT_OVERLAY, "/upload/"),
+      );
     }
 
     const assets = await Promise.all(

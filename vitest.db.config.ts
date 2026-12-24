@@ -8,6 +8,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.dbtest.ts"],
+    // The files share one database, and the shared daily AI allowance counts everyone's rows in it.
+    fileParallelism: false,
     globalSetup: ["src/test/db-setup.ts"],
   },
 });

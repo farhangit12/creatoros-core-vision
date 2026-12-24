@@ -16,7 +16,8 @@ import {
 } from "@/lib/server/files-storage";
 import { initCreditAccountForNewUser } from "@/lib/server/credits";
 import { CHECKOUT_ENABLED } from "@/lib/credits";
-import { polarClient } from "@/lib/server/polar-client";
+import { EXTRA_CREDITS_PRODUCT_ID, polarClient } from "@/lib/server/polar-client";
+import { syncExtraCredits } from "@/lib/server/extra-credits";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
 import { deleteOldAuditEvents, recordAuditEvent } from "@/lib/server/audit-log";
 import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
@@ -373,7 +374,12 @@ export const auth = betterAuth({
                 products: [
                   { productId: process.env["POLAR_PRO_PRODUCT_ID"] as string, slug: "pro" },
                   { productId: process.env["POLAR_SCALE_PRODUCT_ID"] as string, slug: "scale" },
+                  ...(EXTRA_CREDITS_PRODUCT_ID
+                    ? [{ productId: EXTRA_CREDITS_PRODUCT_ID, slug: "extra" }]
+                    : []),
                 ],
+                // Signed out, a payment could not be linked to an account.
+                authenticatedUsersOnly: true,
                 successUrl: "/billing?checkout=success",
               }),
             ]
@@ -396,7 +402,12 @@ export const auth = betterAuth({
                   const externalId = payload.data.customer.externalId;
                   if (externalId) {
                     await syncPolarSubscriptionState(externalId);
+                    await syncExtraCredits(externalId);
                   }
+                },
+                onOrderRefunded: async (payload) => {
+                  const externalId = payload.data.customer.externalId;
+                  if (externalId) await syncExtraCredits(externalId);
                 },
               }),
             ]

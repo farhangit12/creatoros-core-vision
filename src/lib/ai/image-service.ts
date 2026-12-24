@@ -3,6 +3,8 @@ import { usageLogger } from "./usage";
 import { withTimeout } from "./router";
 import { calculateCloudflareBatchCostMicros } from "./cost";
 import type { GenerationRecord, ImageAsset, ThumbnailVariation } from "./types";
+import type { ImageQuality } from "./image-size";
+import { buildThumbnailPrompt } from "./prompts";
 import type { ImageProviderAsset } from "./providers/types";
 
 // Longer than the text router's timeout -- image/thumbnail generation
@@ -34,6 +36,7 @@ export interface GenerateImagesParams {
   referenceImageUrl?: string;
   /** Exact text to render as a real overlay -- see providers/types.ts. */
   overlayText?: string;
+  quality?: ImageQuality;
 }
 
 export interface GenerateImagesResult {
@@ -68,6 +71,7 @@ export async function generateImages(params: GenerateImagesParams): Promise<Gene
           ? { sourceAssetUrl: params.referenceImageUrl }
           : {}),
         ...(params.overlayText !== undefined ? { overlayText: params.overlayText } : {}),
+        ...(params.quality !== undefined ? { quality: params.quality } : {}),
       }),
       IMAGE_PROVIDER_TIMEOUT_MS,
       "cloudflare/image.generate",
@@ -87,14 +91,12 @@ export async function generateImages(params: GenerateImagesParams): Promise<Gene
   }
 }
 
-// Locked to 2 entries: Thumbnail Studio's variation count is capped at 2 (ASCEND A3-B).
-const THUMBNAIL_LABELS = ["A", "B"];
+const THUMBNAIL_LABELS = ["A", "B", "C", "D"];
 
 export interface GenerateThumbnailsParams {
   userId: string;
   topic: string;
   aspectRatio: string;
-  /** Locked to 1-2 by ASCEND A3-B -- see thumbnail-studio.ts's zod schema for enforcement. */
   count: number;
   style?: string;
   platform?: string;
@@ -129,10 +131,9 @@ export async function generateThumbnails(
       getImageProvider("thumbnail.generate").generate({
         operation: "thumbnail.generate",
         model,
-        prompt: params.topic,
+        prompt: buildThumbnailPrompt(params.topic, params.style),
         count: params.count,
         aspectRatio: params.aspectRatio,
-        style: params.style,
         metadata: { platform: params.platform },
         ...(params.referenceImageUrl !== undefined
           ? { sourceAssetUrl: params.referenceImageUrl }

@@ -24,3 +24,6 @@ export const POLAR_PRODUCT_TO_PLAN: Record<string, PlanId> = {
     ? { [process.env["POLAR_SCALE_PRODUCT_ID"]]: "scale" as PlanId }
     : {}),
 };
+
+/** The one-time product for a pack of extra credits. Without it, packs can't be bought. */
+export const EXTRA_CREDITS_PRODUCT_ID = process.env["POLAR_EXTRA_CREDITS_PRODUCT_ID"];

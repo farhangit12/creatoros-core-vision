@@ -13,23 +13,15 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiAssets, aiGenerations } from "@/db/schema";
 import { createVariation, generateImages } from "@/lib/ai/image-service";
+import { writeImagePrompt } from "@/lib/ai/text-service";
 import {
   createUploadSignature,
   uploadFolder,
   type UploadSignature,
 } from "@/lib/server/files-storage";
-import {
-  checkGlobalImageCapacity,
-  getOrInitCreditAccount,
-  withCredits,
-} from "@/lib/server/credits";
-import { imageCost, type PlanId } from "@/lib/credits";
-import {
-  BatchLimitExceededError,
-  FeatureNotAvailableError,
-  hasFeature,
-  maxImageBatch,
-} from "@/lib/plan-features";
+import { assertImageCapacity, getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
+import { CREDIT_ESTIMATES, imageCost, planOf, type PlanId } from "@/lib/credits";
+import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import type { ImageAsset } from "@/lib/ai/types";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
@@ -80,6 +72,7 @@ const generateImageSchema = z.object({
   conversationId: z.string().min(1).optional(),
   referenceImageUrl: z.string().url().optional(),
   overlayText: z.string().trim().min(1).max(120).optional(),
+  quality: z.enum(["draft", "full"]).default("full"),
 });
 
 const createVariationSchema = z.object({
@@ -113,12 +106,18 @@ export const generateImageAction = createServerFn({ method: "POST" })
     if (data.referenceImageUrl && !hasFeature(planId, "image.referenceImage")) {
       throw new FeatureNotAvailableError("image.referenceImage");
     }
-    const batchLimit = maxImageBatch(planId);
+    const batchLimit = planOf(planId).imagesAtOnce;
     if (data.count > batchLimit) {
       throw new BatchLimitExceededError(batchLimit, data.count);
     }
-    const cost = imageCost(data.count);
-    await checkGlobalImageCapacity();
+    const cost = imageCost({
+      kind: "image",
+      aspectRatio: data.aspectRatio,
+      quality: data.quality,
+      hasReference: Boolean(data.referenceImageUrl),
+      count: data.count,
+    });
+    await assertImageCapacity(planId);
     const startedAt = new Date();
     const { conversationId, style, useCase, platform, referenceImageUrl, overlayText, ...rest } =
       data;
@@ -137,28 +136,33 @@ export const generateImageAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    return withCredits(userId, cost, async () => {
-      try {
-        const result = await generateImages({
-          userId,
-          ...input,
-          ...(conversationId !== undefined ? { conversationId } : {}),
-        });
-        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-        await persistImageAssets(userId, result.generation.id, result.assets);
-        return { ...result, generation: toSerializableGeneration(result.generation) };
-      } catch (error) {
-        await recordFailedGeneration({
-          userId,
-          operation: "image.generate",
-          ...(conversationId !== undefined ? { conversationId } : {}),
-          input,
-          error,
-          startedAt,
-        });
-        throw error;
-      }
-    });
+    return withCredits(
+      userId,
+      cost,
+      async () => {
+        try {
+          const result = await generateImages({
+            userId,
+            ...input,
+            ...(conversationId !== undefined ? { conversationId } : {}),
+          });
+          await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+          await persistImageAssets(userId, result.generation.id, result.assets);
+          return { ...result, generation: toSerializableGeneration(result.generation) };
+        } catch (error) {
+          await recordFailedGeneration({
+            userId,
+            operation: "image.generate",
+            ...(conversationId !== undefined ? { conversationId } : {}),
+            input,
+            error,
+            startedAt,
+          });
+          throw error;
+        }
+      },
+      "image_generation",
+    );
   });
 
 export const createImageVariationAction = createServerFn({ method: "POST" })
@@ -170,8 +174,17 @@ export const createImageVariationAction = createServerFn({ method: "POST" })
       await assertOwnedConversation(userId, data.conversationId);
     }
     const sourceAsset = await loadOwnedAsset(userId, data.sourceAssetId);
-    const cost = imageCost(data.count ?? 1);
-    await checkGlobalImageCapacity();
+    const { planId } = await getOrInitCreditAccount(userId);
+    const requested = data.count ?? 1;
+    const batchLimit = planOf(planId).imagesAtOnce;
+    if (requested > batchLimit) throw new BatchLimitExceededError(batchLimit, requested);
+    const cost = imageCost({
+      kind: "image",
+      aspectRatio: data.aspectRatio,
+      hasReference: true,
+      count: requested,
+    });
+    await assertImageCapacity(planId);
     const startedAt = new Date();
     const { conversationId, prompt, count, ...rest } = data;
     const input = {
@@ -186,29 +199,50 @@ export const createImageVariationAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    return withCredits(userId, cost, async () => {
-      try {
-        const result = await createVariation({
-          userId,
-          ...input,
-          sourceAssetUrl: sourceAsset.url,
-          ...(conversationId !== undefined ? { conversationId } : {}),
-        });
-        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-        await persistImageAssets(userId, result.generation.id, result.assets, {
-          sourceAssetId: data.sourceAssetId,
-        });
-        return { ...result, generation: toSerializableGeneration(result.generation) };
-      } catch (error) {
-        await recordFailedGeneration({
-          userId,
-          operation: "image.variation",
-          ...(conversationId !== undefined ? { conversationId } : {}),
-          input,
-          error,
-          startedAt,
-        });
-        throw error;
-      }
+    return withCredits(
+      userId,
+      cost,
+      async () => {
+        try {
+          const result = await createVariation({
+            userId,
+            ...input,
+            sourceAssetUrl: sourceAsset.url,
+            ...(conversationId !== undefined ? { conversationId } : {}),
+          });
+          await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+          await persistImageAssets(userId, result.generation.id, result.assets, {
+            sourceAssetId: data.sourceAssetId,
+          });
+          return { ...result, generation: toSerializableGeneration(result.generation) };
+        } catch (error) {
+          await recordFailedGeneration({
+            userId,
+            operation: "image.variation",
+            ...(conversationId !== undefined ? { conversationId } : {}),
+            input,
+            error,
+            startedAt,
+          });
+          throw error;
+        }
+      },
+      "image_generation",
+    );
+  });
+
+const imagePromptSchema = z.object({ idea: z.string().trim().min(3).max(500) }).strict();
+
+/** "Add detail": rewrites a short idea into a fuller prompt, which the user sees and can change. */
+export const writeImagePromptAction = createServerFn({ method: "POST" })
+  .validator((input: unknown) => imagePromptSchema.parse(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    await enforceAiRateLimit(userId);
+    const result = await withCredits(userId, CREDIT_ESTIMATES.imagePrompt, async () => {
+      const written = await writeImagePrompt({ userId, idea: data.idea });
+      await db.insert(aiGenerations).values(toDbGeneration(userId, written.generation));
+      return written;
     });
+    return { prompt: result.prompt };
   });

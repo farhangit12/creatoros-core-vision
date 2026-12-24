@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { creditLedger, userCredits } from "@/db/schema";
-import { PLANS } from "@/lib/credits";
+import { PLANS, planOf, type PlanDefinition } from "@/lib/credits";
 import { polarClient, POLAR_PRODUCT_TO_PLAN } from "@/lib/server/polar-client";
 import { recordAuditEvent } from "@/lib/server/audit-log";
 
@@ -48,11 +48,19 @@ export async function syncPolarSubscriptionState(userId: string): Promise<void> 
         .insert(creditLedger)
         .values({ id: crypto.randomUUID(), userId, delta, reason, balanceAfter });
 
+    // No new credits for a switch, except when leaving an unlimited plan: its balance is only what was
+    // left over from before, so it is filled up to the new plan's month.
+    const balanceOn = (next: PlanDefinition) =>
+      planOf(account.planId).monthlyCredits === null && next.monthlyCredits !== null
+        ? Math.max(account.balance, next.monthlyCredits)
+        : account.balance;
+
     if (!subscription) {
       // Back to Free. Credits already granted stay.
-      await save({ planId: "free", polarSubscriptionId: null, subscriptionStatus: null });
+      const balance = balanceOn(PLANS.free);
+      await save({ planId: "free", polarSubscriptionId: null, subscriptionStatus: null, balance });
       if (account.planId === "free") return null;
-      await log("plan_downgraded", 0, account.balance);
+      await log("plan_downgraded", balance - account.balance, balance);
       return { event: "plan_downgraded", metadata: { from: account.planId } };
     }
 
@@ -68,16 +76,18 @@ export async function syncPolarSubscriptionState(userId: string): Promise<void> 
 
     // A later period end than the stored one means a new payment, so the plan's credits are granted.
     if (subscription.currentPeriodEnd.getTime() > account.renewsAt.getTime()) {
-      const balance = plan.unlimited ? account.balance : plan.monthlyCredits;
+      // An unlimited plan has no credits to grant.
+      const balance = plan.monthlyCredits ?? account.balance;
       await save({ ...current, balance, renewsAt: subscription.currentPeriodEnd });
       await log("subscription_granted", balance - account.balance, balance);
       return { event: "plan_granted", metadata: { planId } };
     }
 
-    // Same period: a plan switch or a status change. No new credits.
-    await save(current);
+    // Same period: a plan switch or a status change.
+    const balance = balanceOn(plan);
+    await save({ ...current, balance });
     if (account.planId === planId) return null;
-    await log("plan_changed", 0, account.balance);
+    await log("plan_changed", balance - account.balance, balance);
     return { event: "plan_changed", metadata: { from: account.planId, to: planId } };
   });
 

@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildPlannerMessages } from "@/lib/agent/llm-planner";
 import { UNTRUSTED_RULE, wrapUntrusted } from "./guardrails";
-import { buildChatMessages, buildRewritePrompt, buildScriptPrompt, renderPrompt } from "./prompts";
+import {
+  buildChatMessages,
+  buildImagePromptMessages,
+  buildRewritePrompt,
+  buildScriptPrompt,
+  buildThumbnailPrompt,
+  renderPrompt,
+} from "./prompts";
 import { parseScriptOptions } from "./script-output";
 import { generateScript } from "./text-service";
 
@@ -41,6 +48,11 @@ const rewrite = (action: string, tone?: string) =>
   });
 
 describe("prompt text", () => {
+  it("image prompts are unchanged", () => {
+    expect(buildImagePromptMessages("a desk")).toMatchSnapshot();
+    expect(buildThumbnailPrompt("My desk", "Bold text")).toMatchSnapshot();
+  });
+
   it("chat", () => {
     expect(
       buildChatMessages({
@@ -161,6 +173,7 @@ describe("whole script request with a fake model", () => {
     language: "English",
     creativity: 0.5,
     multiOption: false,
+    quality: "fast" as const,
   };
   const reply = (content: string) => Response.json({ choices: [{ message: { content } }] });
 

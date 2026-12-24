@@ -74,6 +74,8 @@ const decisionSchema = z.union([
 ]);
 
 const MAX_OUTPUT = 2000;
+const OUT_OF_CREDITS =
+  "Your credits, today's share or the app's free AI allowance is used up. Nothing was charged for this step.";
 const DEFAULT_MAX_TOOL_CALLS = 6;
 const DEFAULT_TIMEOUT_MS = 15_000;
 
@@ -120,7 +122,7 @@ export async function advance(deps: AgentDeps, userId: string, runId: string): P
     if (run.steps.filter((s) => s.kind === "tool_call").length >= maxCalls) {
       return stop(deps, userId, runId, "failed", "Step limit reached");
     }
-    if (!(await deps.charge())) return stop(deps, userId, runId, "failed", "Insufficient credits");
+    if (!(await deps.charge())) return stop(deps, userId, runId, "failed", OUT_OF_CREDITS);
 
     let raw: unknown;
     try {

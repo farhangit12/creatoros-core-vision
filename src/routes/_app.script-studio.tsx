@@ -52,7 +52,15 @@ import { generateScriptAction, rewriteScriptAction } from "@/lib/server/ai/scrip
 import { getGeneration } from "@/lib/server/ai/history";
 import { getUserSettings } from "@/lib/server/settings";
 import { getCreditBalance } from "@/lib/server/credits";
-import { isUnlimitedPlan, scriptGenerateCost, scriptRewriteCost, type PlanId } from "@/lib/credits";
+import {
+  formatEstimate,
+  scriptGenerateCost,
+  scriptRewriteCost,
+  type CreditEstimate,
+  type PlanId,
+  type ScriptQuality,
+} from "@/lib/credits";
+import { noteBackupModel } from "@/lib/backup-model";
 import { hasFeature } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
@@ -86,15 +94,14 @@ export const Route = createFileRoute("/_app/script-studio")({
 type Section = { id: string; label: string; text: string };
 
 const aiActions = [
-  { key: "rewrite", label: "Rewrite", icon: RefreshCw, credits: scriptRewriteCost("rewrite") },
-  { key: "expand", label: "Expand", icon: Maximize2, credits: scriptRewriteCost("expand") },
-  { key: "shorten", label: "Shorten", icon: Minimize2, credits: scriptRewriteCost("shorten") },
-  { key: "improve", label: "Improve", icon: Wand2, credits: scriptRewriteCost("improve") },
+  { key: "rewrite", label: "Rewrite", icon: RefreshCw },
+  { key: "expand", label: "Expand", icon: Maximize2 },
+  { key: "shorten", label: "Shorten", icon: Minimize2 },
+  { key: "improve", label: "Improve", icon: Wand2 },
   {
     key: "continue",
     label: "Continue",
     icon: ArrowRightLeft,
-    credits: scriptRewriteCost("continue"),
   },
 ];
 
@@ -122,7 +129,6 @@ function ScriptStudioPage() {
     queryFn: () => getCreditBalanceFn(),
   });
   const planId = (creditAccount?.planId as PlanId | undefined) ?? "free";
-  const planUnlimited = isUnlimitedPlan(planId);
   const canMultiOption = hasFeature(planId, "script.multiOption");
   useEffect(() => {
     if (settings?.defaultAiTone && tones.includes(settings.defaultAiTone)) {
@@ -133,6 +139,7 @@ function ScriptStudioPage() {
   }, [settings?.userId]);
   const [creativity, setCreativity] = useState([55]);
   const [multiOption, setMultiOption] = useState(true);
+  const [quality, setQuality] = useState<ScriptQuality>("fast");
   const effectiveMultiOption = multiOption && canMultiOption;
 
   const [scriptOptions, setScriptOptions] = useState<ScriptOption[]>([]);
@@ -162,6 +169,7 @@ function ScriptStudioPage() {
           language?: string;
           creativity?: number;
           multiOption?: boolean;
+          quality?: ScriptQuality;
           audience?: string;
         } | null;
         if (input) {
@@ -175,6 +183,7 @@ function ScriptStudioPage() {
           if (typeof input.creativity === "number")
             setCreativity([Math.round(input.creativity * 100)]);
           if (typeof input.multiOption === "boolean") setMultiOption(input.multiOption);
+          setQuality(input.quality ?? "fast");
           setAudience(input.audience ?? "");
         }
         const options = (gen.output as ScriptOption[] | null) ?? [];
@@ -213,10 +222,12 @@ function ScriptStudioPage() {
           language,
           creativity: creativity[0]! / 100,
           multiOption: effectiveMultiOption,
+          quality,
           ...(audience.trim() ? { audience: audience.trim() } : {}),
         },
       }),
     onSuccess: (result) => {
+      noteBackupModel(result.usedBackup);
       setScriptOptions(result.options);
       setHasGenerated(true);
       // One script: open it straight away. Several: let the user choose.
@@ -244,12 +255,19 @@ function ScriptStudioPage() {
 
   const rewriteMutation = useMutation({
     mutationFn: async ({ key, targets }: { key: string; action: string; targets: Section[] }) => {
-      const results = await Promise.all(
-        targets.map((s) =>
-          rewriteScriptFn({ data: { sectionText: s.text, action: rewriteActionFor(key), tone } }),
-        ),
-      );
-      return targets.map((s, i) => ({ id: s.id, text: results[i]!.text }));
+      const rewrite = async (s: Section) => {
+        const { text } = await rewriteScriptFn({
+          data: { sectionText: s.text, action: rewriteActionFor(key), tone },
+        });
+        return { id: s.id, text };
+      };
+      // Each call holds its highest price first, so with few credits left they go one after another.
+      if ((available ?? 0) >= scriptRewriteCost(targets.length).max) {
+        return Promise.all(targets.map(rewrite));
+      }
+      const updates: Awaited<ReturnType<typeof rewrite>>[] = [];
+      for (const target of targets) updates.push(await rewrite(target));
+      return updates;
     },
     onSuccess: (updates) => {
       setSections((prev) =>
@@ -292,9 +310,12 @@ function ScriptStudioPage() {
     rewriteMutation.mutate({ key, action: rewriteActionFor(key), targets: sections });
   };
 
-  const balance = planUnlimited ? undefined : creditAccount?.balance;
-  const cannotAfford = (credits: number) => balance !== undefined && balance < credits;
-  const toneCost = scriptRewriteCost("tone-x") * Math.max(sections.length, 1);
+  const available = creditAccount?.available;
+  const cannotAfford = (cost: CreditEstimate) =>
+    available !== undefined && available < cost.typical;
+  const scriptCost = scriptGenerateCost(effectiveMultiOption, quality);
+  // Changing the whole script is one AI call per section.
+  const wholeScriptCost = scriptRewriteCost(Math.max(sections.length, 1));
   const selected = scriptOptions.find((o) => o.key === selectedOption);
 
   const fullText = sections.map((s) => s.text).join(" ");
@@ -377,6 +398,18 @@ function ScriptStudioPage() {
               placeholder="e.g. early-stage creators"
             />
           </Field>
+          <Field
+            label="Quality"
+            hint={
+              quality === "best" ? "Thinks longer first. Slower, and uses more credits." : undefined
+            }
+          >
+            <ChipGroup
+              options={["Fast", "Best"]}
+              value={quality === "best" ? "Best" : "Fast"}
+              onChange={(v) => setQuality(v === "Best" ? "best" : "fast")}
+            />
+          </Field>
           <MoreOptions>
             <Field label="Language">
               <Select value={language} onValueChange={setLanguage}>
@@ -425,9 +458,15 @@ function ScriptStudioPage() {
       </header>
 
       <Composer
-        summary={[platform.label, contentType, duration, tone]}
-        credits={scriptGenerateCost(effectiveMultiOption)}
-        balance={balance}
+        summary={[
+          platform.label,
+          contentType,
+          duration,
+          tone,
+          ...(quality === "best" ? ["Best quality"] : []),
+        ]}
+        cost={scriptCost}
+        available={available}
         busy={generateMutation.isPending}
         disabled={!topic.trim()}
         action="Write script"
@@ -519,15 +558,13 @@ function ScriptStudioPage() {
                   className="mt-3 grid grid-cols-3 items-center gap-1 border-y sm:flex sm:flex-wrap [&_button]:max-sm:gap-1.5 [&_button]:max-sm:px-0 [&_button]:max-sm:text-[13px] border-border-subtle px-2 py-2 sm:px-4"
                 >
                   {aiActions.map((a) => {
-                    // These rewrite every section, so the price is per section.
-                    const cost = a.credits * Math.max(sections.length, 1);
                     return (
                       <Tooltip key={a.key}>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
                             onClick={() => runAction(a.key)}
-                            disabled={processingAction === a.key || cannotAfford(cost)}
+                            disabled={processingAction === a.key || cannotAfford(wholeScriptCost)}
                           >
                             {processingAction === a.key ? (
                               <RefreshCw className="animate-spin" />
@@ -538,7 +575,7 @@ function ScriptStudioPage() {
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <CostHint credits={cost} balance={balance} />
+                          <CostHint cost={wholeScriptCost} available={available} />
                         </TooltipContent>
                       </Tooltip>
                     );
@@ -547,8 +584,8 @@ function ScriptStudioPage() {
                     <DropdownMenuTrigger asChild>
                       <Button
                         variant="ghost"
-                        disabled={cannotAfford(toneCost)}
-                        aria-label={`Change tone, ${toneCost} credits`}
+                        disabled={cannotAfford(wholeScriptCost)}
+                        aria-label={`Change tone. ${formatEstimate(wholeScriptCost)}`}
                       >
                         <Rows3 />
                         Change tone
@@ -556,7 +593,7 @@ function ScriptStudioPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                       <div className="px-2 py-1.5">
-                        <CostHint credits={toneCost} balance={balance} />
+                        <CostHint cost={wholeScriptCost} available={available} />
                       </div>
                       {tones.map((t) => (
                         <DropdownMenuItem key={t} onClick={() => runAction(`tone-${t}`)}>
@@ -585,7 +622,10 @@ function ScriptStudioPage() {
                       variant="ghost"
                       className="justify-self-start text-text-muted"
                       onClick={() => runAction(`section-${s.id}`)}
-                      disabled={processingAction === `section-${s.id}`}
+                      disabled={
+                        processingAction === `section-${s.id}` || cannotAfford(scriptRewriteCost())
+                      }
+                      title={formatEstimate(scriptRewriteCost())}
                       aria-label={`Regenerate section: ${s.label}`}
                     >
                       <RefreshCw

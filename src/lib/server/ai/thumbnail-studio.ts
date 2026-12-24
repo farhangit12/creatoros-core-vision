@@ -10,18 +10,9 @@ import { z } from "zod";
 import { db } from "@/db";
 import { aiAssets, aiGenerations } from "@/db/schema";
 import { generateThumbnails } from "@/lib/ai/image-service";
-import {
-  checkGlobalImageCapacity,
-  getOrInitCreditAccount,
-  withCredits,
-} from "@/lib/server/credits";
-import { imageCost, type PlanId } from "@/lib/credits";
-import {
-  BatchLimitExceededError,
-  FeatureNotAvailableError,
-  hasFeature,
-  maxThumbnailBatch,
-} from "@/lib/plan-features";
+import { assertImageCapacity, getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
+import { imageCost, planOf, type PlanId } from "@/lib/credits";
+import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import type { ThumbnailVariation } from "@/lib/ai/types";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
@@ -53,9 +44,7 @@ async function persistThumbnailAssets(
 const generateThumbnailSchema = z.object({
   topic: z.string().trim().min(1, "Topic is required.").max(300),
   aspectRatio: z.string().trim().min(1).max(20),
-  // ASCEND A3-B: locked to 1-2 (never 4) to bound Cloudflare/Cloudinary
-  // concurrency -- see image-service.ts and cloudflare.ts's Promise.all.
-  count: z.number().int().min(1).max(2).optional(),
+  count: z.number().int().min(1).max(4).optional(),
   style: z.string().trim().max(100).optional(),
   platform: z.string().trim().max(60).optional(),
   conversationId: z.string().min(1).optional(),
@@ -76,12 +65,17 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
       throw new FeatureNotAvailableError("thumbnail.referenceImage");
     }
     const requestedCount = data.count ?? 1;
-    const batchLimit = maxThumbnailBatch(planId);
+    const batchLimit = planOf(planId).thumbnailsAtOnce;
     if (requestedCount > batchLimit) {
       throw new BatchLimitExceededError(batchLimit, requestedCount);
     }
-    const cost = imageCost(requestedCount);
-    await checkGlobalImageCapacity();
+    const cost = imageCost({
+      kind: "thumbnail",
+      aspectRatio: data.aspectRatio,
+      hasReference: Boolean(data.referenceImageUrl),
+      count: requestedCount,
+    });
+    await assertImageCapacity(planId);
     const startedAt = new Date();
     const { conversationId, style, platform, count, referenceImageUrl, ...rest } = data;
     const input = {
@@ -98,26 +92,31 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    return withCredits(userId, cost, async () => {
-      try {
-        const result = await generateThumbnails({
-          userId,
-          ...input,
-          ...(conversationId !== undefined ? { conversationId } : {}),
-        });
-        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-        await persistThumbnailAssets(userId, result.generation.id, result.variations);
-        return { ...result, generation: toSerializableGeneration(result.generation) };
-      } catch (error) {
-        await recordFailedGeneration({
-          userId,
-          operation: "thumbnail.generate",
-          ...(conversationId !== undefined ? { conversationId } : {}),
-          input,
-          error,
-          startedAt,
-        });
-        throw error;
-      }
-    });
+    return withCredits(
+      userId,
+      cost,
+      async () => {
+        try {
+          const result = await generateThumbnails({
+            userId,
+            ...input,
+            ...(conversationId !== undefined ? { conversationId } : {}),
+          });
+          await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+          await persistThumbnailAssets(userId, result.generation.id, result.variations);
+          return { ...result, generation: toSerializableGeneration(result.generation) };
+        } catch (error) {
+          await recordFailedGeneration({
+            userId,
+            operation: "thumbnail.generate",
+            ...(conversationId !== undefined ? { conversationId } : {}),
+            input,
+            error,
+            startedAt,
+          });
+          throw error;
+        }
+      },
+      "image_generation",
+    );
   });

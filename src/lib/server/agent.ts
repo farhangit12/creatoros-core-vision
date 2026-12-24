@@ -4,9 +4,10 @@ import { requireUserId } from "@/lib/server/require-user";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { agentRun, agentStep } from "@/db/schema";
-import { generateText } from "@/lib/ai/router";
-import { CREDIT_COSTS } from "@/lib/credits";
+import { agentRun, agentStep, aiGenerations } from "@/db/schema";
+import { generateText, type RoutedTextResult } from "@/lib/ai/router";
+import { CREDIT_ESTIMATES, creditsForTokens } from "@/lib/credits";
+import { estimateTextCostMicros } from "@/lib/ai/cost";
 import {
   NotAwaitingApprovalError,
   advance,
@@ -20,10 +21,13 @@ import {
 } from "@/lib/agent/loop";
 import { createLlmPlanner } from "@/lib/agent/llm-planner";
 import {
-  chargeCredits,
-  refundCredits,
+  holdCredits,
+  releaseCredits,
+  settleCredits,
   DailyCreditCapExceededError,
   InsufficientCreditsError,
+  SharedPoolError,
+  type CreditHold,
 } from "@/lib/server/credits";
 import { createMemoryForUser, retrieveContext } from "@/lib/server/knowledge";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
@@ -130,41 +134,84 @@ function dbStore(): AgentStore {
   };
 }
 
+/** One usage row per run, so agents show up in AI Usage and count toward the shared daily allowance. */
+async function recordRunUsage(userId: string, runId: string, routed: RoutedTextResult) {
+  const { promptTokens, completionTokens, totalTokens } = routed.result.usage;
+  const costMicros = estimateTextCostMicros(routed.provider, routed.result.usage) ?? 0;
+  await db
+    .insert(aiGenerations)
+    .values({
+      id: `agent-run:${runId}`,
+      userId,
+      feature: "agents",
+      operation: "agent.run",
+      provider: routed.provider,
+      model: routed.model,
+      status: "completed",
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      costMicros,
+      completedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: aiGenerations.id,
+      set: {
+        promptTokens: sql`${aiGenerations.promptTokens} + ${promptTokens}`,
+        completionTokens: sql`${aiGenerations.completionTokens} + ${completionTokens}`,
+        totalTokens: sql`${aiGenerations.totalTokens} + ${totalTokens}`,
+        costMicros: sql`${aiGenerations.costMicros} + ${costMicros}`,
+        completedAt: new Date(),
+      },
+      setWhere: eq(aiGenerations.userId, userId),
+    });
+}
+
 function buildDeps(userId: string, runId: string): AgentDeps {
-  const cost = CREDIT_COSTS.agentStep;
+  // Each planning step holds credits first and is settled once, by the reply or by the refund.
+  let hold: CreditHold | null = null;
+  const takeHold = () => {
+    const taken = hold;
+    hold = null;
+    return taken;
+  };
   return {
     store: dbStore(),
     tools,
     maxToolCalls: MAX_TOOL_CALLS,
     timeoutMs: STEP_TIMEOUT_MS,
-    planner: createLlmPlanner(
-      async (messages) => (await generateText("chat", { messages })).result.content,
-    ),
-    // Metered per planner call. Out of credits / daily cap => run stops cleanly.
+    planner: createLlmPlanner(async (messages) => {
+      const routed = await generateText("chat", { messages });
+      const step = takeHold();
+      if (step) {
+        const used = await settleCredits(step, creditsForTokens(routed.result.usage.totalTokens));
+        await db
+          .update(agentRun)
+          .set({ creditsUsed: sql`${agentRun.creditsUsed} + ${used}` })
+          .where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId)));
+      }
+      await recordRunUsage(userId, runId, routed);
+      return routed.result.content;
+    }),
+    // Out of credits, daily share or shared allowance => the run stops cleanly.
     async charge() {
       try {
-        await chargeCredits({ userId, cost, reason: "agent_step" });
+        hold = await holdCredits(userId, CREDIT_ESTIMATES.agentStep, "agent_step");
+        return true;
       } catch (error) {
         if (
           error instanceof InsufficientCreditsError ||
-          error instanceof DailyCreditCapExceededError
+          error instanceof DailyCreditCapExceededError ||
+          error instanceof SharedPoolError
         )
           return false;
         throw error;
       }
-      await db
-        .update(agentRun)
-        .set({ creditsUsed: sql`${agentRun.creditsUsed} + ${cost}` })
-        .where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId)));
-      return true;
     },
-    // A planner call that errors or times out is not billed: give the step's credits back.
+    // A planner call that errors or times out is not billed.
     async refund() {
-      await refundCredits({ userId, cost, reason: "agent_step_refund" });
-      await db
-        .update(agentRun)
-        .set({ creditsUsed: sql`${agentRun.creditsUsed} - ${cost}` })
-        .where(and(eq(agentRun.id, runId), eq(agentRun.userId, userId)));
+      const step = takeHold();
+      if (step) await releaseCredits(step);
     },
   };
 }

@@ -11,6 +11,8 @@ import { renderPrompt } from "@/lib/ai/prompts";
 import { rankChunks, type Candidate } from "@/lib/rag/rank";
 import { extractPlainText } from "@/lib/server/ai/chat-attachments";
 import { assertStorageSpace } from "@/lib/server/free-limits";
+import { holdCredits, releaseCredits, settleCredits } from "@/lib/server/credits";
+import { indexCost } from "@/lib/credits";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
 // Requires drizzle/0011_ai_memory_rag_agents.sql. Every query filters by userId
@@ -98,28 +100,40 @@ export const indexFileAction = createServerFn({ method: "POST" })
     await assertStorageSpace("database");
     const text = await extractPlainText(file.url, file.mimeType, MAX_INDEX_CHARS);
     const chunks = chunkText(text).slice(0, MAX_CHUNKS_PER_FILE);
-    const vectors = chunks.length ? await getEmbedder().embed(chunks) : [];
-
-    // Derived, regenerable index rows only: replaced atomically so edits never leave stale text.
-    await db.transaction(async (tx) => {
-      await tx
-        .delete(documentChunk)
-        .where(and(eq(documentChunk.userId, userId), eq(documentChunk.fileId, file.id)));
-      if (chunks.length) {
-        await tx.insert(documentChunk).values(
-          chunks.map((content, i) => ({
-            id: crypto.randomUUID(),
-            userId,
-            fileId: file.id,
-            chunkIndex: i,
-            content,
-            embedding: vectors[i]!,
-          })),
-        );
-      }
-    });
-    return { indexedChunks: chunks.length };
+    if (chunks.length === 0) throw new UserError("There is no readable text in this file.");
+    const hold = await holdCredits(userId, indexCost(text.length), "knowledge_index");
+    try {
+      await replaceIndex(userId, file.id, chunks, await getEmbedder().embed(chunks));
+    } catch (error) {
+      await releaseCredits(hold);
+      throw error;
+    }
+    return { indexedChunks: chunks.length, credits: await settleCredits(hold, hold.held) };
   });
+
+/** Derived, regenerable index rows only: replaced atomically so edits never leave stale text. */
+async function replaceIndex(
+  userId: string,
+  fileId: string,
+  chunks: string[],
+  vectors: number[][],
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(documentChunk)
+      .where(and(eq(documentChunk.userId, userId), eq(documentChunk.fileId, fileId)));
+    await tx.insert(documentChunk).values(
+      chunks.map((content, i) => ({
+        id: crypto.randomUUID(),
+        userId,
+        fileId,
+        chunkIndex: i,
+        content,
+        embedding: vectors[i]!,
+      })),
+    );
+  });
+}
 
 const memoryContentSchema = z.object({ content: z.string().trim().min(1).max(2000) }).strict();
 const memoryIdSchema = z.object({ id: z.string().min(1).max(100) }).strict();

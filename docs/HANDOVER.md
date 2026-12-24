@@ -35,9 +35,9 @@ plain env vars, for anything deployed:
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 - `GROQ_API_KEY`, `OPENROUTER_API_KEY`
 - `POLAR_ACCESS_TOKEN`, `POLAR_SERVER`, `POLAR_PRO_PRODUCT_ID`,
-  `POLAR_SCALE_PRODUCT_ID`, `POLAR_WEBHOOK_SECRET`
+  `POLAR_SCALE_PRODUCT_ID`, `POLAR_EXTRA_CREDITS_PRODUCT_ID`, `POLAR_WEBHOOK_SECRET`
 - `RESEND_API_KEY`, `SUPPORT_EMAIL`
-- `SCALE_DAILY_CREDIT_CAP` (optional, defaults to 500)
+- `DAILY_TEXT_TOKENS` (optional, defaults to 400000)
 
 **Never reuse the seller's values for anything auth/payment-related**
 (`BETTER_AUTH_SECRET`, Polar keys) — generate fresh ones so the seller

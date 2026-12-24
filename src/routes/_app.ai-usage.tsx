@@ -7,6 +7,7 @@ import {
   FileText,
   Image as ImageIcon,
   Sparkles,
+  Bot,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -23,7 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getUsageSummary, listGenerations } from "@/lib/server/ai/ai-usage";
 import { getCreditBalance } from "@/lib/server/credits";
-import { PLANS, isUnlimitedPlan, type PlanId } from "@/lib/credits";
+import { planOf } from "@/lib/credits";
 import { formatCostMicros } from "@/lib/ai/cost";
 
 export const Route = createFileRoute("/_app/ai-usage")({
@@ -44,13 +45,20 @@ export const Route = createFileRoute("/_app/ai-usage")({
   component: AiUsagePage,
 });
 
-const FEATURE_ORDER = ["chat", "script-studio", "image-studio", "thumbnail-studio"] as const;
+const FEATURE_ORDER = [
+  "chat",
+  "script-studio",
+  "image-studio",
+  "thumbnail-studio",
+  "agents",
+] as const;
 
 const FEATURE_META: Record<(typeof FEATURE_ORDER)[number], { label: string; icon: LucideIcon }> = {
   chat: { label: "Chat & ideation", icon: MessagesSquare },
   "script-studio": { label: "Script generation", icon: FileText },
   "image-studio": { label: "Image generation", icon: Sparkles },
   "thumbnail-studio": { label: "Thumbnail generation", icon: ImageIcon },
+  agents: { label: "Agent runs", icon: Bot },
 };
 
 const featureLabels: Record<string, string> = Object.fromEntries(
@@ -161,9 +169,7 @@ function AiUsagePage() {
     queryKey: ["credit-balance"],
     queryFn: () => getCreditBalanceFn(),
   });
-  const creditPlan = creditAccount
-    ? (PLANS[creditAccount.planId as keyof typeof PLANS] ?? PLANS.free)
-    : undefined;
+  const creditPlan = creditAccount ? planOf(creditAccount.planId) : undefined;
 
   const [activeFeature, setActiveFeature] = useState<(typeof FEATURE_ORDER)[number] | null>(null);
 
@@ -201,7 +207,7 @@ function AiUsagePage() {
             {creditAccount && creditPlan ? (
               <>
                 <p className="mt-3 text-[32px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
-                  {isUnlimitedPlan(creditAccount.planId as PlanId)
+                  {creditPlan.monthlyCredits === null
                     ? "Unlimited"
                     : creditAccount.balance.toLocaleString()}
                 </p>
@@ -211,6 +217,13 @@ function AiUsagePage() {
                     month: "short",
                     day: "numeric",
                   })}
+                </p>
+                <p className="mt-4 text-[13px] tabular-nums text-text-muted">
+                  Today: {creditAccount.spentToday} of {creditAccount.dailyCredits} credits used.
+                  More unlock at midnight UTC.
+                  {creditAccount.extraCredits > 0
+                    ? ` You also have ${creditAccount.extraCredits.toLocaleString()} extra credits.`
+                    : ""}
                 </p>
               </>
             ) : (
@@ -232,7 +245,8 @@ function AiUsagePage() {
             {(summary?.totalGenerations ?? generations.length).toLocaleString()}
           </p>
           <p className="mt-2 text-[13px] text-text-muted">
-            across Chat, Script Studio, Image Studio and Thumbnail Studio
+            across Chat, the studios and Agents. 1 credit is 1,000 AI tokens; pictures have a fixed
+            price.
           </p>
           <p className="mt-4 border-t border-border-subtle pt-4 text-[13px] text-text-muted">
             <span className="font-mono text-foreground">
@@ -265,7 +279,7 @@ function AiUsagePage() {
         >
           By feature
         </SectionLabel>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 max-sm:[&>:last-child]:col-span-2 lg:grid-cols-5">
           {categories.map((c) => {
             const Icon = c.icon;
             const isActive = activeFeature === c.feature;

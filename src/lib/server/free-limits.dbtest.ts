@@ -52,6 +52,31 @@ it("pauses uploads when file storage is full, and asks Cloudinary only once", as
   );
 });
 
+it("adds up the database's awake time this month and warns once it nears the free hours", async () => {
+  const add = (id: string, minutes: number, createdAt: Date) =>
+    db
+      .insert(auditLog)
+      .values({ id, event: "database_awake", metadata: { minutes }, createdAt })
+      .onConflictDoNothing();
+  await db.delete(auditLog).where(eq(auditLog.event, "database_awake"));
+  const lastMonth = new Date();
+  lastMonth.setUTCDate(0);
+  await add("db-awake:test-old", 23_000, lastMonth);
+  await (await load()).trackDatabaseHours();
+  expect(h.send).not.toHaveBeenCalled();
+  await add("db-awake:test-now", 19_500, new Date());
+  const { trackDatabaseHours } = await load();
+  await trackDatabaseHours();
+  await trackDatabaseHours(); // within 10 minutes: no second look
+  expect(h.send).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ service: "Neon database hours", period: "month" }),
+  );
+  // This stretch is one row that keeps growing, not one row per check.
+  const rows = await db.select().from(auditLog).where(eq(auditLog.event, "database_awake"));
+  expect(rows).toHaveLength(3);
+  await db.delete(auditLog).where(eq(auditLog.event, "database_awake"));
+});
+
 it("lets uploads through when the check itself fails", async () => {
   h.credits.mockRejectedValue(new Error("Cloudinary usage check failed (500)."));
   const { assertStorageSpace } = await load();

@@ -37,11 +37,13 @@ export interface OperationConfig {
 // project's key -- check GET /openai/v1/models if this 404s.
 const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
 // Backups must not keep prompts (owner decision, 2026-12-23), which rules out the earlier free Nemotron
-// model: NVIDIA logs prompts there. Groq limits each model separately, so a second Groq model covers a
+// model: NVIDIA logs prompts there. Groq limits each model separately, so more Groq models cover a
 // busy primary. OpenRouter's free router covers a Groq outage, limited to providers that do not collect
 // prompts (see providers/text/openrouter.ts); it fails if no free model qualifies.
 const TEXT_FALLBACKS = [
   { provider: groqTextProvider.id, model: "openai/gpt-oss-20b" },
+  // A Groq preview model: fine as a third choice, and it has its own daily allowance.
+  { provider: groqTextProvider.id, model: "qwen/qwen3.6-27b" },
   { provider: openrouterTextProvider.id, model: "openrouter/free" },
 ];
 
@@ -74,6 +76,13 @@ const registry: Record<TextOperation | ImageOperation, OperationConfig> = {
   "script.rewrite": {
     operation: "script.rewrite",
     feature: "script-studio",
+    provider: groqTextProvider.id,
+    model: GROQ_TEXT_MODEL,
+    fallbacks: TEXT_FALLBACKS,
+  },
+  "image.prompt": {
+    operation: "image.prompt",
+    feature: "image-studio",
     provider: groqTextProvider.id,
     model: GROQ_TEXT_MODEL,
     fallbacks: TEXT_FALLBACKS,

@@ -2,7 +2,9 @@ import { resolveOperation } from "./registry";
 import { generateText } from "./router";
 import { usageLogger } from "./usage";
 import { estimateTextCostMicros } from "./cost";
+import { sanitizeOutput } from "./guardrails";
 import { parseScriptOptions } from "./script-output";
+import type { ScriptQuality } from "@/lib/credits";
 import type { ChatMessage, GenerationRecord, ScriptOption } from "./types";
 
 export interface ChatParams {
@@ -19,6 +21,8 @@ export interface ChatParams {
 
 export interface ChatResult {
   message: ChatMessage;
+  /** A backup model answered because the main one was busy or down. */
+  usedBackup: boolean;
   generation: GenerationRecord;
 }
 
@@ -54,7 +58,7 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
       provider: routed.provider,
       model: routed.model,
     });
-    return { message, generation: completed };
+    return { message, usedBackup: routed.fellBack, generation: completed };
   } catch (error) {
     usageLogger.fail(
       generation.id,
@@ -74,6 +78,7 @@ export interface GenerateScriptParams {
   language: string;
   creativity: number;
   multiOption: boolean;
+  quality: ScriptQuality;
   audience?: string;
   conversationId?: string;
   model?: string;
@@ -81,6 +86,7 @@ export interface GenerateScriptParams {
 
 export interface GenerateScriptResult {
   options: ScriptOption[];
+  usedBackup: boolean;
   generation: GenerationRecord;
 }
 
@@ -110,6 +116,7 @@ export async function generateScript(params: GenerateScriptParams): Promise<Gene
           language: params.language,
           creativity: params.creativity,
           optionCount: params.multiOption ? 3 : 1,
+          quality: params.quality,
         },
       },
       params.model,
@@ -122,7 +129,7 @@ export async function generateScript(params: GenerateScriptParams): Promise<Gene
       provider: routed.provider,
       model: routed.model,
     });
-    return { options, generation: completed };
+    return { options, usedBackup: routed.fellBack, generation: completed };
   } catch (error) {
     usageLogger.fail(
       generation.id,
@@ -178,6 +185,37 @@ export async function rewriteScript(params: RewriteScriptParams): Promise<Rewrit
       generation.id,
       error instanceof Error ? error.message : "Script rewrite failed.",
     );
+    throw error;
+  }
+}
+
+/** Turns a short idea into a detailed image prompt. */
+export async function writeImagePrompt(params: {
+  userId: string;
+  idea: string;
+}): Promise<{ prompt: string; generation: GenerationRecord }> {
+  const config = resolveOperation("image.prompt");
+  const generation = usageLogger.start({
+    userId: params.userId,
+    feature: config.feature,
+    operation: config.operation,
+    provider: config.provider,
+    model: config.model,
+    input: { idea: params.idea },
+  });
+  try {
+    const routed = await generateText("image.prompt", { prompt: params.idea });
+    const prompt = sanitizeOutput(routed.result.content, 1500).trim();
+    const completed = usageLogger.complete(generation.id, {
+      output: prompt,
+      usage: routed.result.usage,
+      costMicros: estimateTextCostMicros(routed.provider, routed.result.usage),
+      provider: routed.provider,
+      model: routed.model,
+    });
+    return { prompt, generation: completed };
+  } catch (error) {
+    usageLogger.fail(generation.id, error instanceof Error ? error.message : "Prompt failed.");
     throw error;
   }
 }

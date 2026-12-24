@@ -82,16 +82,18 @@ function HelpPage() {
           <Section title="Credits &amp; plans">
             <Question q="What are credits, and what uses them?">
               <p>
-                Every AI generation — a chat reply, a script draft, an image, a thumbnail — costs a
-                small number of credits, shown before you generate. Free, Pro and Scale plans differ
-                in how many credits you get per month; Scale is unlimited, subject to a fair-use
-                daily cap.
+                One credit is 1,000 AI tokens, which is about 750 words read and written by the AI.
+                Pictures have a fixed price. You see the usual and the highest price before you
+                press the button. The highest price is held while the AI works, then you pay only
+                for what was used. Work that fails or that you stop costs nothing.
               </p>
             </Question>
             <Question q="What happens if I run out of credits?">
               <p>
-                Generation is blocked until your balance renews next month. You can always see your
-                exact balance on the AI Usage page.
+                AI tools pause until your balance renews next month; everything you made stays.
+                There is also a daily share, because everyone here uses the same free AI allowance.
+                It resets at midnight UTC. The AI Usage page shows both. The planned Scale plan has
+                no monthly limit, only a daily fair-use one.
               </p>
             </Question>
             <Question q="How do I upgrade, downgrade or cancel?">

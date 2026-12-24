@@ -106,7 +106,7 @@ describe("agent loop", () => {
       "u1",
       "r1",
     );
-    expect(run.result).toBe("Insufficient credits");
+    expect(run.result).toContain("credits");
     expect(next).not.toHaveBeenCalled();
   });
 

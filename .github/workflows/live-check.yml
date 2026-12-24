@@ -1,11 +1,11 @@
 name: Live site check
 
-# After every production deploy, and hourly. Hourly on purpose: each check wakes the database, which
-# then stays on for 5 minutes, so this uses ~15 of Neon's 100 free compute hours a month.
+# After every production deploy, and every 3 hours. Not more often: each check wakes the database, which
+# then stays on for 5 minutes, so this uses ~5 of Neon's 100 free compute hours a month.
 on:
   deployment_status:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 permissions:

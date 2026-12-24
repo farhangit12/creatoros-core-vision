@@ -2,12 +2,20 @@ import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { requireUserId } from "@/lib/server/require-user";
+import { planOf } from "@/lib/credits";
+import { getOrInitCreditAccount } from "@/lib/server/credits";
 import { assertStorageSpace } from "@/lib/server/free-limits";
-import { and, desc, eq } from "drizzle-orm";
+import { logger } from "@/lib/server/logger";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { files, fileTypeValues, projectActivity, projects } from "@/db/schema";
-import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE_BYTES, classifyMimeType } from "@/lib/files";
+import {
+  ALLOWED_MIME_TYPES,
+  MAX_FILE_SIZE_BYTES,
+  classifyMimeType,
+  formatFileSize,
+} from "@/lib/files";
 import {
   createUploadSignature,
   isUploadIn,
@@ -46,18 +54,47 @@ export const listFiles = createServerFn({ method: "GET" }).handler(async () => {
     .limit(MAX_LIST_ROWS);
 });
 
+export const getStorageUse = createServerFn({ method: "GET" }).handler(async () =>
+  readStorageUse(await requireUserId()),
+);
+
+async function readStorageUse(userId: string): Promise<{ used: number; limit: number }> {
+  const [[row], account] = await Promise.all([
+    db
+      .select({ bytes: sql<number>`COALESCE(SUM(${files.size}), 0)::float8` })
+      .from(files)
+      .where(eq(files.userId, userId)),
+    getOrInitCreditAccount(userId),
+  ]);
+  return { used: Number(row?.bytes ?? 0), limit: planOf(account.planId).storageBytes };
+}
+
+/** Existing files are always kept; only new ones are refused. */
+async function assertPlanStorage(userId: string, newBytes: number): Promise<void> {
+  const { used, limit } = await readStorageUse(userId);
+  if (used + newBytes <= limit) return;
+  throw new UserError(
+    `Not enough room: your plan stores ${formatFileSize(limit)} and you use ${formatFileSize(used)}. Delete files you don't need and try again.`,
+  );
+}
+
+const uploadSizeSchema = z
+  .object({ size: z.number().int().positive().max(MAX_FILE_SIZE_BYTES) })
+  .strict();
+
 /**
  * Issues a short-lived, folder-scoped Cloudinary upload signature for the
  * current user. The browser uploads directly to Cloudinary with this --
  * CLOUDINARY_API_SECRET is never sent to the client.
  */
-export const getUploadSignature = createServerFn({ method: "POST" }).handler(
-  async (): Promise<UploadSignature> => {
+export const getUploadSignature = createServerFn({ method: "POST" })
+  .validator((input: unknown) => uploadSizeSchema.parse(input))
+  .handler(async ({ data }): Promise<UploadSignature> => {
     const userId = await requireUserId();
     await assertStorageSpace("files");
+    await assertPlanStorage(userId, data.size);
     return createUploadSignature(uploadFolder("files", userId));
-  },
-);
+  });
 
 const createFileSchema = z.object({
   name: z.string().trim().min(1).max(300),
@@ -94,6 +131,16 @@ export const createFileRecord = createServerFn({ method: "POST" })
     const detectedType = new URL(data.url).pathname.split("/")[2];
     if (detectedType !== classification.resourceType) {
       throw new UserError("That file's content doesn't match its type.");
+    }
+    // Checked again here: several uploads can start before the first one is counted.
+    try {
+      await assertPlanStorage(userId, data.size);
+    } catch (error) {
+      await deleteFromCloudinary(data.storageKey, classification.resourceType).catch(
+        (deleteError: unknown) =>
+          logger.error("Refused upload was not deleted", { userId }, deleteError),
+      );
+      throw error;
     }
     if (data.projectId) {
       const [project] = await db

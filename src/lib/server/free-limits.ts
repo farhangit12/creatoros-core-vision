@@ -103,6 +103,47 @@ export async function checkStorageLimits(): Promise<StorageUse> {
   return cached.use;
 }
 
+// Neon's free plan: 100 compute hours a month, counted at a quarter of a unit (its smallest size, which the
+// owner sets as the maximum), so 400 hours awake. It sleeps after 5 idle minutes.
+const FREE_AWAKE_MINUTES = 400 * 60;
+const SLEEP_AFTER_MINUTES = 5;
+const AWAKE_CHECK_MS = 10 * 60_000;
+let awakeCheckedAt = 0;
+
+/** Estimates how much of the month's free database time is gone and warns the owner. Neon starts a fresh
+ * Postgres each time it wakes, so its start time tells one awake stretch from the next; each stretch is one
+ * audit_log row holding its length so far. Call it right after a query, when the database is awake anyway. */
+export async function trackDatabaseHours(): Promise<void> {
+  if (Date.now() - awakeCheckedAt < AWAKE_CHECK_MS) return;
+  awakeCheckedAt = Date.now();
+  try {
+    const { rows } = await db.execute(sql`
+      with stretch as (
+        select greatest(pg_postmaster_start_time(), date_trunc('month', now())) as started
+      ), saved as (
+        insert into audit_log (id, event, metadata, "createdAt")
+        select 'db-awake:' || extract(epoch from started)::bigint, 'database_awake',
+          jsonb_build_object('minutes', ceil(extract(epoch from now() - started) / 60)), started
+        from stretch
+        on conflict (id) do update set metadata = excluded.metadata
+        returning id, metadata
+      )
+      select coalesce(sum(minutes + ${SLEEP_AFTER_MINUTES}::int), 0)::float8 as minutes from (
+        select (metadata->>'minutes')::float8 as minutes from saved
+        union all
+        select (metadata->>'minutes')::float8 from audit_log
+        where event = 'database_awake' and "createdAt" >= date_trunc('month', now())
+          and id not in (select id from saved)
+      ) stretches`);
+    const minutes = z.coerce.number().parse(rows[0]?.["minutes"]);
+    await warnOwnerNearLimit("Neon database hours", minutes / FREE_AWAKE_MINUTES, "month");
+  } catch (error) {
+    logger.warn("Database hours check failed", {
+      reason: error instanceof Error ? error.message : "unknown",
+    });
+  }
+}
+
 /** Call before accepting an upload, creating an image or indexing a file. */
 export async function assertStorageSpace(kind: keyof StorageUse): Promise<void> {
   if ((await checkStorageLimits())[kind] >= FULL_AT) {

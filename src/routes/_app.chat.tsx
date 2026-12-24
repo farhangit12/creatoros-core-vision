@@ -26,6 +26,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { PagePanel, PagePanelButton, PagePanelContext } from "@/components/app/page-panel";
+import { noteBackupModel } from "@/lib/backup-model";
 import { AiNotice, CostHint, GeneratingState } from "@/components/app/studio-kit";
 import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
@@ -78,7 +79,7 @@ import {
 } from "@/lib/server/ai/chat";
 import { getUserSettings } from "@/lib/server/settings";
 import { getCreditBalance } from "@/lib/server/credits";
-import { CREDIT_COSTS, isUnlimitedPlan, type PlanId } from "@/lib/credits";
+import { CREDIT_ESTIMATES, type PlanId } from "@/lib/credits";
 import { hasFeature } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 
@@ -236,10 +237,9 @@ function ChatPageImpl() {
     queryFn: () => getCreditBalanceFn(),
   });
   const planId = (creditAccount?.planId as PlanId | undefined) ?? "free";
-  const planUnlimited = isUnlimitedPlan(planId);
   const canAttach = hasFeature(planId, "chat.attachments");
   const insufficientCredits =
-    creditAccount && !planUnlimited ? creditAccount.balance < CREDIT_COSTS.chat : false;
+    creditAccount !== undefined && creditAccount.available < CREDIT_ESTIMATES.chat.typical;
   useEffect(() => {
     if (settings?.defaultAiTone && tones.includes(settings.defaultAiTone)) {
       setToneValue(settings.defaultAiTone);
@@ -361,6 +361,7 @@ function ChatPageImpl() {
       });
     },
     onSuccess: async (result) => {
+      noteBackupModel(result.usedBackup);
       const wasNew = !activeId;
       await queryClient.fetchQuery({
         queryKey: chatMessagesKey(result.conversationId),
@@ -903,10 +904,7 @@ function ChatPageImpl() {
                 </SelectContent>
               </Select>
               <div className="ml-auto flex items-center gap-3">
-                <CostHint
-                  credits={CREDIT_COSTS.chat}
-                  balance={planUnlimited ? undefined : creditAccount?.balance}
-                />
+                <CostHint cost={CREDIT_ESTIMATES.chat} available={creditAccount?.available} />
                 {isGenerating ? (
                   <Button variant="outline" onClick={stopGeneration}>
                     <Square className="size-3.5" /> Stop

@@ -36,7 +36,7 @@ import { useSession } from "@/lib/auth-client";
 import { getDashboardSummary, getRecentActivity } from "@/lib/server/dashboard";
 import { listGenerations, deleteGeneration } from "@/lib/server/ai/ai-usage";
 import { getCreditBalance } from "@/lib/server/credits";
-import { PLANS, formatCredits, isUnlimitedPlan, type PlanId } from "@/lib/credits";
+import { planOf } from "@/lib/credits";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({
@@ -70,6 +70,7 @@ const generationFeatureLabels: Record<string, string> = {
   "script-studio": "Script generation",
   "image-studio": "Image generation",
   "thumbnail-studio": "Thumbnail generation",
+  agents: "Agent run",
 };
 
 const generationStatusTone: Record<string, StateTone> = {
@@ -93,7 +94,6 @@ function DashboardPage() {
   const { data: recentGenerations, isLoading: isLoadingGenerations } = useQuery({
     queryKey: ["dashboard-recent-generations"],
     queryFn: () => listGenerationsFn({ data: { limit: 5 } }),
-    refetchInterval: 15000,
   });
 
   const deleteGenerationFn = useServerFn(deleteGeneration);
@@ -111,7 +111,6 @@ function DashboardPage() {
   const { data: recentActivity, isLoading: isLoadingActivity } = useQuery({
     queryKey: ["dashboard-recent-activity"],
     queryFn: () => getRecentActivityFn(),
-    refetchInterval: 15000,
   });
 
   // Same query key the Billing page uses ("credit-balance") -- shares its
@@ -126,12 +125,7 @@ function DashboardPage() {
     queryKey: ["credit-balance"],
     queryFn: () => getCreditBalanceFn(),
   });
-  const creditPlan = creditAccount
-    ? (PLANS[creditAccount.planId as PlanId] ?? PLANS.free)
-    : undefined;
-  const creditPlanUnlimited = creditAccount
-    ? isUnlimitedPlan(creditAccount.planId as PlanId)
-    : false;
+  const creditPlan = creditAccount ? planOf(creditAccount.planId) : undefined;
 
   const latestProject = summary?.recentProjects[0];
   const latestGeneration = recentGenerations?.[0];
@@ -393,9 +387,12 @@ function DashboardPage() {
               <>
                 <p className="text-[14px] font-medium text-foreground">{creditPlan.name} plan</p>
                 <p className="mt-1.5 text-[15px] tabular-nums text-text-muted">
-                  {creditPlanUnlimited
-                    ? "Unlimited credits"
-                    : `${creditAccount.balance.toLocaleString()} of ${formatCredits(creditPlan)} remaining`}
+                  {creditPlan.monthlyCredits === null
+                    ? "Unlimited credits, within fair use"
+                    : `${creditAccount.balance.toLocaleString()} credits left this month`}
+                </p>
+                <p className="mt-1 text-[13px] tabular-nums text-text-muted">
+                  {creditAccount.spentToday} of {creditAccount.dailyCredits} used today
                 </p>
               </>
             ) : (

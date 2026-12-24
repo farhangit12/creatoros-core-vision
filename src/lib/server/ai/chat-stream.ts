@@ -8,13 +8,12 @@ import { runChatTurn, sendMessageSchema } from "./chat";
  * POST /api/chat/stream -- same turn as the `sendChatMessage` server fn, but
  * the reply is streamed as server-sent events (text/event-stream, which Vercel
  * does not compress or buffer), one JSON payload per `data:` line:
- *   {"type":"delta","text":"..."} ... then {"type":"done","conversationId":"..."}
+ *   {"type":"delta","text":"..."} ... then {"type":"done","conversationId":"...","usedBackup":false}
  *   or {"type":"error","message":"..."} (also if it fails before any text).
  * Deny by default: signed-in user required; the user is derived from the
  * session, never from the body.
  * Stop: when the browser disconnects, the model call is aborted, nothing is
- * saved for the reply and no credits are charged (credits are only taken
- * after a completed reply is stored).
+ * saved for the reply and the held credits go back.
  */
 const MAX_BODY_BYTES = 64 * 1024;
 
@@ -68,7 +67,11 @@ export async function handleChatStream(request: Request, requestId: string): Pro
           (text) => send({ type: "delta", text }),
           abort.signal,
         );
-        send({ type: "done", conversationId: result.conversationId });
+        send({
+          type: "done",
+          conversationId: result.conversationId,
+          usedBackup: result.usedBackup,
+        });
       } catch (error) {
         if (error instanceof GenerationCancelledError) {
           logger.info("streaming chat turn stopped by user", { requestId });

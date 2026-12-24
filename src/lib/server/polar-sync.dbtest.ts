@@ -88,6 +88,19 @@ describe("syncPolarSubscriptionState", () => {
     expect(await ledger("plan_changed")).toHaveLength(1);
   });
 
+  it("leaves the balance alone on unlimited Scale, and fills it when switching to a limited plan", async () => {
+    h.getStateExternal.mockResolvedValue(subscribed("prod-scale"));
+    await syncPolarSubscriptionState(userId);
+    expect(await account()).toMatchObject({ planId: "scale", balance: 150 });
+    h.getStateExternal.mockResolvedValue(subscribed("prod-pro"));
+    await syncPolarSubscriptionState(userId);
+    await syncPolarSubscriptionState(userId);
+    expect(await account()).toMatchObject({ planId: "pro", balance: 2000 });
+    h.getStateExternal.mockResolvedValue(unsubscribed);
+    await syncPolarSubscriptionState(userId);
+    expect(await account()).toMatchObject({ planId: "free", balance: 2000 });
+  });
+
   it("ignores a deleted user without calling Polar, so the webhook isn't retried forever", async () => {
     await syncPolarSubscriptionState("no-such-user");
     expect(h.getStateExternal).not.toHaveBeenCalled();

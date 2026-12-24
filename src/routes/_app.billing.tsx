@@ -12,11 +12,17 @@ import { getCreditBalance, syncPolarStateAction } from "@/lib/server/credits";
 import { authClient } from "@/lib/auth-client";
 import {
   CHECKOUT_ENABLED,
+  CREDIT_ESTIMATES,
+  EXTRA_CREDITS,
   PLANS,
-  formatCredits,
-  isUnlimitedPlan,
-  type PlanId,
+  imageCost,
+  planOf,
+  type PlanDefinition,
 } from "@/lib/credits";
+import { formatFileSize } from "@/lib/files";
+import { getStorageUse } from "@/lib/server/files";
+import { FeedbackDialog } from "@/components/app/feedback-dialog";
+import { StatusPill } from "@/components/app/studio-kit";
 
 export const Route = createFileRoute("/_app/billing")({
   validateSearch: (search: Record<string, unknown>): { checkout?: string } => ({
@@ -39,100 +45,88 @@ export const Route = createFileRoute("/_app/billing")({
   component: BillingPage,
 });
 
-// Credit numbers come from PLANS (src/lib/credits.ts) -- the same source
-// the server uses to actually grant/reset balances, so this page can never
-// drift from what a user really gets. Scale was recalibrated from an
-// earlier 8,000cr/mo draft after checking real backend capacity: the image
-// pipeline runs on Cloudflare Workers AI's free tier, a shared ceiling for
-// the whole app (not per user) -- see PLANS's comment for the full math.
+// Every number comes from PLANS, which the server enforces. Only list what the app really does.
 const plans = [
   {
     ...PLANS.free,
-    recommended: false,
-    tagline: "Low-risk product discovery.",
-    cta: "Start Free",
+    tagline: "Everything you need to start.",
     features: [
-      `${PLANS.free.monthlyCredits.toLocaleString()} CreatorOS credits / month`,
-      "AI Chat",
-      "Script Studio",
-      "Basic Image generation",
-      "Basic Thumbnail generation",
-      "Limited Projects",
-      "Content Planner",
-      "Basic usage visibility",
-      "Standard generation priority",
+      "AI Chat, Agents and all studios",
+      "Projects, planner, files and knowledge base",
+      "Quick drafts and full-size pictures",
     ],
   },
   {
     ...PLANS.pro,
-    recommended: true,
-    tagline: "Primary individual creator plan.",
-    cta: "Upgrade to Pro",
+    tagline: "For creators who publish every week.",
     features: [
-      `${PLANS.pro.monthlyCredits.toLocaleString()} CreatorOS credits / month`,
-      "AI Chat",
-      "Full Script Studio",
-      "Image Studio",
-      "Thumbnail Studio",
-      "Unlimited Projects",
-      "Content Planner",
-      "Higher generation limits",
-      "Faster generation priority",
-      "Advanced AI controls where supported",
+      "Everything in Free",
+      "Attach files in chat",
+      "Start pictures from your own photo",
+      "Three script versions at once",
+      "AI upscale and background removal",
     ],
   },
   {
     ...PLANS.scale,
-    recommended: false,
-    tagline: "High-volume creators / creator businesses.",
-    cta: "Upgrade to Scale",
+    tagline: "For daily publishing without counting credits.",
     features: [
-      "Unlimited CreatorOS credits / month",
       "Everything in Pro",
-      "No monthly generation cap",
-      "Higher project/storage allowance",
-      "Advanced usage visibility",
-      "Early access to new capabilities",
-      "Image/thumbnail generation may briefly queue during high shared demand across all users",
+      "No monthly credit limit",
+      "Twice the pictures at once",
+      "Five times the file storage",
+      "The last to pause on a busy day",
     ],
   },
 ];
 
+const repliesFor = (credits: number) =>
+  Math.floor(credits / CREDIT_ESTIMATES.chat.typical).toLocaleString("en-US");
+const imagesFor = (credits: number) =>
+  Math.floor(
+    credits /
+      imageCost({ kind: "image", aspectRatio: "1:1", hasReference: false, count: 1 }).typical,
+  ).toLocaleString("en-US");
+
+const perPlan = (value: (plan: PlanDefinition) => string) => ({
+  free: value(PLANS.free),
+  pro: value(PLANS.pro),
+  scale: value(PLANS.scale),
+});
+const PAID_ONLY = { free: "No", pro: "Yes", scale: "Yes" };
+
 const comparisonRows = [
   {
-    feature: "Monthly Credits",
-    free: formatCredits(PLANS.free),
-    pro: formatCredits(PLANS.pro),
-    scale: formatCredits(PLANS.scale),
+    feature: "Credits a month",
+    ...perPlan((p) => p.monthlyCredits?.toLocaleString("en-US") ?? "Unlimited"),
   },
   {
-    feature: "AI Creation",
-    free: "Chat, Script, Basic Visuals",
-    pro: "Full Script, Image & Thumbnail Studios",
-    scale: "Full Studios + Higher Allowance",
+    feature: "Credits a day, at most",
+    ...perPlan(
+      (p) =>
+        `${p.dailyCredits.toLocaleString("en-US")}${p.monthlyCredits === null ? " (fair use)" : ""}`,
+    ),
   },
-  { feature: "Projects", free: "Limited (3 active)", pro: "Unlimited", scale: "Unlimited" },
+  { feature: "Images at once", ...perPlan((p) => String(p.imagesAtOnce)) },
+  { feature: "Thumbnails at once", ...perPlan((p) => String(p.thumbnailsAtOnce)) },
+  { feature: "File storage", ...perPlan((p) => formatFileSize(p.storageBytes)) },
   {
-    feature: "Content Planner",
-    free: "Standard Calendar",
-    pro: "Standard Calendar",
-    scale: "Standard + Extended Queue",
+    feature: CHECKOUT_ENABLED ? "Extra credits" : "Extra credits (coming soon)",
+    free: "No",
+    pro: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}`,
+    scale: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}, past fair use`,
   },
+  { feature: "Files in chat", ...PAID_ONLY },
+  { feature: "Your photo as a starting point", ...PAID_ONLY },
+  { feature: "Three script versions at once", ...PAID_ONLY },
+  { feature: "Upscale and background removal", ...PAID_ONLY },
   {
-    feature: "Usage Limits",
-    free: "Discovery cap",
-    pro: "Higher creator limits",
-    scale: "Unlimited (fair-use limits apply during high shared demand)",
+    feature: "Pauses when the shared daily AI is",
+    ...perPlan((p) => `${Math.round(p.sharedPoolStop * 100)}% used`),
   },
 ];
 
-function notifyUnavailable() {
-  toast("Checkout isn't connected yet", {
-    description: "Plan upgrades will be available once billing is live.",
-  });
-}
-
-async function startCheckout(slug: "pro" | "scale") {
+async function startCheckout(slug: "pro" | "scale" | "extra") {
   try {
     await authClient.checkout({ slug });
   } catch (error) {
@@ -160,10 +154,12 @@ function BillingPage() {
     queryKey: ["credit-balance"],
     queryFn: () => getCreditBalanceFn(),
   });
-  const currentPlan = account
-    ? (PLANS[account.planId as keyof typeof PLANS] ?? PLANS.free)
-    : undefined;
-  const currentPlanUnlimited = account ? isUnlimitedPlan(account.planId as PlanId) : false;
+  const currentPlan = account ? planOf(account.planId) : undefined;
+  const getStorageUseFn = useServerFn(getStorageUse);
+  const { data: storage } = useQuery({
+    queryKey: ["storage-use"],
+    queryFn: () => getStorageUseFn(),
+  });
   const cancelsAtPeriodEnd = account?.subscriptionStatus === "canceled";
   const paymentPastDue = account?.subscriptionStatus === "past_due";
 
@@ -172,7 +168,7 @@ function BillingPage() {
     syncPolarStateFn()
       .then(() => {
         void queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
-        toast.success("Plan updated!");
+        toast.success("Payment received. Your account is up to date.");
       })
       .catch(() => {
         toast.error(
@@ -185,10 +181,7 @@ function BillingPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        title="Billing & Plans"
-        description="Manage your plan, credit allowance and invoice history."
-      />
+      <PageHeader title="Billing & Plans" description="Your plan, credits and storage." />
 
       <section>
         <SectionLabel>Current plan</SectionLabel>
@@ -214,23 +207,45 @@ function BillingPage() {
           {account && currentPlan ? (
             <>
               <p className="text-[15px] font-medium text-foreground">{currentPlan.name} plan</p>
-              {currentPlanUnlimited ? null : (
+              {currentPlan.monthlyCredits === null ? null : (
                 <Progress
                   aria-label="Credits left"
-                  value={(account.balance / currentPlan.monthlyCredits) * 100}
+                  value={Math.min(100, (account.balance / currentPlan.monthlyCredits) * 100)}
                   className="mt-4 h-1.5"
                 />
               )}
               <p className="mt-3 text-[13px] tabular-nums text-foreground">
-                {currentPlanUnlimited
-                  ? "Unlimited credits"
-                  : `${account.balance.toLocaleString()} of ${currentPlan.monthlyCredits.toLocaleString()} credits remaining`}
+                {currentPlan.monthlyCredits === null
+                  ? "Unlimited credits, within fair use"
+                  : `${account.balance.toLocaleString()} of ${currentPlan.monthlyCredits.toLocaleString()} credits left`}
               </p>
+              <p className="mt-2 text-[13px] tabular-nums text-text-muted">
+                Today: {account.spentToday} of {account.dailyCredits} used
+                {storage
+                  ? ` · Files: ${formatFileSize(storage.used)} of ${formatFileSize(storage.limit)}`
+                  : ""}
+              </p>
+              {account.extraCredits > 0 ? (
+                <p className="mt-2 text-[13px] tabular-nums text-text-muted">
+                  Extra credits: {account.extraCredits.toLocaleString()}. They don't expire.
+                </p>
+              ) : null}
               <p className="mt-2 text-[13px] text-text-muted">
                 {cancelsAtPeriodEnd
                   ? `Cancels ${new Date(account.renewsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })} — reverts to Free`
                   : `Renews ${new Date(account.renewsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`}
               </p>
+              {CHECKOUT_ENABLED && account.planId !== "free" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => void startCheckout("extra")}
+                >
+                  Buy {EXTRA_CREDITS.credits.toLocaleString("en-US")} credits for $
+                  {EXTRA_CREDITS.priceUsd}
+                </Button>
+              ) : null}
             </>
           ) : (
             <p className="text-[14px] text-text-muted">Loading your plan…</p>
@@ -241,67 +256,83 @@ function BillingPage() {
       <section>
         <SectionLabel>Plans</SectionLabel>
         <div className="grid gap-5 lg:grid-cols-3">
-          {plans.map((p) => (
-            <div
-              key={p.id}
-              className={cn(
-                "relative flex flex-col rounded-3xl bg-surface p-6",
-                p.recommended && "shadow-[inset_0_0_0_2px_var(--accent-brand)]",
-              )}
-            >
-              {p.recommended ? (
-                <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 text-[12px] text-primary-foreground shadow-sm">
-                  Recommended
-                </span>
-              ) : null}
+          {plans.map((p) => {
+            const current = account?.planId === p.id;
+            const paid = p.id !== "free";
+            return (
+              <div
+                key={p.id}
+                className={cn(
+                  "flex flex-col rounded-3xl bg-surface p-6",
+                  current && "shadow-[inset_0_0_0_2px_var(--accent-brand)]",
+                )}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[17px] font-medium text-foreground">{p.name}</h3>
+                  {paid && !CHECKOUT_ENABLED && !current ? (
+                    <StatusPill>Coming soon</StatusPill>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-[13px] text-text-muted">{p.tagline}</p>
 
-              <p className="text-[17px] font-medium text-foreground">{p.name}</p>
-              <p className="mt-1 text-[13px] text-text-muted">{p.tagline}</p>
-
-              <div className="mt-5 border-y border-border-subtle py-4">
-                <p className="text-[30px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
+                <p className="mt-5 text-[30px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
                   ${p.monthlyPriceUsd}
                   <span className="text-[13px] font-normal text-text-muted">/month</span>
                 </p>
-                <p className="mt-2 text-[12px] text-accent-brand">
-                  {p.unlimited
-                    ? "Unlimited CreatorOS credits"
-                    : `${p.monthlyCredits.toLocaleString()} CreatorOS credits`}
+                <p className="mt-3 text-[14px] text-foreground">
+                  {p.monthlyCredits === null
+                    ? "Unlimited AI use"
+                    : `${p.monthlyCredits.toLocaleString("en-US")} credits a month`}
                 </p>
-              </div>
+                <p className="mt-1 text-[13px] text-text-muted">
+                  {p.monthlyCredits === null
+                    ? `Fair use: ${p.dailyCredits.toLocaleString("en-US")} credits a day, about ${repliesFor(p.dailyCredits)} chat replies or ${imagesFor(p.dailyCredits)} images`
+                    : `About ${repliesFor(p.monthlyCredits)} chat replies or ${imagesFor(p.monthlyCredits)} images`}
+                </p>
 
-              <ul className="mt-5 flex-1 space-y-2.5">
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2 text-[13px] text-text-muted">
-                    <Check className="mt-0.5 size-3.5 shrink-0 text-accent-brand" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
+                <ul className="mt-5 flex-1 space-y-2.5">
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-[13px] text-text-muted">
+                      <Check className="mt-0.5 size-3.5 shrink-0 text-accent-brand" />
+                      {f}
+                    </li>
+                  ))}
+                </ul>
 
-              <div className="mt-6 pt-2">
-                <Button
-                  size="sm"
-                  variant={p.recommended ? "default" : "outline"}
-                  className="w-full"
-                  disabled={account?.planId === p.id || (p.id !== "free" && !CHECKOUT_ENABLED)}
-                  onClick={
-                    p.id === "pro"
-                      ? () => void startCheckout("pro")
-                      : p.id === "scale"
-                        ? () => void startCheckout("scale")
-                        : notifyUnavailable
-                  }
-                >
-                  {account?.planId === p.id
-                    ? "Current plan"
-                    : p.id !== "free" && !CHECKOUT_ENABLED
-                      ? "Not available yet"
-                      : p.cta}
-                </Button>
+                <div className="mt-6">
+                  {current || !paid ? (
+                    <Button variant="outline" className="w-full" disabled>
+                      {current ? "Current plan" : "Included for everyone"}
+                    </Button>
+                  ) : CHECKOUT_ENABLED && account?.polarSubscriptionId ? (
+                    // A new checkout would start a second subscription next to the first.
+                    <Button variant="outline" className="w-full" onClick={openBillingPortal}>
+                      Change plan
+                    </Button>
+                  ) : CHECKOUT_ENABLED ? (
+                    <Button
+                      className="w-full"
+                      onClick={() => void startCheckout(p.id === "pro" ? "pro" : "scale")}
+                    >
+                      Upgrade to {p.name}
+                    </Button>
+                  ) : (
+                    <FeedbackDialog
+                      title={`Early access to ${p.name}`}
+                      description="Payments aren't open yet and nothing is charged. Send a message and you'll get a reply at your account email."
+                      startWith={`I'm interested in the ${p.name} plan.`}
+                    >
+                      {(open) => (
+                        <Button variant="outline" className="w-full" onClick={open}>
+                          Contact me about {p.name}
+                        </Button>
+                      )}
+                    </FeedbackDialog>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

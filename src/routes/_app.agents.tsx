@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Bot } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app/primitives";
+import { CREDIT_ESTIMATES, formatEstimate } from "@/lib/credits";
 import { AiNotice } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -109,7 +110,9 @@ function AgentsPage() {
               aria-label="Agent goal"
             />
             <div className="flex items-center justify-between gap-3">
-              <p className="text-[13px] text-text-muted">2 credits per planning step</p>
+              <p className="text-[13px] text-text-muted">
+                {formatEstimate(CREDIT_ESTIMATES.agentStep)} for each step
+              </p>
               <Button type="submit" disabled={!trimmed || startMutation.isPending}>
                 {startMutation.isPending ? "Running…" : "Run agent"}
               </Button>
