@@ -41,17 +41,21 @@ export function CookieNotice() {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface/95 backdrop-blur-md">
-      <div className="mx-auto w-full max-w-[1180px] px-5 py-4 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-2xl text-[13px] text-text-muted">
+    <div
+      data-cookie-notice=""
+      className="fixed inset-x-3 bottom-3 z-50 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[420px]"
+    >
+      <div className="rounded-2xl border border-border bg-surface p-4 shadow-floating">
+        <div className="flex flex-col gap-3">
+          <p className="text-[13px] leading-relaxed text-text-muted">
             We use a necessary session cookie to keep you signed in. We'd also like to cache your
-            theme preference locally so it doesn't flash on reload — you can accept or reject that.{" "}
+            theme and side panel choice locally so the page doesn't flash on reload — you can accept
+            or reject that.{" "}
             <Link to="/privacy" className="text-accent-brand hover:underline">
               Privacy Policy
             </Link>
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" onClick={() => setExpanded((v) => !v)}>
               Customize
             </Button>
@@ -74,7 +78,7 @@ export function CookieNotice() {
                   features you're using.
                 </p>
               </div>
-              <span className="mt-0.5 shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[11px] font-medium text-text-muted">
+              <span className="mt-0.5 shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-[12px] font-medium text-text-muted">
                 Always on
               </span>
             </div>
@@ -82,8 +86,8 @@ export function CookieNotice() {
               <div>
                 <p className="text-[13px] font-medium text-foreground">Preferences</p>
                 <p className="text-[12px] text-text-muted">
-                  Local storage caching your theme choice so it applies instantly on your next
-                  visit. No tracking or advertising cookies exist.
+                  Local storage caching your theme choice, and whether the side panel is open, so
+                  both apply instantly on your next visit. No tracking or advertising cookies exist.
                 </p>
               </div>
               <label className="mt-0.5 flex shrink-0 items-center gap-2 text-[12px] text-text-muted">

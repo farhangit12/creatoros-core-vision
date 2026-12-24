@@ -5,8 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans:
-    "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", ui-serif, "Iowan Old Style", Georgia, serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", monospace;
 
   --ease-os: cubic-bezier(0.22, 1, 0.36, 1);
@@ -14,9 +14,9 @@
   --duration-normal: 200ms;
   --duration-slow: 260ms;
 
-  --shadow-floating: 0 8px 24px -8px oklch(0 0 0 / 0.6);
-  --shadow-popover: 0 12px 32px -8px oklch(0 0 0 / 0.65);
-  --shadow-modal: 0 32px 80px -24px oklch(0 0 0 / 0.8);
+  --shadow-floating: 0 18px 50px -20px var(--shadow-color);
+  --shadow-popover: 0 20px 48px -16px var(--shadow-color);
+  --shadow-modal: 0 32px 80px -24px var(--shadow-color);
 }
 
 /*
@@ -84,6 +84,7 @@
   --color-accent-brand: var(--accent-brand);
   --color-accent-hover: var(--accent-hover);
   --color-accent-tint: var(--accent-tint);
+  --color-accent-warm: var(--accent-warm);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -94,37 +95,39 @@
   --radius: 0.75rem;
 
   /* Environment */
-  --background: oklch(0.155 0.004 265);
-  --surface: oklch(0.187 0.005 265);
-  --surface-2: oklch(0.221 0.006 265);
-  --surface-3: oklch(0.262 0.007 265);
-  --foreground: oklch(0.973 0.003 265);
-  --text-muted: oklch(0.712 0.011 265);
-  --text-subtle: oklch(0.64 0.012 265);
+  --background: oklch(0.159 0.021 261);
+  --surface: oklch(0.235 0.03 262 / 66%);
+  --surface-2: oklch(0.78 0.06 268 / 8%);
+  --surface-3: oklch(0.78 0.06 268 / 15%);
+  --foreground: oklch(0.958 0.013 267);
+  --text-muted: oklch(0.75 0.037 266);
+  --text-subtle: oklch(0.689 0.042 266);
 
-  --border: oklch(1 0 0 / 9%);
-  --border-subtle: oklch(1 0 0 / 5%);
-  --input: oklch(1 0 0 / 12%);
+  --border: oklch(0.86 0.068 269 / 12%);
+  --border-subtle: oklch(0.86 0.068 269 / 7%);
+  --input: oklch(0.86 0.068 269 / 16%);
 
   /* Accent — blue */
-  --accent-brand: oklch(0.66 0.17 256);
-  --accent-hover: oklch(0.686 0.174 256);
-  --accent-tint: oklch(0.66 0.17 256 / 12%);
-  --ring: oklch(0.634 0.181 256 / 70%);
+  --accent-brand: oklch(0.743 0.107 268);
+  --accent-hover: oklch(0.803 0.083 269);
+  --accent-tint: oklch(0.743 0.107 268 / 14%);
+  --ring: oklch(0.743 0.107 268 / 70%);
 
   /* Semantic */
   --success: oklch(0.706 0.152 156);
   --warning: oklch(0.784 0.148 76);
-  --danger: oklch(0.638 0.203 25);
+  --danger: oklch(0.74 0.15 24);
 
   /* shadcn mappings */
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --popover: oklch(0.205 0.006 265);
+  --shadow-color: oklch(0 0 0 / 0.75);
+  --glass-edge: oklch(1 0 0 / 7%);
+  --popover: oklch(0.245 0.034 263 / 94%);
   --popover-foreground: var(--foreground);
   /* Darker than the accent: white text on it needs 4.5:1. */
-  --primary: oklch(0.55 0.19 256);
-  --primary-foreground: oklch(0.985 0.005 256);
+  --primary: oklch(0.958 0.013 267);
+  --primary-foreground: oklch(0.183 0.031 263);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--foreground);
   --muted: var(--surface-2);
@@ -140,37 +143,42 @@
   --chart-4: oklch(0.556 0.012 265);
   --chart-5: oklch(0.72 0.09 256);
 
-  --sidebar: oklch(0.168 0.004 265);
+  --sidebar: var(--surface);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--accent-brand);
-  --sidebar-primary-foreground: oklch(0.985 0.005 256);
+  --sidebar-primary-foreground: oklch(0.183 0.031 263);
   --sidebar-accent: var(--surface-2);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
+  --accent-warm: oklch(0.787 0.097 38);
+  --m-rose: oklch(0.787 0.097 38);
+  --m-amber: oklch(0.857 0.093 78);
+  --m-plum: oklch(0.743 0.107 268);
+  --m-ink: oklch(0.183 0.031 263);
 }
 
 .light {
   color-scheme: light;
 
   /* Environment */
-  --background: oklch(0.99 0.003 265);
-  --surface: oklch(0.975 0.004 265);
-  --surface-2: oklch(0.953 0.005 265);
-  --surface-3: oklch(0.923 0.007 265);
-  --foreground: oklch(0.19 0.008 265);
-  --text-muted: oklch(0.42 0.014 265);
-  --text-subtle: oklch(0.5 0.012 265);
+  --background: oklch(0.977 0.005 275);
+  --surface: oklch(1 0 0 / 66%);
+  --surface-2: oklch(0.45 0.09 270 / 6%);
+  --surface-3: oklch(0.45 0.09 270 / 12%);
+  --foreground: oklch(0.249 0.043 271);
+  --text-muted: oklch(0.478 0.047 271);
+  --text-subtle: oklch(0.509 0.044 270);
 
-  --border: oklch(0 0 0 / 8%);
-  --border-subtle: oklch(0 0 0 / 5%);
-  --input: oklch(0 0 0 / 10%);
+  --border: oklch(0.353 0.098 270 / 14%);
+  --border-subtle: oklch(0.353 0.098 270 / 9%);
+  --input: oklch(0.353 0.098 270 / 20%);
 
   /* Accent — blue (darkened/saturated slightly for contrast on white) */
-  --accent-brand: oklch(0.51 0.191 256);
-  --accent-hover: oklch(0.45 0.191 256);
-  --accent-tint: oklch(0.51 0.191 256 / 7%);
-  --ring: oklch(0.58 0.191 256 / 55%);
+  --accent-brand: oklch(0.482 0.129 272);
+  --accent-hover: oklch(0.419 0.123 272);
+  --accent-tint: oklch(0.482 0.129 272 / 8%);
+  --ring: oklch(0.482 0.129 272 / 55%);
 
   /* Semantic */
   --success: oklch(0.49 0.13 156);
@@ -178,7 +186,9 @@
   --danger: oklch(0.52 0.203 25);
 
   /* shadcn mappings that are hardcoded (not var()-derived) in :root */
-  --popover: oklch(1 0 0);
+  --shadow-color: oklch(0.369 0.101 271 / 34%);
+  --glass-edge: oklch(1 0 0 / 80%);
+  --popover: oklch(1 0 0 / 94%);
 
   --chart-1: oklch(0.58 0.191 256);
   --chart-2: oklch(0.552 0.14 156);
@@ -186,7 +196,14 @@
   --chart-4: oklch(0.5 0.012 265);
   --chart-5: oklch(0.55 0.09 256);
 
-  --sidebar: oklch(0.965 0.004 265);
+  --sidebar: var(--surface);
+  --accent-warm: oklch(0.527 0.128 33);
+  --primary: oklch(0.249 0.043 271);
+  --primary-foreground: oklch(0.977 0.005 275);
+  --m-rose: oklch(0.766 0.106 34);
+  --m-amber: oklch(0.831 0.108 76);
+  --m-plum: oklch(0.716 0.106 272);
+  --m-ink: oklch(0.249 0.043 271);
 }
 
 @layer base {
@@ -211,35 +228,9 @@
   }
 }
 
-@utility text-display {
-  font-size: clamp(2.25rem, 5vw, 3.75rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-  font-weight: 500;
-}
-
 @utility label-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--text-subtle);
-}
-
-@utility surface-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-}
-
-@utility brand-wash {
-  background:
-    radial-gradient(
-      60% 50% at 50% 0%,
-      oklch(0.634 0.181 256 / 0.14),
-      transparent 70%
-    ),
-    var(--background);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -248,5 +239,389 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Motion: one shared easing, everything stops for reduced motion or low-power. */
+@keyframes squash {
+  0% {
+    transform: scale(1, 1);
+  }
+  35% {
+    transform: scale(1.12, 0.88);
+  }
+  65% {
+    transform: scale(0.95, 1.07);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-7px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .float {
+    animation: float 6s ease-in-out infinite alternate;
+  }
+  .float-b {
+    animation-delay: -2s;
+  }
+  .float-c {
+    animation-delay: -4s;
+  }
+  [data-reveal] {
+    transition:
+      opacity 0.6s var(--ease-os),
+      transform 0.6s var(--ease-os);
+  }
+  [data-reveal="pre"] {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  [data-reveal="in"] {
+    opacity: 1;
+    transform: none;
+  }
+  /* Squash and stretch + exaggeration: mascots react to a hover or tap, then settle. Interruptible. */
+  .mascot-wrap:hover svg,
+  .mascot-wrap:active svg,
+  svg.mascot-wrap:hover,
+  svg.mascot-wrap:active {
+    animation: squash 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: 50% 100%;
+  }
+  /* Anticipation: pill buttons dip a hair before they act; the arrow leans forward. */
+  .cta {
+    transition:
+      transform 0.18s var(--ease-os),
+      background-color 0.18s var(--ease-os);
+  }
+  .cta:hover {
+    transform: translateY(-1px);
+  }
+  .cta:active {
+    transform: translateY(1px) scale(0.98);
+    transition-duration: 0.06s;
+  }
+  .cta svg {
+    transition: transform 0.2s var(--ease-os);
+  }
+  .cta:hover svg {
+    transform: translateX(3px);
+  }
+  [data-reveal] [data-stagger] {
+    transition:
+      opacity 0.6s var(--ease-os),
+      transform 0.6s var(--ease-os);
+    transition-delay: calc(var(--i, 0) * 90ms);
+  }
+  [data-reveal="pre"] [data-stagger] {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  [data-reveal="in"] [data-stagger] {
+    opacity: 1;
+    transform: none;
+  }
+  html[data-lite] .float,
+  html[data-lite] .peak-cloud {
+    animation: none;
+  }
+}
+
+/* Shared-element morph between sign-in and sign-up (progressive: browsers without View Transitions just navigate). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(auth-card) {
+    animation-duration: 0.4s;
+    animation-timing-function: var(--ease-os);
+  }
+}
+
+/* The command bar's soft light: shown only while it has focus. */
+.command-box {
+  backdrop-filter: blur(20px);
+  box-shadow:
+    var(--shadow-floating),
+    inset 0 0 0 1px var(--border);
+  transition: box-shadow 0.32s var(--ease-os);
+}
+.command-box:focus-within {
+  box-shadow:
+    var(--shadow-floating),
+    inset 0 0 0 1.5px var(--accent-brand),
+    0 10px 56px -10px color-mix(in oklab, var(--accent-brand) 60%, transparent),
+    32px 14px 56px -18px color-mix(in oklab, var(--accent-warm) 60%, transparent);
+}
+
+/*
+ * The sky behind every page: the same mountain, pre-blurred and held to a
+ * brightness that keeps text at 4.5:1 anywhere on it. Because the blur is in
+ * the picture, see-through cards look like frosted glass at no cost.
+ */
+.horizon {
+  position: relative;
+  isolation: isolate;
+}
+.horizon::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--background) center bottom / cover;
+}
+.horizon::before {
+  background-image: url("/hero/sky-night.webp");
+  background-image: image-set(
+    url("/hero/sky-night.avif") type("image/avif"),
+    url("/hero/sky-night.webp") type("image/webp")
+  );
+}
+.light .horizon::before {
+  background-image: url("/hero/sky-day.webp");
+  background-image: image-set(
+    url("/hero/sky-day.avif") type("image/avif"),
+    url("/hero/sky-day.webp") type("image/webp")
+  );
+}
+
+/* A link inside a sentence is underlined, so it does not rely on colour. */
+p a.text-accent-brand,
+p button.text-accent-brand {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Real glass, for things that float over moving content. */
+@utility glass {
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    inset 0 1px 0 var(--glass-edge),
+    var(--shadow-floating);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+[data-radix-popper-content-wrapper] > *,
+[role="dialog"],
+[role="alertdialog"] {
+  backdrop-filter: blur(20px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface: oklch(0.212 0.03 262);
+    --popover: oklch(0.245 0.034 263);
+  }
+  .light {
+    --surface: #fff;
+    --popover: #fff;
+  }
+  .horizon::before {
+    background-image: none !important;
+  }
+}
+
+/* The top bar has no edge: what scrolls under it softens and fades. */
+.topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -12px;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--background) 45%, transparent);
+  backdrop-filter: blur(18px);
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+/* The command bar floats at the bottom: keep the cookie notice above it. */
+:root:has([data-command-bar]) [data-cookie-notice] {
+  bottom: 6.5rem;
+}
+
+/*
+ * Landing hero, "the glass peak": one mountain, two times of day. Day sits on
+ * top of night, so switching theme only fades the sky and light. A picture is
+ * fetched only when its theme is on (or about to be: data-peak-both).
+ */
+.peak {
+  --foreground: #fff;
+  --text-muted: rgb(255 255 255 / 0.88);
+  --primary: #fff;
+  --primary-foreground: #1a2036;
+  --accent-brand: #b9c8f7;
+  --surface: rgb(10 16 30 / 0.55);
+  --surface-2: rgb(255 255 255 / 0.14);
+  --border: rgb(255 255 255 / 0.14);
+  --ring: #fff;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 640px);
+  overflow: hidden;
+}
+.peak-sky,
+.peak-shade {
+  mask-image: linear-gradient(#000 74%, transparent 98%);
+}
+.peak-cloud {
+  mask-image: linear-gradient(#000 45%, transparent 84%);
+}
+.light .peak {
+  --surface: rgb(38 50 104 / 0.78);
+}
+.peak-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: oklch(0.16 0.03 262);
+}
+.light .peak-sky {
+  background: oklch(0.53 0.09 272);
+}
+.peak-sky i {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(126vw, 224svh, 1434px);
+  aspect-ratio: 16 / 9;
+  transform: translateX(-50.4%);
+  background-size: 100% 100%;
+  transition: opacity 0.9s var(--ease-os);
+}
+.peak-sky .peak-day {
+  opacity: 0;
+}
+.light .peak-sky .peak-day {
+  opacity: 1;
+}
+:root:not(.light) .peak-night,
+[data-peak-both] .peak-night {
+  background-image: url("/hero/peak-night.webp");
+  background-image: image-set(
+    url("/hero/peak-night.avif") type("image/avif"),
+    url("/hero/peak-night.webp") type("image/webp")
+  );
+}
+.light .peak-day,
+[data-peak-both] .peak-day {
+  background-image: url("/hero/peak-day.webp");
+  background-image: image-set(
+    url("/hero/peak-day.avif") type("image/avif"),
+    url("/hero/peak-day.webp") type("image/webp")
+  );
+}
+.peak-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(60% 46% at 50% 24%, rgb(6 10 20 / 0.55), transparent);
+}
+.light .peak-shade {
+  background:
+    radial-gradient(46% 40% at 50% 34%, rgb(44 58 120 / 0.42), transparent),
+    linear-gradient(rgb(44 58 118 / 0.45), rgb(48 63 126 / 0.55) 24rem, transparent 37rem);
+}
+/* Drifting clouds: one small texture, tinted by each theme. */
+.peak-cloud {
+  position: absolute;
+  z-index: -1;
+  bottom: -9%;
+  width: max(66vw, 560px);
+  aspect-ratio: 900 / 320;
+  background: url("/hero/cloud.webp") center / 100% 100%;
+  opacity: 0.1;
+  pointer-events: none;
+}
+.light .peak-cloud {
+  opacity: 0.7;
+}
+.peak-cloud-a {
+  left: -22vw;
+}
+.peak-cloud-b {
+  right: -26vw;
+  bottom: -5%;
+  scale: -1 1;
+}
+@media (max-width: 767px) {
+  .peak-sky i {
+    top: 18svh;
+    width: auto;
+    height: max(82svh, 525px);
+    aspect-ratio: 4 / 5;
+    transform: translateX(-50%);
+    -webkit-mask-image: linear-gradient(transparent, #000 22%);
+    mask-image: linear-gradient(transparent, #000 22%);
+  }
+  .peak-sky {
+    background: linear-gradient(#02060d, #0c1522 30%);
+  }
+  .light .peak-sky {
+    background: linear-gradient(90deg, #7079ab, #5164a0);
+  }
+  :root:not(.light) .peak-night,
+  [data-peak-both] .peak-night {
+    background-image: url("/hero/peak-night-phone.webp");
+    background-image: image-set(
+      url("/hero/peak-night-phone.avif") type("image/avif"),
+      url("/hero/peak-night-phone.webp") type("image/webp")
+    );
+  }
+  .light .peak-day,
+  [data-peak-both] .peak-day {
+    background-image: url("/hero/peak-day-phone.webp");
+    background-image: image-set(
+      url("/hero/peak-day-phone.avif") type("image/avif"),
+      url("/hero/peak-day-phone.webp") type("image/webp")
+    );
+  }
+}
+
+/* Moving between spaces: a short, interruptible crossfade; panel and bar stay put. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.32s;
+  animation-timing-function: var(--ease-os);
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes cloud {
+    to {
+      translate: 14vw 0;
+    }
+  }
+  .peak-cloud {
+    animation: cloud 60s ease-in-out infinite alternate;
+  }
+  .peak-cloud-b {
+    animation-name: cloud-back;
+    animation-duration: 75s;
+  }
+  @keyframes cloud-back {
+    to {
+      translate: -12vw 0;
+    }
+  }
+  @keyframes settle {
+    from {
+      transform: translateY(14px);
+      filter: blur(5px);
+    }
+  }
+  .peak-copy {
+    animation: settle 1s var(--ease-os);
   }
 }

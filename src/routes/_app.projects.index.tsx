@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { PageHeader, SectionLabel, EmptyState } from "@/components/app/primitives";
 import { StatusPill, WireLine, type StateTone } from "@/components/app/studio-kit";
+import { Segmented } from "@/components/app/segmented";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -68,14 +70,12 @@ export const Route = createFileRoute("/_app/projects/")({
       { title: "Projects — CreatorOS AI" },
       {
         name: "description",
-        content:
-          "Every deliverable, client and campaign in one operating surface — with search, filters and status.",
+        content: "Everything you are working on, in one place.",
       },
       { property: "og:title", content: "Projects — CreatorOS AI" },
       {
         property: "og:description",
-        content:
-          "Every deliverable, client and campaign in one operating surface — with search, filters and status.",
+        content: "Everything you are working on, in one place.",
       },
     ],
   }),
@@ -183,6 +183,7 @@ function ProjectsPage() {
     onError: () => toast.error("Couldn't duplicate the project. Try again."),
   });
 
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteProjectFn({ data: { id } }),
     onSuccess: () => {
@@ -256,8 +257,13 @@ function ProjectsPage() {
     toast("Project archive status updated");
   }
 
-  function deleteProjectAction(id: string) {
-    deleteMutation.mutate(id);
+  function deleteProjectAction(project: { id: string; name: string }) {
+    setDeleteRequest({
+      title: `Delete "${project.name}"?`,
+      description:
+        "Its scripts, images, thumbnails, files, chats and planned content stay in your workspace. The project and its activity history are removed for good.",
+      onConfirm: () => deleteMutation.mutate(project.id),
+    });
   }
 
   function handleCreate() {
@@ -283,11 +289,10 @@ function ProjectsPage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <PageHeader
-        eyebrow="Organize"
         title="Projects"
-        description="Every deliverable, client and campaign in one operating surface — with search, filters and status."
+        description="Everything you are working on, in one place."
         actions={
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
             <DialogTrigger asChild>
@@ -400,9 +405,9 @@ function ProjectsPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-subtle" />
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="relative min-w-0 flex-1 max-sm:basis-[calc(100%-116px)] sm:min-w-[220px]">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -411,7 +416,10 @@ function ProjectsPage() {
           />
         </div>
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-          <SelectTrigger aria-label="Sort by" className="w-[180px]">
+          <SelectTrigger
+            aria-label="Sort by"
+            className="w-[calc(50%-4px)] max-sm:order-2 sm:w-[180px]"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -423,8 +431,12 @@ function ProjectsPage() {
         </Select>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <SlidersHorizontal className="size-3.5" />
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5 max-sm:order-2 max-sm:w-[calc(50%-4px)] max-sm:justify-between"
+            >
+              <SlidersHorizontal className="size-3.5 max-sm:hidden" />
               {filter === "all"
                 ? "All projects"
                 : filter === "favourites"
@@ -439,41 +451,23 @@ function ProjectsPage() {
             <DropdownMenuItem onClick={() => setFilter("archived")}>Archived</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <div className="flex overflow-hidden rounded-lg border border-border">
-          <button
-            type="button"
-            onClick={() => setView("grid")}
-            aria-pressed={view === "grid"}
-            aria-label="Grid view"
-            className={cn(
-              "grid size-9 place-items-center text-text-muted",
-              view === "grid" ? "bg-surface-2 text-foreground" : "hover:text-foreground",
-            )}
-          >
-            <LayoutGrid className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("list")}
-            aria-pressed={view === "list"}
-            aria-label="List view"
-            className={cn(
-              "grid size-9 place-items-center border-l border-border text-text-muted",
-              view === "list" ? "bg-surface-2 text-foreground" : "hover:text-foreground",
-            )}
-          >
-            <List className="size-4" />
-          </button>
-        </div>
+        <Segmented
+          iconOnly
+          className="max-sm:order-1"
+          label="View"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "grid", label: "Grid view", icon: LayoutGrid },
+            { value: "list", label: "List view", icon: List },
+          ]}
+        />
       </div>
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }, (_, i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4"
-            >
+            <div key={i} className="flex flex-col gap-3 rounded-3xl bg-surface p-4">
               <WireLine className="h-24 rounded-lg" />
               <WireLine className="h-4 w-2/3" />
               <WireLine className="h-3 w-1/3" />
@@ -494,19 +488,29 @@ function ProjectsPage() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
-          title="No projects match your search"
-          description="Try a different search term or clear the current filters to see all projects."
+          title={projects.length === 0 ? "No projects yet" : "No projects match"}
+          description={
+            projects.length === 0
+              ? "A project keeps the scripts, pictures, files and chats for one idea together."
+              : "Try a different search or clear the filters."
+          }
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setSearch("");
-                setFilter("all");
-              }}
-            >
-              Clear filters
-            </Button>
+            projects.length === 0 ? (
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                Create project
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearch("");
+                  setFilter("all");
+                }}
+              >
+                Clear filters
+              </Button>
+            )
           }
         />
       ) : view === "grid" ? (
@@ -519,12 +523,12 @@ function ProjectsPage() {
               onToggleFavourite={() => toggleFavourite(p.id)}
               onDuplicate={() => duplicateProjectAction(p.id)}
               onArchive={() => archiveProject(p.id, p.archived)}
-              onDelete={() => deleteProjectAction(p.id)}
+              onDelete={() => deleteProjectAction(p)}
             />
           ))}
         </div>
       ) : (
-        <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border">
+        <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
           {filtered.map((p) => (
             <ProjectRow
               key={p.id}
@@ -533,7 +537,7 @@ function ProjectsPage() {
               onToggleFavourite={() => toggleFavourite(p.id)}
               onDuplicate={() => duplicateProjectAction(p.id)}
               onArchive={() => archiveProject(p.id, p.archived)}
-              onDelete={() => deleteProjectAction(p.id)}
+              onDelete={() => deleteProjectAction(p)}
             />
           ))}
         </div>
@@ -559,7 +563,7 @@ function ProjectsPage() {
             Archived
           </SectionLabel>
           {showArchived ? (
-            <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border">
+            <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
               {archived.map((p) => (
                 <ProjectRow
                   key={p.id}
@@ -570,13 +574,15 @@ function ProjectsPage() {
                   onToggleFavourite={() => toggleFavourite(p.id)}
                   onDuplicate={() => duplicateProjectAction(p.id)}
                   onArchive={() => archiveProject(p.id, p.archived)}
-                  onDelete={() => deleteProjectAction(p.id)}
+                  onDelete={() => deleteProjectAction(p)}
                 />
               ))}
             </div>
           ) : null}
         </section>
       ) : null}
+
+      <ConfirmDelete request={deleteRequest} onClose={() => setDeleteRequest(null)} />
     </div>
   );
 }
@@ -605,7 +611,7 @@ function ProjectActionsMenu({
           variant="ghost"
           size="icon"
           aria-label="Project options"
-          className="size-7 text-text-subtle hover:text-foreground"
+          className="size-7 text-text-muted hover:text-foreground"
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -652,14 +658,9 @@ function ProjectCard({
     <Link
       to="/projects/$projectId"
       params={{ projectId: project.id }}
-      className="group flex flex-col rounded-xl border border-border bg-surface transition-colors duration-150 hover:border-accent-brand/40"
+      className="group flex flex-col overflow-hidden rounded-3xl bg-surface transition-colors duration-150 hover:bg-surface-3"
     >
-      <div
-        className={cn(
-          "relative h-24 overflow-hidden rounded-t-xl",
-          project.cover ?? "bg-surface-3",
-        )}
-      >
+      <div className={cn("relative h-20 overflow-hidden", project.cover ?? "bg-surface-3")}>
         {project.coverPattern ? (
           <div
             aria-hidden
@@ -677,14 +678,16 @@ function ProjectCard({
             project.favourite ? `Unfavourite ${project.name}` : `Favourite ${project.name}`
           }
           aria-pressed={project.favourite}
-          className="absolute right-2 top-2 grid size-7 place-items-center rounded-md border border-border bg-surface/80 text-text-muted hover:text-warning"
+          className="absolute right-2 top-2 grid size-9 cursor-pointer place-items-center rounded-full bg-popover text-text-muted hover:text-warning pointer-coarse:size-11"
         >
           <Star className={cn("size-3.5", project.favourite && "fill-warning text-warning")} />
         </button>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <p className="text-[14px] font-medium leading-snug text-foreground">{project.name}</p>
+          <p className="line-clamp-2 text-[15px] font-medium leading-snug text-foreground">
+            {project.name}
+          </p>
           <div onClick={(e) => e.preventDefault()}>
             <ProjectActionsMenu
               onOpen={onOpen}
@@ -701,29 +704,31 @@ function ProjectCard({
           <StatusPill tone={statusTone[project.status as ProjectStatus]}>
             {project.status}
           </StatusPill>
-          <span className="font-mono text-[11px] text-text-subtle">
+          <span className="text-[12px] text-text-muted">
             {lastModifiedLabel(project.updatedAt)}
           </span>
         </div>
-        <div className="space-y-1.5">
+        <div className="mt-auto flex items-center gap-3">
           <Progress
             aria-label={`${project.name} progress`}
             value={project.progress}
             className="h-1.5"
           />
-          <p className="font-mono text-[10px] text-text-subtle">{project.progress}% complete</p>
+          <p className="shrink-0 text-[12px] tabular-nums text-text-muted">{project.progress}%</p>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {project.tags.map((t) => (
-            <Badge
-              key={t}
-              variant="secondary"
-              className="bg-surface-2 font-mono text-[10px] font-normal text-text-muted"
-            >
-              {t}
-            </Badge>
-          ))}
-        </div>
+        {project.tags.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {project.tags.map((t) => (
+              <Badge
+                key={t}
+                variant="secondary"
+                className="bg-surface-2 text-[12px] font-normal text-text-muted"
+              >
+                {t}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
       </div>
     </Link>
   );
@@ -748,12 +753,12 @@ function ProjectRow({
     <Link
       to="/projects/$projectId"
       params={{ projectId: project.id }}
-      className="flex items-center gap-4 bg-surface px-4 py-3 transition-colors duration-150 hover:bg-surface-2"
+      className="flex items-center gap-4 px-4 py-3 transition-colors duration-150 hover:bg-surface-2"
     >
       <div className={cn("size-9 shrink-0 rounded-lg", project.cover ?? "bg-surface-3")} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-medium text-foreground">{project.name}</p>
-        <p className="truncate text-[12px] text-text-subtle">
+        <p className="truncate text-[12px] text-text-muted">
           {project.description || "No description yet."}
         </p>
       </div>
@@ -770,7 +775,7 @@ function ProjectRow({
       >
         {project.status}
       </StatusPill>
-      <span className="hidden w-24 shrink-0 font-mono text-[11px] text-text-subtle md:block">
+      <span className="hidden w-24 shrink-0 text-[12px] text-text-muted md:block">
         {lastModifiedLabel(project.updatedAt)}
       </span>
       <button
@@ -781,7 +786,7 @@ function ProjectRow({
         }}
         aria-label={project.favourite ? `Unfavourite ${project.name}` : `Favourite ${project.name}`}
         aria-pressed={project.favourite}
-        className="grid size-7 shrink-0 place-items-center text-text-muted hover:text-warning"
+        className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl text-text-muted hover:text-warning pointer-coarse:size-11"
       >
         <Star className={cn("size-3.5", project.favourite && "fill-warning text-warning")} />
       </button>

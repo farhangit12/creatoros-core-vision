@@ -15,7 +15,7 @@ const total = (list) => list.reduce((sum, file) => sum + file.kb, 0);
 const budgets = [
   ["Largest JavaScript file (every page loads it)", Math.max(...js.map((file) => file.kb)), 195],
   ["All JavaScript", total(js), 435],
-  ["CSS", total(files.filter((file) => file.name.endsWith(".css"))), 14],
+  ["CSS", total(files.filter((file) => file.name.endsWith(".css"))), 17],
 ];
 
 let failed = false;

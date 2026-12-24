@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -28,6 +29,7 @@ import { PageHeader, SectionLabel, EmptyState } from "@/components/app/primitive
 import { StatusPill, WireLine } from "@/components/app/studio-kit";
 import { platforms, pipelineStages, type PlatformId } from "@/lib/creator-data";
 import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/app/segmented";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -78,14 +80,12 @@ export const Route = createFileRoute("/_app/content-planner")({
       { title: "Content Planner — CreatorOS AI" },
       {
         name: "description",
-        content:
-          "Plan publishing across channels on a calendar and timeline that understands production time.",
+        content: "Plan what you publish, and where.",
       },
       { property: "og:title", content: "Content Planner — CreatorOS AI" },
       {
         property: "og:description",
-        content:
-          "Plan publishing across channels on a calendar and timeline that understands production time.",
+        content: "Plan what you publish, and where.",
       },
     ],
   }),
@@ -107,7 +107,7 @@ const stageTone: Record<Stage, "neutral" | "accent" | "success" | "warning"> = {
 
 function PlatformIcon({ id, className }: { id: PlatformId; className?: string }) {
   const p = platforms.find((pl) => pl.id === id)!;
-  return <p.icon className={cn("size-3.5 text-text-subtle", className)} />;
+  return <p.icon className={cn("size-3.5 text-text-muted", className)} />;
 }
 
 type FormValues = {
@@ -312,7 +312,7 @@ function CardActionsMenu({
           type="button"
           onClick={(e) => e.stopPropagation()}
           aria-label={`Options for ${card.title}`}
-          className="grid size-5 shrink-0 place-items-center rounded text-text-subtle hover:text-foreground"
+          className="grid size-5 shrink-0 place-items-center rounded text-text-muted hover:text-foreground"
         >
           <MoreHorizontal className="size-3.5" />
         </button>
@@ -353,7 +353,7 @@ function MiniCard({
     <div
       draggable
       onDragStart={(e) => onDragStart(e, card.id)}
-      className="group flex cursor-grab flex-col gap-1 rounded-md border border-border-subtle bg-surface-2 px-2 py-1.5 text-left active:cursor-grabbing"
+      className="group flex cursor-grab flex-col gap-1 rounded-xl bg-surface-2 px-2 py-1.5 text-left active:cursor-grabbing"
     >
       <div className="flex items-center justify-between gap-1">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -362,7 +362,7 @@ function MiniCard({
           ) : (
             <PlatformIcon id={card.platform as PlatformId} />
           )}
-          <span className="truncate text-[11px] text-foreground">{card.title}</span>
+          <span className="truncate text-[12px] text-foreground">{card.title}</span>
         </div>
         <CardActionsMenu
           card={card}
@@ -486,6 +486,7 @@ function ContentPlannerPage() {
     onError: () => toast.error("Couldn't duplicate content. Try again."),
   });
 
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteItemFn({ data: { id } }),
     onSuccess: () => {
@@ -593,6 +594,14 @@ function ContentPlannerPage() {
     setDialogState({ mode: "edit", card });
   }
 
+  function confirmDelete(card: PlannerItemRecord) {
+    setDeleteRequest({
+      title: `Delete "${card.title}"?`,
+      description: "This removes it from your planner for good. It can't be undone.",
+      onConfirm: () => deleteMutation.mutate(card.id),
+    });
+  }
+
   function renderCard(c: PlannerItemRecord) {
     const projectName = c.projectId
       ? (projectsById.get(c.projectId) ?? "Unknown project")
@@ -605,7 +614,7 @@ function ContentPlannerPage() {
         onDragStart={handleDragStart}
         onEdit={() => openEdit(c)}
         onDuplicate={() => duplicateMutation.mutate(c)}
-        onDelete={() => deleteMutation.mutate(c.id)}
+        onDelete={() => confirmDelete(c)}
         onOpenProject={
           c.projectId
             ? () => navigate({ to: "/projects/$projectId", params: { projectId: c.projectId! } })
@@ -630,11 +639,10 @@ function ContentPlannerPage() {
         : undefined;
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
-        eyebrow="Organize"
         title="Content Planner"
-        description="Plan publishing across channels on a calendar and timeline that understands production time."
+        description="Plan what you publish, and where."
         actions={
           <Button size="sm" className="gap-1.5" onClick={() => setDialogState({ mode: "create" })}>
             <Plus className="size-4" /> Quick create
@@ -669,48 +677,22 @@ function ContentPlannerPage() {
       />
 
       <section className="space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-surface-2 p-1">
-            {(["Month", "Week", "Day"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setView(v)}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-[12px] transition-colors duration-150",
-                  view === v
-                    ? "bg-surface text-foreground"
-                    : "text-text-muted hover:text-foreground",
-                )}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-text-subtle">
-            <button
-              type="button"
-              onClick={goToPrevious}
-              aria-label={`Previous ${view.toLowerCase()}`}
-              className="rounded p-0.5 text-text-subtle transition-colors hover:text-foreground"
-            >
-              <ChevronLeft className="size-3.5" />
-            </button>
-            {headerLabel}
-            <button
-              type="button"
-              onClick={goToNext}
-              aria-label={`Next ${view.toLowerCase()}`}
-              className="rounded p-0.5 text-text-subtle transition-colors hover:text-foreground"
-            >
-              <ChevronRight className="size-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented
+            label="Calendar view"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "Month", label: "Month" },
+              { value: "Week", label: "Week" },
+              { value: "Day", label: "Day" },
+            ]}
+          />
           <Select value={platformFilter} onValueChange={setPlatformFilter}>
-            <SelectTrigger aria-label="Filter by platform" className="w-[150px]">
+            <SelectTrigger
+              aria-label="Filter by platform"
+              className="order-last w-[calc((100%-16px)/3)] max-sm:px-2.5 max-sm:text-[13px] sm:order-none sm:w-[150px]"
+            >
               <SelectValue placeholder="Platform" />
             </SelectTrigger>
             <SelectContent>
@@ -723,7 +705,10 @@ function ContentPlannerPage() {
             </SelectContent>
           </Select>
           <Select value={projectFilter} onValueChange={setProjectFilter}>
-            <SelectTrigger aria-label="Filter by project" className="w-[170px]">
+            <SelectTrigger
+              aria-label="Filter by project"
+              className="order-last w-[calc((100%-16px)/3)] max-sm:px-2.5 max-sm:text-[13px] sm:order-none sm:w-[170px]"
+            >
               <SelectValue placeholder="Project" />
             </SelectTrigger>
             <SelectContent>
@@ -736,7 +721,10 @@ function ContentPlannerPage() {
             </SelectContent>
           </Select>
           <Select value={stageFilter} onValueChange={setStageFilter}>
-            <SelectTrigger aria-label="Filter by stage" className="w-[150px]">
+            <SelectTrigger
+              aria-label="Filter by stage"
+              className="order-last w-[calc((100%-16px)/3)] max-sm:px-2.5 max-sm:text-[13px] sm:order-none sm:w-[150px]"
+            >
               <SelectValue placeholder="Stage" />
             </SelectTrigger>
             <SelectContent>
@@ -748,10 +736,29 @@ function ContentPlannerPage() {
               ))}
             </SelectContent>
           </Select>
+          <div className="ml-auto flex items-center gap-1 max-sm:w-full max-sm:justify-between text-[14px] font-medium text-foreground">
+            <button
+              type="button"
+              onClick={goToPrevious}
+              aria-label={`Previous ${view.toLowerCase()}`}
+              className="grid size-10 cursor-pointer place-items-center rounded-xl text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground pointer-coarse:size-11"
+            >
+              <ChevronLeft className="size-4" />
+            </button>
+            {headerLabel}
+            <button
+              type="button"
+              onClick={goToNext}
+              aria-label={`Next ${view.toLowerCase()}`}
+              className="grid size-10 cursor-pointer place-items-center rounded-xl text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground pointer-coarse:size-11"
+            >
+              <ChevronRight className="size-4" />
+            </button>
+          </div>
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
+          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-3xl bg-border-subtle shadow-[inset_0_0_0_1px_var(--border)]">
             {Array.from({ length: 35 }, (_, i) => (
               <WireLine key={i} className="min-h-[104px] rounded-none" />
             ))}
@@ -774,11 +781,11 @@ function ContentPlannerPage() {
             description="Try clearing a filter or create new content for this view."
           />
         ) : view === "Month" ? (
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
+          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-3xl bg-border-subtle shadow-[inset_0_0_0_1px_var(--border)]">
             {weekdayLabels.map((d) => (
               <div
                 key={d}
-                className="bg-surface-2 px-2 py-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle"
+                className="bg-surface-2 px-2 py-2 text-center text-[12px] text-text-muted"
               >
                 {d}
               </div>
@@ -798,34 +805,46 @@ function ContentPlannerPage() {
                   onDragLeave={() => setDragOverDay((d) => (d === key ? null : d))}
                   onDrop={(e) => handleDropOnDate(e, date)}
                   className={cn(
-                    "min-h-[104px] space-y-1.5 bg-surface p-1.5 transition-colors duration-100",
-                    !inCurrentMonth && "bg-background",
+                    "relative min-h-14 space-y-1.5 bg-surface p-1.5 transition-colors duration-100 md:min-h-[104px]",
+                    !inCurrentMonth && "bg-background/40",
                     dragOverDay === key && "bg-accent-tint",
                   )}
                 >
                   <p
                     className={cn(
-                      "px-0.5 font-mono text-[10px] text-text-subtle",
+                      "px-0.5 text-[12px] text-text-muted",
                       isToday && "font-semibold text-accent-brand",
                     )}
                   >
                     {date.getDate()}
                   </p>
-                  {dayCards.length === 0 ? (
-                    <p className="px-0.5 text-[10px] text-text-subtle">No content</p>
-                  ) : (
-                    dayCards.map((c) => renderCard(c))
-                  )}
+                  <div className="hidden space-y-1.5 md:block">
+                    {dayCards.map((c) => renderCard(c))}
+                  </div>
+                  {/* Too narrow for cards on a phone: dots show the count, a tap opens the day. */}
+                  <button
+                    type="button"
+                    aria-label={`${format(date, "EEEE d MMMM")}, ${dayCards.length} planned`}
+                    onClick={() => {
+                      setViewDate(date);
+                      setView("Day");
+                    }}
+                    className="absolute inset-0 flex items-end justify-center gap-1 pb-2 md:hidden"
+                  >
+                    {dayCards.slice(0, 3).map((c) => (
+                      <span key={c.id} className="size-1.5 rounded-full bg-accent-brand" />
+                    ))}
+                  </button>
                 </div>
               );
             })}
           </div>
         ) : view === "Week" ? (
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border">
+          <div className="grid gap-px md:grid-cols-7 overflow-hidden rounded-3xl bg-border-subtle shadow-[inset_0_0_0_1px_var(--border)]">
             {weekViewDays.map((date) => (
               <div
                 key={date.getTime()}
-                className="bg-surface-2 px-2 py-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle"
+                className="hidden bg-surface-2 px-2 py-2 text-center text-[12px] text-text-muted md:block"
               >
                 {format(date, "EEE d")}
               </div>
@@ -843,15 +862,12 @@ function ContentPlannerPage() {
                   onDragLeave={() => setDragOverDay((d) => (d === key ? null : d))}
                   onDrop={(e) => handleDropOnDate(e, date)}
                   className={cn(
-                    "min-h-[220px] space-y-1.5 bg-surface p-1.5 transition-colors duration-100",
+                    "space-y-1.5 bg-surface p-3 transition-colors duration-100 md:min-h-[220px] md:p-1.5",
                     dragOverDay === key && "bg-accent-tint",
                   )}
                 >
-                  {dayCards.length === 0 ? (
-                    <p className="px-0.5 text-[10px] text-text-subtle">No content</p>
-                  ) : (
-                    dayCards.map((c) => renderCard(c))
-                  )}
+                  <p className="text-[12px] text-text-muted md:hidden">{format(date, "EEEE d")}</p>
+                  {dayCards.map((c) => renderCard(c))}
                 </div>
               );
             })}
@@ -860,7 +876,7 @@ function ContentPlannerPage() {
           <div
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => handleDropOnDate(e, viewDate)}
-            className="space-y-3 rounded-xl border border-border bg-surface p-5"
+            className="space-y-3 rounded-3xl bg-surface p-5"
           >
             {filtered.filter((c) => isSameDay(new Date(c.scheduledAt), viewDate)).length === 0 ? (
               <EmptyState
@@ -878,7 +894,7 @@ function ContentPlannerPage() {
                   return (
                     <div
                       key={c.id}
-                      className="flex items-center gap-3 rounded-lg border border-border-subtle bg-surface-2 px-3 py-2.5"
+                      className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5"
                     >
                       {c.coverImage ? (
                         <img
@@ -891,7 +907,7 @@ function ContentPlannerPage() {
                       )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] text-foreground">{c.title}</p>
-                        <p className="text-[11px] text-text-subtle">{projectName}</p>
+                        <p className="text-[12px] text-text-muted">{projectName}</p>
                       </div>
                       <StatusPill tone={stageTone[c.stage as Stage]}>{c.stage}</StatusPill>
                       <CardActionsMenu
@@ -899,7 +915,7 @@ function ContentPlannerPage() {
                         projectName={projectName}
                         onEdit={() => openEdit(c)}
                         onDuplicate={() => duplicateMutation.mutate(c)}
-                        onDelete={() => deleteMutation.mutate(c.id)}
+                        onDelete={() => confirmDelete(c)}
                         onOpenProject={
                           c.projectId
                             ? () =>
@@ -928,15 +944,11 @@ function ContentPlannerPage() {
                 key={stage}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => handleDropOnStage(e, stage)}
-                className="flex min-h-[220px] flex-col gap-2 rounded-xl border border-border bg-surface p-3"
+                className="flex flex-col gap-2 rounded-3xl bg-surface p-3 md:min-h-[180px]"
               >
                 <div className="flex items-center justify-between">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-                    {stage}
-                  </p>
-                  <span className="font-mono text-[10px] text-text-subtle">
-                    {stageCards.length}
-                  </span>
+                  <p className="text-[12px] text-text-muted">{stage}</p>
+                  <span className="text-[12px] text-text-muted">{stageCards.length}</span>
                 </div>
                 <div className="flex flex-1 flex-col gap-2">
                   {stageCards.map((c) => renderCard(c))}
@@ -946,6 +958,8 @@ function ContentPlannerPage() {
           })}
         </div>
       </section>
+
+      <ConfirmDelete request={deleteRequest} onClose={() => setDeleteRequest(null)} />
     </div>
   );
 }

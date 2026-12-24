@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { AlertCircle, Check, CreditCard } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, SectionLabel } from "@/components/app/primitives";
+import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getCreditBalance, syncPolarStateAction } from "@/lib/server/credits";
@@ -183,9 +184,8 @@ function BillingPage() {
   }, [search.checkout]);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
-        eyebrow="Account"
         title="Billing & Plans"
         description="Manage your plan, credit allowance and invoice history."
       />
@@ -195,7 +195,7 @@ function BillingPage() {
         {paymentPastDue ? (
           <div
             role="alert"
-            className="mb-4 flex items-center justify-between gap-4 rounded-xl border border-warning/30 bg-warning/10 px-5 py-4"
+            className="mb-4 flex items-center justify-between gap-4 rounded-3xl bg-warning/10 px-5 py-4"
           >
             <div className="flex gap-2.5">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -210,23 +210,30 @@ function BillingPage() {
             </Button>
           </div>
         ) : null}
-        <div className="rounded-2xl border border-border p-7">
+        <div className="rounded-3xl bg-surface p-6">
           {account && currentPlan ? (
             <>
               <p className="text-[15px] font-medium text-foreground">{currentPlan.name} plan</p>
-              <p className="mt-2 font-mono text-[13px] text-accent-brand">
+              {currentPlanUnlimited ? null : (
+                <Progress
+                  aria-label="Credits left"
+                  value={(account.balance / currentPlan.monthlyCredits) * 100}
+                  className="mt-4 h-1.5"
+                />
+              )}
+              <p className="mt-3 text-[13px] tabular-nums text-foreground">
                 {currentPlanUnlimited
                   ? "Unlimited credits"
                   : `${account.balance.toLocaleString()} of ${currentPlan.monthlyCredits.toLocaleString()} credits remaining`}
               </p>
-              <p className="mt-2 text-[13px] text-text-subtle">
+              <p className="mt-2 text-[13px] text-text-muted">
                 {cancelsAtPeriodEnd
                   ? `Cancels ${new Date(account.renewsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })} — reverts to Free`
                   : `Renews ${new Date(account.renewsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`}
               </p>
             </>
           ) : (
-            <p className="text-[14px] text-text-subtle">Loading your plan…</p>
+            <p className="text-[14px] text-text-muted">Loading your plan…</p>
           )}
         </div>
       </section>
@@ -238,14 +245,12 @@ function BillingPage() {
             <div
               key={p.id}
               className={cn(
-                "relative flex flex-col rounded-2xl border bg-surface p-6 transition-colors duration-200",
-                p.recommended
-                  ? "border-accent-brand/60 bg-surface shadow-floating ring-1 ring-accent-brand/30"
-                  : "border-border",
+                "relative flex flex-col rounded-3xl bg-surface p-6",
+                p.recommended && "shadow-[inset_0_0_0_2px_var(--accent-brand)]",
               )}
             >
               {p.recommended ? (
-                <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-primary-foreground shadow-sm">
+                <span className="absolute -top-3 left-6 inline-flex items-center rounded-full bg-primary px-2.5 py-0.5 text-[12px] text-primary-foreground shadow-sm">
                   Recommended
                 </span>
               ) : null}
@@ -254,11 +259,11 @@ function BillingPage() {
               <p className="mt-1 text-[13px] text-text-muted">{p.tagline}</p>
 
               <div className="mt-5 border-y border-border-subtle py-4">
-                <p className="font-mono text-[30px] leading-none tracking-[-0.03em] text-foreground">
+                <p className="text-[30px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
                   ${p.monthlyPriceUsd}
-                  <span className="text-[13px] font-normal text-text-subtle">/month</span>
+                  <span className="text-[13px] font-normal text-text-muted">/month</span>
                 </p>
-                <p className="mt-2 font-mono text-[11px] text-accent-brand">
+                <p className="mt-2 text-[12px] text-accent-brand">
                   {p.unlimited
                     ? "Unlimited CreatorOS credits"
                     : `${p.monthlyCredits.toLocaleString()} CreatorOS credits`}
@@ -302,11 +307,11 @@ function BillingPage() {
 
       <section>
         <SectionLabel>Plan comparison</SectionLabel>
-        <div className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="overflow-hidden rounded-3xl bg-surface">
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Plan comparison">
             <table className="w-full text-left text-[13px]">
               <thead>
-                <tr className="border-b border-border-subtle text-text-subtle">
+                <tr className="border-b border-border-subtle text-text-muted">
                   <th className="px-5 py-3.5 font-normal">Feature</th>
                   <th className="px-5 py-3.5 font-normal">Free</th>
                   <th className="bg-accent-tint/30 px-5 py-3.5 font-medium text-foreground">Pro</th>
@@ -331,14 +336,14 @@ function BillingPage() {
       <section>
         <SectionLabel>Billing & payment</SectionLabel>
         {account && account.planId !== "free" ? (
-          <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-surface p-5">
             <div className="flex items-center gap-3">
-              <CreditCard className="size-5 text-text-subtle" />
+              <CreditCard className="size-5 text-text-muted" />
               <div>
                 <p className="text-[14px] text-foreground">
                   Payment method, invoices & cancellation
                 </p>
-                <p className="text-[13px] text-text-subtle">
+                <p className="text-[13px] text-text-muted">
                   Manage everything through Polar's billing portal.
                 </p>
               </div>
@@ -348,9 +353,9 @@ function BillingPage() {
             </Button>
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-border bg-surface px-5 py-10 text-center">
+          <div className="rounded-3xl bg-surface p-5">
             <p className="text-[14px] text-foreground">No payment method on file</p>
-            <p className="mt-1 text-[13px] text-text-subtle">
+            <p className="mt-1 text-[13px] text-text-muted">
               Payment method, invoices and cancellation are managed here once you're on a paid plan.
             </p>
           </div>

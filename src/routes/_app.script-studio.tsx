@@ -4,28 +4,28 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-  FileText,
   Download,
-  Sparkles,
-  GripVertical,
   RefreshCw,
   Wand2,
   ArrowRightLeft,
   Maximize2,
   Minimize2,
   Rows3,
+  SlidersHorizontal,
 } from "lucide-react";
-import { EmptyState, PageHeader, SectionLabel } from "@/components/app/primitives";
+import { PagePanel, PagePanelButton } from "@/components/app/page-panel";
+import { SectionLabel } from "@/components/app/primitives";
 import {
   ChipGroup,
-  AiNotice,
+  Composer,
   CostHint,
   Field,
   GeneratingState,
   OptionCard,
-  Panel,
-  PlatformGuidance,
+  MoreOptions,
   PlatformPicker,
+  PlatformTips,
+  RecentWork,
   usePlatform,
 } from "@/components/app/studio-kit";
 import { tones, languages } from "@/lib/creator-data";
@@ -219,8 +219,10 @@ function ScriptStudioPage() {
     onSuccess: (result) => {
       setScriptOptions(result.options);
       setHasGenerated(true);
-      setSelectedOption(null);
-      setSections([]);
+      // One script: open it straight away. Several: let the user choose.
+      const only = result.options.length === 1 ? result.options[0] : undefined;
+      setSelectedOption(only?.key ?? null);
+      setSections(only?.sections ?? []);
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
     onError: (error) =>
@@ -228,10 +230,6 @@ function ScriptStudioPage() {
         error instanceof Error ? error.message : "Couldn't generate a script. Try again.",
       ),
   });
-
-  const handleGenerate = () => {
-    generateMutation.mutate();
-  };
 
   const handleSelectOption = (key: string) => {
     const option = scriptOptions.find((o) => o.key === key);
@@ -294,6 +292,11 @@ function ScriptStudioPage() {
     rewriteMutation.mutate({ key, action: rewriteActionFor(key), targets: sections });
   };
 
+  const balance = planUnlimited ? undefined : creditAccount?.balance;
+  const cannotAfford = (credits: number) => balance !== undefined && balance < credits;
+  const toneCost = scriptRewriteCost("tone-x") * Math.max(sections.length, 1);
+  const selected = scriptOptions.find((o) => o.key === selectedOption);
+
   const fullText = sections.map((s) => s.text).join(" ");
   const stats = useMemo(() => {
     const words = fullText.trim() ? fullText.trim().split(/\s+/).length : 0;
@@ -332,100 +335,64 @@ function ScriptStudioPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader
-        eyebrow="Create"
-        title="Script Studio"
-        description="Draft, structure and refine long-form scripts with an editor built for spoken words."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" disabled={sections.length === 0}>
-                  <Download className="size-3.5" />
-                  Export
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={exportMarkdown}>Markdown</DropdownMenuItem>
-                <DropdownMenuItem onClick={exportPlainText}>Plain text</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        }
-      />
-
-      <Input
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="h-11 border-none bg-transparent px-0 text-[20px] font-medium tracking-[-0.01em] text-foreground shadow-none focus-visible:ring-0"
-        placeholder="Untitled script"
-      />
-
-      <div className="space-y-6">
-        <Panel title="Script inputs" bodyClassName="space-y-6">
-          <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2 xl:grid-cols-4">
-            <Field label="Topic / idea" className="sm:col-span-2">
-              <Textarea
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="What is this script about?"
-                className="min-h-[84px] bg-surface-2 text-[13px]"
-              />
-            </Field>
-            <Field label="Platform">
-              <PlatformPicker value={platformId} onChange={handlePlatformChange} />
-            </Field>
-            <Field label="Audience">
-              <Input
-                value={audience}
-                onChange={(e) => setAudience(e.target.value)}
-                placeholder="e.g. early-stage creators"
-                className="h-9 bg-surface-2 text-[13px]"
-              />
-            </Field>
-            <Field label="Content type">
-              <Select value={contentType} onValueChange={setContentType}>
-                <SelectTrigger aria-label="Content type" className="h-9 bg-surface-2 text-[13px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {platform.contentTypes.map((c) => (
-                    <SelectItem key={c} value={c}>
-                      {c}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Tone">
-              <Select value={tone} onValueChange={setTone}>
-                <SelectTrigger aria-label="Tone" className="h-9 bg-surface-2 text-[13px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {tones.map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+      <PagePanel title="Script options">
+        <div className="space-y-5">
+          <PlatformPicker value={platformId} onChange={handlePlatformChange} />
+          <Field label="Content type">
+            <Select value={contentType} onValueChange={setContentType}>
+              <SelectTrigger aria-label="Content type">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {platform.contentTypes.map((o) => (
+                  <SelectItem key={o} value={o}>
+                    {o}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Length">
+            <ChipGroup options={platform.durations} value={duration} onChange={setDuration} />
+          </Field>
+          <Field label="Tone">
+            <Select value={tone} onValueChange={setTone}>
+              <SelectTrigger aria-label="Tone">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {tones.map((o) => (
+                  <SelectItem key={o} value={o}>
+                    {o}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label="Audience">
+            <Input
+              aria-label="Audience"
+              value={audience}
+              onChange={(e) => setAudience(e.target.value)}
+              placeholder="e.g. early-stage creators"
+            />
+          </Field>
+          <MoreOptions>
             <Field label="Language">
               <Select value={language} onValueChange={setLanguage}>
-                <SelectTrigger aria-label="Language" className="h-9 bg-surface-2 text-[13px]">
+                <SelectTrigger aria-label="Language">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {languages.map((l) => (
-                    <SelectItem key={l} value={l}>
-                      {l}
+                  {languages.map((o) => (
+                    <SelectItem key={o} value={o}>
+                      {o}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
-            <Field label={`Creativity — ${creativity[0]}%`}>
+            <Field label={`Creativity: ${creativity[0]}%`}>
               <Slider
                 aria-label="Creativity"
                 value={creativity}
@@ -434,229 +401,210 @@ function ScriptStudioPage() {
                 step={5}
               />
             </Field>
-            <Field label="Target duration" className="sm:col-span-2 xl:col-span-2">
-              <ChipGroup options={platform.durations} value={duration} onChange={setDuration} />
-            </Field>
-            <div className="flex items-center justify-between rounded-lg border border-border bg-surface-2 px-3 py-2.5 sm:col-span-2 xl:col-span-2">
-              <span className="text-[12px] text-text-muted">Generate 3 options</span>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <span className="text-[13px] font-medium text-foreground">Write 3 options</span>
               <PaidFeatureLock enabled={canMultiOption} label="multi-option generate">
                 <Switch
-                  aria-label="Generate 3 options"
-                  checked={multiOption}
+                  aria-label="Write 3 options"
+                  checked={effectiveMultiOption}
                   onCheckedChange={setMultiOption}
                   disabled={!canMultiOption}
                 />
               </PaidFeatureLock>
             </div>
-          </div>
-
-          <PlatformGuidance platform={platform} />
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-5">
-            <CostHint
-              credits={scriptGenerateCost(effectiveMultiOption)}
-              balance={planUnlimited ? undefined : creditAccount?.balance}
-            />
-            {generateMutation.isPending ? (
-              <GeneratingState label="Drafting script options" />
-            ) : (
-              <Button
-                onClick={handleGenerate}
-                disabled={
-                  !topic.trim() ||
-                  (creditAccount && !planUnlimited
-                    ? creditAccount.balance < scriptGenerateCost(effectiveMultiOption)
-                    : false)
-                }
-              >
-                <Sparkles className="size-3.5" />
-                Generate
-              </Button>
-            )}
-          </div>
-          <AiNotice className="mt-3" />
-        </Panel>
-
-        <div className="space-y-6">
-          {!hasGenerated && !generateMutation.isPending ? (
-            <EmptyState
-              icon={FileText}
-              title="No script yet"
-              description="Fill in the inputs on the left and generate to see script options here."
-            />
-          ) : null}
-
-          {generateMutation.isPending ? (
-            <Panel title="Generating options">
-              <GeneratingState label="Writing hook, beats and CTA" />
-            </Panel>
-          ) : null}
-
-          {hasGenerated && !generateMutation.isPending ? (
-            <>
-              <section>
-                <SectionLabel>Generated options</SectionLabel>
-                <div className="grid gap-4 md:grid-cols-3">
-                  {scriptOptions.map((option) => (
-                    <OptionCard
-                      key={option.key}
-                      label={option.label}
-                      title={option.sections[0]?.text ?? ""}
-                      recommended={option.recommended}
-                      selected={selectedOption === option.key}
-                      onSelect={() => handleSelectOption(option.key)}
-                      meta={`${platform.label} · ${duration}`}
-                    >
-                      <p className="mt-2 line-clamp-3 text-[12px] leading-relaxed text-text-muted">
-                        {option.sections[2]?.text}
-                      </p>
-                      {option.rationale ? (
-                        <p className="mt-3 text-[11px] leading-relaxed text-accent-brand">
-                          {option.rationale}
-                        </p>
-                      ) : null}
-                    </OptionCard>
-                  ))}
-                </div>
-              </section>
-
-              {selectedOption ? (
-                <div className="space-y-6">
-                  {/* AI ACTIONS TOOLBAR */}
-                  <Panel title="AI actions" bodyClassName="p-3">
-                    <TooltipProvider delayDuration={200}>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {aiActions.map((a) => {
-                          // Toolbar actions rewrite every current section at
-                          // once (see rewriteMutation's Promise.all over
-                          // `sections`), so the real charge is per-section
-                          // cost x section count, not the flat per-section
-                          // number -- shown accurately here since it's now a
-                          // real deduction, not just a cosmetic estimate.
-                          const totalCost = a.credits * Math.max(sections.length, 1);
-                          const insufficient =
-                            creditAccount && !planUnlimited
-                              ? creditAccount.balance < totalCost
-                              : false;
-                          return (
-                            <Tooltip key={a.key}>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => runAction(a.key)}
-                                  disabled={processingAction === a.key || insufficient}
-                                >
-                                  {processingAction === a.key ? (
-                                    <RefreshCw className="size-3.5 animate-spin" />
-                                  ) : (
-                                    <a.icon className="size-3.5" />
-                                  )}
-                                  {a.label}
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <CostHint
-                                  credits={totalCost}
-                                  balance={planUnlimited ? undefined : creditAccount?.balance}
-                                />
-                              </TooltipContent>
-                            </Tooltip>
-                          );
-                        })}
-
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div>
-                              <DropdownMenu open={tonePickerOpen} onOpenChange={setTonePickerOpen}>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={
-                                      creditAccount && !planUnlimited
-                                        ? creditAccount.balance <
-                                          scriptRewriteCost("tone-x") * Math.max(sections.length, 1)
-                                        : false
-                                    }
-                                  >
-                                    <Rows3 className="size-3.5" />
-                                    Change tone
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="start">
-                                  {tones.map((t) => (
-                                    <DropdownMenuItem
-                                      key={t}
-                                      onClick={() => runAction(`tone-${t}`)}
-                                    >
-                                      {t}
-                                    </DropdownMenuItem>
-                                  ))}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <CostHint
-                              credits={scriptRewriteCost("tone-x") * Math.max(sections.length, 1)}
-                              balance={planUnlimited ? undefined : creditAccount?.balance}
-                            />
-                          </TooltipContent>
-                        </Tooltip>
-                      </div>
-                    </TooltipProvider>
-                  </Panel>
-
-                  <Panel title="Editor" bodyClassName="p-5">
-                    <div className="grid gap-4 lg:grid-cols-2">
-                      {sections.map((s) => (
-                        <div
-                          key={s.id}
-                          className="rounded-lg border border-border bg-surface-2 p-4"
-                        >
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2">
-                              <GripVertical className="size-3.5 text-text-subtle" />
-                              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                                {s.label}
-                              </span>
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 px-2 text-[11px] text-text-muted"
-                              onClick={() => runAction(`section-${s.id}`)}
-                            >
-                              {processingAction === `section-${s.id}` ? (
-                                <RefreshCw className="size-3 animate-spin" />
-                              ) : (
-                                <RefreshCw className="size-3" />
-                              )}
-                              Regenerate section
-                            </Button>
-                          </div>
-                          <Textarea
-                            value={s.text}
-                            onChange={(e) => updateSection(s.id, e.target.value)}
-                            className="min-h-[70px] bg-surface text-[13px]"
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-border-subtle pt-4 font-mono text-[11px] text-text-subtle">
-                      <span>{stats.words} words</span>
-                      <span>{stats.chars} characters</span>
-                      <span>~{stats.minutes} min estimated</span>
-                    </div>
-                  </Panel>
-                </div>
-              ) : null}
-            </>
-          ) : null}
+          </MoreOptions>
         </div>
-      </div>
+      </PagePanel>
+
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-[28px] font-medium tracking-[-0.03em] sm:text-[32px]">Script Studio</h1>
+        <PagePanelButton>
+          <SlidersHorizontal />
+          Options
+        </PagePanelButton>
+      </header>
+
+      <Composer
+        summary={[platform.label, contentType, duration, tone]}
+        credits={scriptGenerateCost(effectiveMultiOption)}
+        balance={balance}
+        busy={generateMutation.isPending}
+        disabled={!topic.trim()}
+        action="Write script"
+        onGenerate={() => generateMutation.mutate()}
+      >
+        <label htmlFor="script-topic" className="text-[13px] font-medium text-foreground">
+          What is this script about?
+        </label>
+        <Textarea
+          id="script-topic"
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          placeholder="e.g. Three mistakes new creators make in their first month"
+          className="mt-2 min-h-[92px] text-[16px] md:text-[16px]"
+        />
+      </Composer>
+
+      {generateMutation.isPending ? (
+        <GeneratingState label="Writing hook, beats and CTA" />
+      ) : !hasGenerated ? (
+        <div className="grid items-start gap-8">
+          <RecentWork
+            feature="script-studio"
+            operations={["script.generate"]}
+            title="Recent scripts"
+          />
+          <PlatformTips platform={platform} />
+        </div>
+      ) : (
+        <>
+          {scriptOptions.length > 1 ? (
+            <section>
+              <SectionLabel>Choose a version</SectionLabel>
+              <div className="grid gap-4 md:grid-cols-3">
+                {scriptOptions.map((option) => (
+                  <OptionCard
+                    key={option.key}
+                    label={option.label}
+                    title={option.sections[0]?.text ?? ""}
+                    recommended={option.recommended}
+                    selected={selectedOption === option.key}
+                    onSelect={() => handleSelectOption(option.key)}
+                  >
+                    <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-text-muted">
+                      {option.sections[2]?.text}
+                    </p>
+                    {option.rationale ? (
+                      <p className="mt-3 text-[13px] leading-relaxed text-accent-brand">
+                        {option.rationale}
+                      </p>
+                    ) : null}
+                  </OptionCard>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {selected ? (
+            <section aria-label="Editor" className="rounded-3xl bg-surface">
+              <div className="flex items-center gap-3 px-4 pt-4 sm:px-6">
+                <Input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  aria-label="Script title"
+                  className="h-11 border-none bg-transparent px-0 text-[20px] font-medium tracking-[-0.01em] md:text-[20px]"
+                  placeholder="Untitled script"
+                />
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <Download />
+                      Export
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={exportMarkdown}>Markdown</DropdownMenuItem>
+                    <DropdownMenuItem onClick={exportPlainText}>Plain text</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              {scriptOptions.length === 1 && selected.rationale ? (
+                <p className="px-4 text-[13px] text-text-muted sm:px-6">{selected.rationale}</p>
+              ) : null}
+
+              <TooltipProvider delayDuration={200}>
+                <div
+                  role="group"
+                  aria-label="Change the whole script"
+                  className="mt-3 grid grid-cols-3 items-center gap-1 border-y sm:flex sm:flex-wrap [&_button]:max-sm:gap-1.5 [&_button]:max-sm:px-0 [&_button]:max-sm:text-[13px] border-border-subtle px-2 py-2 sm:px-4"
+                >
+                  {aiActions.map((a) => {
+                    // These rewrite every section, so the price is per section.
+                    const cost = a.credits * Math.max(sections.length, 1);
+                    return (
+                      <Tooltip key={a.key}>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            onClick={() => runAction(a.key)}
+                            disabled={processingAction === a.key || cannotAfford(cost)}
+                          >
+                            {processingAction === a.key ? (
+                              <RefreshCw className="animate-spin" />
+                            ) : (
+                              <a.icon />
+                            )}
+                            {a.label}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <CostHint credits={cost} balance={balance} />
+                        </TooltipContent>
+                      </Tooltip>
+                    );
+                  })}
+                  <DropdownMenu open={tonePickerOpen} onOpenChange={setTonePickerOpen}>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        disabled={cannotAfford(toneCost)}
+                        aria-label={`Change tone, ${toneCost} credits`}
+                      >
+                        <Rows3 />
+                        Change tone
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <div className="px-2 py-1.5">
+                        <CostHint credits={toneCost} balance={balance} />
+                      </div>
+                      {tones.map((t) => (
+                        <DropdownMenuItem key={t} onClick={() => runAction(`tone-${t}`)}>
+                          {t}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+              </TooltipProvider>
+
+              <div className="divide-y divide-border-subtle px-4 sm:px-6">
+                {sections.map((s) => (
+                  <div
+                    key={s.id}
+                    className="grid gap-x-6 gap-y-1 py-5 md:grid-cols-[120px_minmax(0,1fr)_auto]"
+                  >
+                    <h3 className="pt-2 text-[13px] font-medium text-text-muted">{s.label}</h3>
+                    <Textarea
+                      aria-label={s.label}
+                      value={s.text}
+                      onChange={(e) => updateSection(s.id, e.target.value)}
+                      className="field-sizing-content min-h-[44px] resize-none border-none bg-transparent px-2 text-[16px] leading-relaxed md:text-[16px]"
+                    />
+                    <Button
+                      variant="ghost"
+                      className="justify-self-start text-text-muted"
+                      onClick={() => runAction(`section-${s.id}`)}
+                      disabled={processingAction === `section-${s.id}`}
+                      aria-label={`Regenerate section: ${s.label}`}
+                    >
+                      <RefreshCw
+                        className={
+                          processingAction === `section-${s.id}` ? "animate-spin" : undefined
+                        }
+                      />
+                      Regenerate
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <p className="border-t border-border-subtle px-4 py-4 text-[13px] text-text-muted sm:px-6">
+                {stats.words} words · {stats.chars} characters · about {stats.minutes} min
+              </p>
+            </section>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }

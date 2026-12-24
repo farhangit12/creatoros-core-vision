@@ -344,9 +344,8 @@ function ProfilePage() {
   const joined = profile ? format(profile.createdAt, "MMMM yyyy") : "";
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
-        eyebrow="Account"
         title="Profile"
         description="How you appear across CreatorOS."
         actions={
@@ -395,14 +394,14 @@ function ProfilePage() {
       {saved ? (
         <p
           role="status"
-          className="flex items-center gap-2 rounded-lg border border-success/25 bg-success/10 px-3 py-2 text-[13px] text-foreground"
+          className="flex items-center gap-2 rounded-2xl bg-success/10 px-3 py-2 text-[13px] text-foreground"
         >
           <Check className="size-4 text-success" /> Profile updated
         </p>
       ) : null}
 
       {isLoading ? (
-        <section className="flex flex-col gap-6 rounded-2xl border border-border bg-surface p-7 sm:flex-row sm:items-center">
+        <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-surface p-6">
           <WireLine className="size-16 shrink-0 rounded-2xl" />
           <div className="min-w-0 flex-1 space-y-2">
             <WireLine className="h-5 w-48" />
@@ -410,7 +409,7 @@ function ProfilePage() {
           </div>
         </section>
       ) : (
-        <section className="flex flex-col gap-6 rounded-2xl border border-border bg-surface p-7 sm:flex-row sm:items-center">
+        <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-surface p-6">
           {profile?.image ? (
             <img
               src={toAvatarUrl(profile.image, 128)}
@@ -418,12 +417,12 @@ function ProfilePage() {
               className="size-16 shrink-0 rounded-2xl object-cover"
             />
           ) : (
-            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface-3 font-mono text-[18px] text-foreground">
+            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface-3 text-[18px] tabular-nums text-foreground">
               {initialsFor(displayName)}
             </span>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="text-[20px] font-medium tracking-[-0.02em] text-foreground">
+          <div className="min-w-0 flex-1 basis-[180px]">
+            <p className="truncate text-[20px] font-medium tracking-[-0.02em] text-foreground">
               {displayName}
             </p>
             <p className="mt-1 text-[13px] text-text-muted">
@@ -479,7 +478,7 @@ function ProfilePage() {
       <section>
         <SectionLabel>Profile information</SectionLabel>
         {isLoading ? (
-          <div className="grid gap-6 rounded-xl border border-border bg-surface p-7 md:grid-cols-2">
+          <div className="grid gap-6 rounded-3xl bg-surface p-7 md:grid-cols-2">
             {Array.from({ length: 4 }, (_, i) => (
               <div key={i} className="space-y-2">
                 <WireLine className="h-3 w-20" />
@@ -488,7 +487,7 @@ function ProfilePage() {
             ))}
           </div>
         ) : (
-          <div className="grid gap-6 rounded-xl border border-border bg-surface p-7 md:grid-cols-2">
+          <div className="grid gap-6 rounded-3xl bg-surface p-7 md:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="fullname">Full name</Label>
               <Input
@@ -514,7 +513,7 @@ function ProfilePage() {
               ) : editing &&
                 profile &&
                 email.trim().toLowerCase() !== profile.email.toLowerCase() ? (
-                <p className="text-xs text-text-subtle">
+                <p className="text-xs text-text-muted">
                   You'll need to confirm this from a link sent to the new address before it takes
                   effect.
                 </p>
@@ -526,6 +525,7 @@ function ProfilePage() {
                 id="role"
                 className="h-10"
                 value={role}
+                placeholder={editing ? "" : "Not set"}
                 onChange={(e) => setRole(e.target.value)}
                 disabled={!editing}
               />
@@ -536,6 +536,7 @@ function ProfilePage() {
                 id="site"
                 className="h-10"
                 value={website}
+                placeholder={editing ? "" : "Not set"}
                 onChange={(e) => setWebsite(e.target.value)}
                 disabled={!editing}
               />
@@ -547,6 +548,7 @@ function ProfilePage() {
                 rows={3}
                 disabled={!editing}
                 value={bio}
+                placeholder={editing ? "" : "Not set"}
                 onChange={(e) => setBio(e.target.value)}
               />
             </div>
@@ -556,13 +558,13 @@ function ProfilePage() {
 
       <section>
         <SectionLabel>Security</SectionLabel>
-        <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
+        <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
           <li className="flex items-center justify-between gap-4 px-5 py-4">
             <span className="flex min-w-0 items-center gap-3">
-              <KeyRound className="size-4 shrink-0 text-text-subtle" />
+              <KeyRound className="size-4 shrink-0 text-text-muted" />
               <span className="min-w-0">
                 <span className="block text-[14px] text-foreground">Password</span>
-                <span className="text-[13px] text-text-subtle">
+                <span className="text-[13px] text-text-muted">
                   Change the password for this account
                 </span>
               </span>
@@ -574,9 +576,7 @@ function ProfilePage() {
               <LogOut className="size-4 shrink-0 text-danger" />
               <span className="min-w-0">
                 <span className="block text-[14px] text-foreground">Sign out</span>
-                <span className="text-[13px] text-text-subtle">
-                  End this session on all devices
-                </span>
+                <span className="text-[13px] text-text-muted">End this session on all devices</span>
               </span>
             </span>
             <Button

@@ -41,6 +41,8 @@ export function applyTheme(setting: ThemeSetting) {
  * used here -- this string has to stand alone since it runs before any app
  * code loads. Only reads the cached theme when "Preferences" cookies were
  * actually accepted; otherwise it defaults to dark, matching applyTheme's
- * refusal to persist without consent.
+ * refusal to persist without consent. It tags weak devices (data-lite) so
+ * slow background motion stays off there. On the landing page it also asks for
+ * that theme's hero picture early (the file names match styles.css).
  */
-export const THEME_INIT_SCRIPT = `(function(){try{var consent=localStorage.getItem("creatoros-cookie-consent");var s=consent==="accepted"?(localStorage.getItem("creatoros-theme")||"dark"):"dark";var r=s;if(s==="system"){r=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}if(r==="light"){document.documentElement.classList.add("light");}}catch(e){}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var n=navigator;if((n.hardwareConcurrency||8)<=4||(n.deviceMemory||8)<=4||(n.connection&&n.connection.saveData))document.documentElement.setAttribute("data-lite","");var peak=function(r){return "/hero/peak-"+(r==="light"?"day":"night")+(window.matchMedia("(max-width: 767px)").matches?"-phone":"")+".avif";};var consent=localStorage.getItem("creatoros-cookie-consent");var d=/^\\/(login|signup|forgot-password|reset-password)?\\/?$/.test(location.pathname)?"system":"dark";var s=consent==="accepted"?(localStorage.getItem("creatoros-theme")||d):d;var r=s;if(s==="system"){r=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";}if(r==="light"){document.documentElement.classList.add("light");}if(location.pathname==="/"){var l=document.createElement("link");l.rel="preload";l.as="image";l.type="image/avif";l.setAttribute("fetchpriority","high");l.href=peak(r);document.head.appendChild(l);}}catch(e){}})();`;

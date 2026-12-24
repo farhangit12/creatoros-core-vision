@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { use, useEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ChatStreamUnavailableError, streamChatMessage } from "@/lib/chat-stream-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
-  MessagesSquare,
   Plus,
   Search,
   Pin,
@@ -26,7 +25,7 @@ import {
   Image as ImageIcon,
   Loader2,
 } from "lucide-react";
-import { EmptyState } from "@/components/app/primitives";
+import { PagePanel, PagePanelButton, PagePanelContext } from "@/components/app/page-panel";
 import { AiNotice, CostHint, GeneratingState } from "@/components/app/studio-kit";
 import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
@@ -214,7 +213,7 @@ function ChatPageImpl() {
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [mobileRailOpen, setMobileRailOpen] = useState(false);
+  const { setOpen: closePanel } = use(PagePanelContext);
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => loadPinnedIds());
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
@@ -262,6 +261,15 @@ function ChatPageImpl() {
     void navigate({ to: "/chat", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeSearch.conversationId]);
+
+  // Words typed in the command bar: filled in here, sent only by the user.
+  const chatDraft = useRouterState({ select: (s) => s.location.state.chatDraft });
+  useEffect(() => {
+    if (!chatDraft) return;
+    setDraft(chatDraft);
+    void navigate({ to: "/chat", search: {}, replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatDraft]);
 
   const [renameTarget, setRenameTarget] = useState<ConversationRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -484,6 +492,7 @@ function ChatPageImpl() {
   }
 
   function startNewChat() {
+    closePanel(false);
     setActiveId(null);
     setPendingMessages([]);
     setPendingAttachments([]);
@@ -537,58 +546,74 @@ function ChatPageImpl() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-7rem)] min-h-[600px] gap-4">
-      {/* Left rail */}
-      <div
-        className={cn(
-          "w-[280px] shrink-0 flex-col rounded-xl border border-border bg-surface",
-          mobileRailOpen
-            ? "fixed inset-y-4 left-4 z-40 flex w-[85vw] max-w-[320px] lg:static lg:w-[280px]"
-            : "hidden lg:flex",
-        )}
-      >
-        <div className="flex items-center justify-between gap-2 border-b border-border-subtle p-3">
-          <Button size="sm" className="flex-1 justify-start gap-2" onClick={startNewChat}>
-            <Plus className="size-4" />
-            New chat
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setMobileRailOpen(false)}
-            aria-label="Close chat list"
-          >
-            <X className="size-4" />
-          </Button>
-        </div>
-        <div className="border-b border-border-subtle p-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-text-subtle" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search chats"
-              className="h-8 pl-8 text-[12px]"
-            />
+    <div className="flex h-[calc(100dvh-9.5rem)] min-h-[560px] gap-4">
+      <PagePanel title="Chats">
+        <Button size="lg" className="w-full" onClick={startNewChat}>
+          <Plus />
+          New chat
+        </Button>
+        {active ? (
+          <div role="group" aria-label="This chat" className="mt-4">
+            <p className="mb-1.5 px-1 text-[12px] text-text-muted">This chat</p>
+            <div className="grid grid-cols-3 gap-1">
+              <Button
+                variant="ghost"
+                className="gap-1.5 px-1 text-[13px]"
+                onClick={exportConversation}
+                disabled={messages.length === 0}
+              >
+                <Download />
+                Export
+              </Button>
+              <Button
+                variant="ghost"
+                className="gap-1.5 px-1 text-[13px]"
+                onClick={() => setClearConfirmOpen(true)}
+                disabled={messages.length === 0}
+              >
+                <Eraser />
+                Clear
+              </Button>
+              <Button
+                variant="ghost"
+                className="gap-1.5 px-1 text-[13px] text-danger hover:text-danger"
+                onClick={() => setDeleteTarget(active)}
+              >
+                <Trash2 />
+                Delete
+              </Button>
+            </div>
           </div>
+        ) : null}
+        <div className="relative mt-4">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search chats"
+            placeholder="Search chats"
+            className="pl-9"
+          />
         </div>
-        <div className="flex-1 space-y-4 overflow-y-auto p-3">
+        <div className="mt-4 space-y-4">
+          {filtered.length === 0 ? (
+            <p className="px-1 text-[13px] text-text-muted">
+              {search ? "No chat matches that." : "Your chats will be kept here."}
+            </p>
+          ) : null}
           {groups.map((group) => {
             const items = filtered.filter((c) => c.group === group);
             if (items.length === 0) return null;
             return (
               <div key={group}>
-                <p className="mb-1.5 px-1 font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                  {group}
-                </p>
+                <p className="mb-1.5 px-1 text-[12px] text-text-muted">{group}</p>
                 <div className="space-y-0.5">
                   {items.map((c) => (
                     <div
                       key={c.id}
                       className={cn(
-                        "group flex items-start gap-1 rounded-lg px-2 py-2 text-left transition-colors duration-150",
-                        c.id === activeId ? "bg-surface-2" : "hover:bg-surface-2/60",
+                        "group flex items-center gap-1 rounded-xl px-3 py-2 text-left transition-colors duration-150",
+                        c.id === activeId ? "bg-accent-tint" : "hover:bg-surface-2/60",
                       )}
                     >
                       <button
@@ -597,7 +622,7 @@ function ChatPageImpl() {
                           setActiveId(c.id);
                           setPendingMessages([]);
                           setVisuallyStopped(false);
-                          setMobileRailOpen(false);
+                          closePanel(false);
                         }}
                         className="min-w-0 flex-1 text-left"
                       >
@@ -609,7 +634,7 @@ function ChatPageImpl() {
                             {c.title ?? "New chat"}
                           </p>
                         </div>
-                        <p className="mt-0.5 font-mono text-[10px] text-text-subtle">
+                        <p className="mt-0.5 text-[12px] text-text-muted">
                           {formatRelativeTime(c.updatedAt)}
                         </p>
                       </button>
@@ -618,7 +643,7 @@ function ChatPageImpl() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="size-6 shrink-0 opacity-0 group-hover:opacity-100"
+                            className="size-8 shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100"
                             aria-label={`More options for ${c.title ?? "New chat"}`}
                           >
                             <MoreHorizontal className="size-3.5" />
@@ -659,71 +684,42 @@ function ChatPageImpl() {
             );
           })}
         </div>
-      </div>
-      {mobileRailOpen ? (
-        <div
-          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
-          onClick={() => setMobileRailOpen(false)}
-        />
-      ) : null}
-
-      {/* Main column */}
-      <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-border bg-surface">
-        <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-3.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden"
-              onClick={() => setMobileRailOpen(true)}
-              aria-label="Open chat list"
-            >
-              <Menu className="size-4" />
-            </Button>
-            <div className="min-w-0">
-              <p className="truncate text-[14px] font-medium text-foreground">
-                {active?.title ?? "New chat"}
-              </p>
-            </div>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon" disabled={!active} aria-label="Chat options">
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={exportConversation} disabled={messages.length === 0}>
-                <Download className="mr-2 size-3.5" /> Export conversation
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => setClearConfirmOpen(true)}
-                disabled={messages.length === 0}
-              >
-                <Eraser className="mr-2 size-3.5" /> Clear messages
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-danger focus:text-danger"
-                onClick={() => active && setDeleteTarget(active)}
-              >
-                <Trash2 className="mr-2 size-3.5" /> Delete chat
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+      </PagePanel>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center justify-between gap-3 pb-2">
+          <h1 className="truncate text-[20px] font-medium tracking-[-0.02em]">
+            {active?.title ?? "New chat"}
+          </h1>
+          <PagePanelButton>
+            <Menu />
+            Chats
+          </PagePanelButton>
+        </header>
 
         <div
-          className="flex-1 space-y-5 overflow-y-auto px-5 py-6"
+          className="mx-auto flex w-full max-w-[860px] flex-1 flex-col gap-5 overflow-y-auto py-4"
           tabIndex={0}
           role="region"
           aria-label="Messages"
         >
           {messages.length === 0 ? (
-            <EmptyState
-              icon={MessagesSquare}
-              title="Start a new conversation"
-              description="Ask for hooks, rewrites, outlines or research — CreatorOS keeps your brand voice in context."
-            />
+            <div className="mt-auto pb-2">
+              <p className="text-[26px] font-medium tracking-[-0.03em] text-foreground sm:text-[32px]">
+                What do you want to work on?
+              </p>
+              <div className="mt-6 grid gap-2 sm:grid-cols-2">
+                {suggestedPrompts.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setDraft(p)}
+                    className="min-h-14 cursor-pointer rounded-2xl bg-surface px-4 py-3 text-left text-[14px] text-foreground transition-colors duration-150 hover:bg-surface-3"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
           ) : (
             messages.map((m, i) => {
               const precedingUserMessage = m.role === "assistant" ? messages[i - 1] : undefined;
@@ -740,7 +736,7 @@ function ChatPageImpl() {
                                 href={a.url}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2 py-1 text-[11px] text-text-muted transition-colors hover:border-accent-brand/40 hover:text-foreground"
+                                className="inline-flex items-center gap-1.5 rounded-2xl bg-surface-2 px-2 py-1 text-[12px] text-text-muted transition-colors hover:border-accent-brand/40 hover:text-foreground"
                               >
                                 {a.mimeType.startsWith("image/") ? (
                                   <ImageIcon className="size-3" />
@@ -753,15 +749,15 @@ function ChatPageImpl() {
                           </div>
                         ) : null}
                         {m.content ? (
-                          <div className="rounded-xl bg-primary px-4 py-2.5 text-[13px] leading-relaxed text-primary-foreground">
+                          <div className="rounded-3xl bg-primary px-4 py-2.5 text-[15px] leading-relaxed text-primary-foreground">
                             {m.content}
                           </div>
                         ) : null}
-                        <div className="mt-1 flex justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                        <div className="mt-1 flex justify-end opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
                           <button
                             type="button"
                             onClick={() => setDraft(m.content)}
-                            className="inline-flex items-center gap-1 text-[11px] text-text-subtle hover:text-foreground"
+                            className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-foreground"
                           >
                             <Pencil className="size-3" /> Edit prompt
                           </button>
@@ -770,10 +766,10 @@ function ChatPageImpl() {
                     </div>
                   ) : (
                     <div className="max-w-[85%]">
-                      <p className="whitespace-pre-line text-[13px] leading-relaxed text-foreground">
+                      <p className="whitespace-pre-line text-[15px] leading-relaxed text-foreground">
                         {m.content}
                       </p>
-                      <div className="mt-1.5 flex items-center gap-3 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                      <div className="mt-1.5 flex items-center gap-3 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
                         <button
                           type="button"
                           onClick={() => {
@@ -782,7 +778,7 @@ function ChatPageImpl() {
                               () => toast.error("Couldn't copy — check clipboard permissions."),
                             );
                           }}
-                          className="inline-flex items-center gap-1 text-[11px] text-text-subtle hover:text-foreground"
+                          className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-foreground"
                         >
                           <Copy className="size-3" /> Copy
                         </button>
@@ -804,7 +800,7 @@ function ChatPageImpl() {
                                 ...(toneValue ? { tone: toneValue } : {}),
                               });
                             }}
-                            className="inline-flex items-center gap-1 text-[11px] text-text-subtle hover:text-foreground disabled:opacity-50"
+                            className="inline-flex items-center gap-1 text-[12px] text-text-muted hover:text-foreground disabled:opacity-50"
                           >
                             <RefreshCcw className="size-3" /> Regenerate
                           </button>
@@ -827,29 +823,14 @@ function ChatPageImpl() {
           ) : null}
         </div>
 
-        {messages.length === 0 && !isGenerating ? (
-          <div className="flex flex-wrap gap-2 px-5 pb-3">
-            {suggestedPrompts.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setDraft(p)}
-                className="rounded-lg border border-border bg-surface-2 px-3 py-1.5 text-[12px] text-text-muted transition-colors duration-150 hover:border-accent-brand/40 hover:text-foreground"
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="border-t border-border-subtle p-4">
-          <div className="rounded-xl border border-border bg-surface-2 p-3">
+        <div className="mx-auto w-full max-w-[860px] pt-2">
+          <div className="glass rounded-3xl p-3 sm:p-4">
             {pendingAttachments.length > 0 ? (
               <div className="mb-2 flex flex-wrap gap-1.5">
                 {pendingAttachments.map((a) => (
                   <span
                     key={a.localId}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] text-text-muted"
+                    className="inline-flex items-center gap-1.5 rounded-2xl bg-surface px-2 py-1 text-[12px] text-text-muted"
                   >
                     {a.uploading ? (
                       <Loader2 className="size-3 animate-spin" />
@@ -862,7 +843,7 @@ function ChatPageImpl() {
                     <button
                       type="button"
                       onClick={() => removeAttachment(a.localId)}
-                      className="text-text-subtle hover:text-danger"
+                      className="text-text-muted hover:text-danger"
                       aria-label={`Remove ${a.name}`}
                     >
                       <X className="size-3" />
@@ -875,8 +856,9 @@ function ChatPageImpl() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Ask CreatorOS anything…"
-              rows={3}
-              className="resize-none border-none bg-transparent px-0 shadow-none focus-visible:ring-0"
+              rows={2}
+              aria-label="Message"
+              className="resize-none border-none bg-transparent px-1 text-[16px] focus-visible:ring-0 md:text-[16px]"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -900,7 +882,7 @@ function ChatPageImpl() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-text-subtle hover:text-foreground"
+                  className="text-text-muted hover:text-foreground"
                   onClick={() => canAttach && fileInputRef.current?.click()}
                   aria-label="Attach files"
                   disabled={!canAttach}
@@ -909,7 +891,7 @@ function ChatPageImpl() {
                 </Button>
               </PaidFeatureLock>
               <Select value={toneValue} onValueChange={setToneValue}>
-                <SelectTrigger aria-label="Tone" className="h-8 w-[140px] text-[12px]">
+                <SelectTrigger aria-label="Tone" className="w-[150px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -926,19 +908,17 @@ function ChatPageImpl() {
                   balance={planUnlimited ? undefined : creditAccount?.balance}
                 />
                 {isGenerating ? (
-                  <Button size="sm" variant="outline" onClick={stopGeneration} className="gap-1.5">
+                  <Button variant="outline" onClick={stopGeneration}>
                     <Square className="size-3.5" /> Stop
                   </Button>
                 ) : (
                   <Button
-                    size="sm"
                     onClick={handleSend}
                     disabled={
                       (!draft.trim() && pendingAttachments.length === 0) ||
                       pendingAttachments.some((a) => a.uploading) ||
                       insufficientCredits
                     }
-                    className="gap-1.5"
                   >
                     <Send className="size-3.5" /> Send
                   </Button>

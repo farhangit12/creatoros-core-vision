@@ -37,6 +37,10 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: "Rejected",
 };
 
+/** "tool_call" reads as "Tool call". */
+const sentence = (name: string) =>
+  name.charAt(0).toUpperCase() + name.slice(1).replaceAll("_", " ");
+
 function AgentsPage() {
   const queryClient = useQueryClient();
   const startFn = useServerFn(startAgentRun);
@@ -83,122 +87,128 @@ function AgentsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Intelligence"
         title="Agents"
-        description="Describe a goal. The agent can search your files and memories, and asks before it saves anything. Each planning step costs 2 credits, and a run stops after a few steps."
+        description="Give a goal. The agent searches your files and memories, and asks before it saves anything."
       />
 
-      <form
-        className="space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (trimmed) startMutation.mutate(trimmed);
-        }}
-      >
-        <Textarea
-          value={goal}
-          onChange={(event) => setGoal(event.target.value)}
-          maxLength={1000}
-          rows={3}
-          placeholder="e.g. Find what I wrote about thumbnails and remember my preferred style."
-          aria-label="Agent goal"
-        />
-        <div className="flex items-center justify-between gap-3">
-          <AiNotice />
-          <Button type="submit" disabled={!trimmed || startMutation.isPending}>
-            {startMutation.isPending ? "Running…" : "Run agent"}
-          </Button>
-        </div>
-      </form>
-
-      {activeRun ? (
-        <section className="space-y-4 rounded-xl border border-border bg-surface p-5">
-          <div>
-            <p className="text-xs text-text-subtle">
-              {STATUS_LABEL[activeRun.status] ?? activeRun.status}
-            </p>
-            <p className="mt-1 text-sm font-medium text-foreground">{activeRun.goal}</p>
-          </div>
-
-          <ol className="space-y-3">
-            {activeRun.steps.map((step) => (
-              <li
-                key={step.index}
-                className="rounded-lg border border-border-subtle p-3 text-[13px]"
-              >
-                <p className="font-medium text-foreground">
-                  {step.kind.replace("_", " ")}
-                  {step.tool ? ` · ${step.tool}` : ""}
-                </p>
-                {"input" in step ? (
-                  <pre className="mt-2 overflow-x-auto whitespace-pre-wrap text-xs text-text-muted">
-                    {JSON.stringify(step.input, null, 2)}
-                  </pre>
-                ) : null}
-                {step.output ? (
-                  <p className="mt-2 whitespace-pre-wrap text-text-muted">{step.output}</p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-
-          {activeRun.status === "awaiting_approval" && pendingApproval?.kind === "approval" ? (
-            <div className="flex items-center gap-2">
-              <Button
-                disabled={approveMutation.isPending}
-                onClick={() => approveMutation.mutate({ runId: activeRun.id, approve: true })}
-              >
-                Approve
-              </Button>
-              <Button
-                variant="outline"
-                disabled={approveMutation.isPending}
-                onClick={() => approveMutation.mutate({ runId: activeRun.id, approve: false })}
-              >
-                Reject
+      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+        <div className="min-w-0 space-y-6">
+          <form
+            className="glass space-y-3 rounded-3xl p-4 sm:p-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (trimmed) startMutation.mutate(trimmed);
+            }}
+          >
+            <Textarea
+              value={goal}
+              onChange={(event) => setGoal(event.target.value)}
+              maxLength={1000}
+              rows={3}
+              placeholder="e.g. Find what I wrote about thumbnails and remember my preferred style."
+              aria-label="Agent goal"
+            />
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[13px] text-text-muted">2 credits per planning step</p>
+              <Button type="submit" disabled={!trimmed || startMutation.isPending}>
+                {startMutation.isPending ? "Running…" : "Run agent"}
               </Button>
             </div>
-          ) : null}
+          </form>
+          <AiNotice />
 
-          {activeRun.result ? (
-            <p className="whitespace-pre-wrap border-t border-border-subtle pt-4 text-sm text-foreground">
-              {activeRun.result}
-            </p>
+          {activeRun ? (
+            <section className="space-y-4 rounded-3xl bg-surface p-5">
+              <div>
+                <p className="text-xs text-text-muted">
+                  {STATUS_LABEL[activeRun.status] ?? activeRun.status}
+                </p>
+                <p className="mt-1 text-sm font-medium text-foreground">{activeRun.goal}</p>
+              </div>
+
+              <ol className="space-y-3">
+                {activeRun.steps.map((step) => (
+                  <li key={step.index} className="rounded-2xl bg-surface-2 p-3 text-[13px]">
+                    <p className="font-medium text-foreground">
+                      {sentence(step.kind)}
+                      {step.tool ? `: ${sentence(step.tool).toLowerCase()}` : ""}
+                    </p>
+                    {"input" in step ? (
+                      <details
+                        className="mt-1 text-xs text-text-muted"
+                        open={step.kind === "approval"}
+                      >
+                        <summary className="cursor-pointer py-1">Details</summary>
+                        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap">
+                          {JSON.stringify(step.input, null, 2)}
+                        </pre>
+                      </details>
+                    ) : null}
+                    {step.output ? (
+                      <p className="mt-2 whitespace-pre-wrap text-text-muted">{step.output}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+
+              {activeRun.status === "awaiting_approval" && pendingApproval?.kind === "approval" ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    disabled={approveMutation.isPending}
+                    onClick={() => approveMutation.mutate({ runId: activeRun.id, approve: true })}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={approveMutation.isPending}
+                    onClick={() => approveMutation.mutate({ runId: activeRun.id, approve: false })}
+                  >
+                    Reject
+                  </Button>
+                </div>
+              ) : null}
+
+              {activeRun.result ? (
+                <p className="whitespace-pre-wrap border-t border-border-subtle pt-4 text-sm text-foreground">
+                  {activeRun.result}
+                </p>
+              ) : null}
+            </section>
           ) : null}
+        </div>
+        <section className="min-w-0 space-y-3">
+          <h2 className="text-[16px] font-medium text-foreground">Past runs</h2>
+          {runs.isLoading ? (
+            <p className="text-sm text-text-muted">Loading…</p>
+          ) : runs.isError ? (
+            <p className="text-sm text-danger">Couldn't load past runs.</p>
+          ) : runs.data && runs.data.length > 0 ? (
+            <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
+              {runs.data.map((run) => (
+                <li key={run.id}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left hover:bg-surface-2"
+                    onClick={() => openMutation.mutate(run.id)}
+                  >
+                    <span className="truncate text-sm text-foreground">{run.goal}</span>
+                    <span className="shrink-0 text-xs text-text-muted">
+                      {STATUS_LABEL[run.status] ?? run.status}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Bot}
+              title="No runs yet"
+              description="Your agent runs and their steps will show up here."
+            />
+          )}
         </section>
-      ) : null}
-
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium text-foreground">Past runs</h2>
-        {runs.isLoading ? (
-          <p className="text-sm text-text-muted">Loading…</p>
-        ) : runs.isError ? (
-          <p className="text-sm text-danger">Couldn't load past runs.</p>
-        ) : runs.data && runs.data.length > 0 ? (
-          <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
-            {runs.data.map((run) => (
-              <li key={run.id}>
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left hover:bg-surface-2"
-                  onClick={() => openMutation.mutate(run.id)}
-                >
-                  <span className="truncate text-sm text-foreground">{run.goal}</span>
-                  <span className="shrink-0 text-xs text-text-subtle">
-                    {STATUS_LABEL[run.status] ?? run.status}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState
-            icon={Bot}
-            title="No runs yet"
-            description="Your agent runs and their steps will show up here."
-          />
-        )}
-      </section>
+      </div>
     </div>
   );
 }

@@ -34,7 +34,9 @@ function KnowledgeBasePage() {
   const indexMutation = useMutation({
     mutationFn: (fileId: string) => indexFn({ data: { fileId } }),
     onSuccess: (result) => {
-      toast.success(`Indexed ${result.indexedChunks} passages`);
+      toast.success(
+        `Indexed ${result.indexedChunks} ${result.indexedChunks === 1 ? "passage" : "passages"}`,
+      );
       void queryClient.invalidateQueries({ queryKey: ["indexed-files"] });
     },
     onError: (error) =>
@@ -49,9 +51,13 @@ function KnowledgeBasePage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Intelligence"
         title="Knowledge Base"
-        description="Index your text and PDF files so the AI can look things up in them while you chat. Only .txt and .pdf files can be indexed. If server embeddings aren't configured, matching falls back to plain keywords."
+        description="Index a text or PDF file and the AI can look things up in it while you chat."
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/files">Add files</Link>
+          </Button>
+        }
       />
 
       {loading ? (
@@ -70,7 +76,7 @@ function KnowledgeBasePage() {
           }
         />
       ) : (
-        <ul className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border bg-surface">
+        <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
           {indexable.map((file) => {
             const chunks = chunkCounts.get(file.id) ?? 0;
             const pending = indexMutation.isPending && indexMutation.variables === file.id;
@@ -78,8 +84,10 @@ function KnowledgeBasePage() {
               <li key={file.id} className="flex items-center justify-between gap-4 px-5 py-4">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
-                  <p className="mt-1 text-xs text-text-subtle">
-                    {chunks > 0 ? `Indexed · ${chunks} passages` : "Not indexed"}
+                  <p className="mt-1 text-xs text-text-muted">
+                    {chunks > 0
+                      ? `Ready · ${chunks} ${chunks === 1 ? "passage" : "passages"}`
+                      : "Not indexed yet, so the AI can't read it"}
                   </p>
                 </div>
                 <Button

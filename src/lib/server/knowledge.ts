@@ -161,6 +161,27 @@ export const createMemory = createServerFn({ method: "POST" })
     return { id: row.id };
   });
 
+export const updateMemory = createServerFn({ method: "POST" })
+  .validator((input: unknown) => memoryContentSchema.merge(memoryIdSchema).strict().parse(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    await enforceAiRateLimit(userId);
+    const mine = and(
+      eq(aiMemory.id, data.id),
+      eq(aiMemory.userId, userId),
+      isNull(aiMemory.deletedAt),
+    );
+    // Checked first so an id that is not theirs never costs an embedding call.
+    const [found] = await db.select({ id: aiMemory.id }).from(aiMemory).where(mine).limit(1);
+    if (!found) throw new UserError("Memory not found.");
+    const embedding = (await getEmbedder().embed([data.content]))[0]!;
+    await db
+      .update(aiMemory)
+      .set({ content: data.content, embedding, updatedAt: new Date() })
+      .where(mine);
+    return { ok: true };
+  });
+
 export const deleteMemory = createServerFn({ method: "POST" })
   .validator((input: unknown) => memoryIdSchema.parse(input))
   .handler(async ({ data }) => {

@@ -36,13 +36,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function PrivacyPage() {
   return (
-    <div className="min-h-screen brand-wash">
+    <div className="horizon min-h-screen">
       <PublicNav />
 
       <main className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
-        <section className="border-b border-border-subtle py-20 sm:py-24">
-          <p className="label-eyebrow">Legal</p>
-          <h1 className="mt-5 text-[32px] font-medium tracking-[-0.02em] text-foreground">
+        <section className="mx-auto max-w-[860px] pb-8 pt-28 sm:pt-32">
+          <h1 className="text-[32px] sm:text-[40px] font-medium tracking-[-0.02em] text-foreground">
             Privacy Policy
           </h1>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
@@ -50,7 +49,7 @@ function PrivacyPage() {
           </p>
         </section>
 
-        <div className="max-w-2xl space-y-10 py-20 sm:py-24">
+        <div className="mx-auto mb-20 max-w-[860px] space-y-10 rounded-3xl bg-surface p-6 sm:p-10">
           <Section title="Who we are">
             <p>
               CreatorOS AI ("CreatorOS", "we", "us") is a workspace for planning, creating and
@@ -137,9 +136,10 @@ function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-foreground">Preferences</strong> — local storage caching
-                your theme choice so it applies instantly on your next visit. This is optional: you
-                can accept or reject it from the cookie banner shown on your first visit, or change
-                your mind at any time by clearing your browser's local storage for this site.
+                your theme choice, and whether the side panel is open, so both apply instantly on
+                your next visit. This is optional: you can accept or reject it from the cookie
+                banner shown on your first visit, or change your mind at any time by clearing your
+                browser's local storage for this site.
               </li>
             </ul>
             <p>We do not use third-party advertising or tracking cookies of any kind.</p>

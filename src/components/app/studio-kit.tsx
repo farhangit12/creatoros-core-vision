@@ -1,39 +1,23 @@
 import { useState, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { formatDistanceToNow } from "date-fns";
 import type { LucideIcon } from "lucide-react";
 import { Check, Sparkles, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SectionLabel } from "@/components/app/primitives";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { listStudioCreations } from "@/lib/server/ai/history";
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { platforms, type Platform, type PlatformId } from "@/lib/creator-data";
-
-/** A bordered panel used across studio surfaces. */
-export function Panel({
-  title,
-  aside,
-  children,
-  className,
-  bodyClassName,
-}: {
-  title?: string;
-  aside?: ReactNode;
-  children: ReactNode;
-  className?: string;
-  bodyClassName?: string;
-}) {
-  return (
-    <section className={cn("rounded-xl border border-border bg-surface", className)}>
-      {title ? (
-        <header className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-3.5">
-          <h2 className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-subtle">
-            {title}
-          </h2>
-          {aside}
-        </header>
-      ) : null}
-      <div className={cn("p-5", bodyClassName)}>{children}</div>
-    </section>
-  );
-}
 
 export function Field({
   label,
@@ -48,9 +32,9 @@ export function Field({
 }) {
   return (
     <div className={cn("space-y-2", className)}>
-      <Label className="text-[12px] text-text-muted">{label}</Label>
+      <Label className="text-[13px] font-medium text-foreground">{label}</Label>
       {children}
-      {hint ? <p className="text-[11px] text-text-subtle">{hint}</p> : null}
+      {hint ? <p className="text-[12px] text-text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -77,10 +61,10 @@ export function ChipGroup({
           onClick={() => onChange(o)}
           aria-pressed={value === o}
           className={cn(
-            "h-8 rounded-lg border px-2.5 text-[12px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+            "h-9 cursor-pointer rounded-xl px-3 text-[13px] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11",
             value === o
-              ? "border-accent-brand/40 bg-accent-tint text-foreground"
-              : "border-border bg-surface-2 text-text-muted hover:text-foreground",
+              ? "bg-accent-tint font-medium text-foreground shadow-[inset_0_0_0_1px_var(--accent-brand)]"
+              : "bg-surface-2 text-text-muted hover:bg-surface-3 hover:text-foreground",
           )}
         >
           {o}
@@ -90,40 +74,161 @@ export function ChipGroup({
   );
 }
 
-/** Platform selector + the adaptive guidance panel required by platform-aware UI. */
 export function PlatformPicker({
   value,
   onChange,
-  compact,
 }: {
   value: PlatformId;
   onChange: (v: PlatformId) => void;
-  compact?: boolean;
 }) {
   return (
-    <div className={cn("grid gap-1.5", compact ? "grid-cols-5" : "grid-cols-5")}>
-      {platforms.map((p) => (
-        <Tooltip key={p.id}>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              onClick={() => onChange(p.id)}
-              aria-pressed={value === p.id}
-              aria-label={p.label}
-              className={cn(
-                "flex h-11 items-center justify-center rounded-lg border transition-colors duration-150",
-                value === p.id
-                  ? "border-accent-brand/40 bg-accent-tint text-foreground"
-                  : "border-border bg-surface-2 text-text-subtle hover:text-foreground",
-              )}
+    <Field label={`Platform: ${platforms.find((p) => p.id === value)?.label ?? ""}`}>
+      <div className="grid grid-cols-5 gap-1 rounded-2xl bg-surface-2 p-1">
+        {platforms.map((p) => (
+          <Tooltip key={p.id}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={() => onChange(p.id)}
+                aria-pressed={value === p.id}
+                aria-label={p.label}
+                className="grid h-11 cursor-pointer place-items-center rounded-xl text-text-muted transition-colors duration-150 hover:text-foreground aria-pressed:bg-accent-tint aria-pressed:text-accent-brand"
+              >
+                <p.icon className="size-[18px]" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{p.label}</TooltipContent>
+          </Tooltip>
+        ))}
+      </div>
+    </Field>
+  );
+}
+
+/** Rarely changed options, one click away. */
+export function MoreOptions({ children }: { children: ReactNode }) {
+  // Rendered only in the browser: a tall panel has room to show everything.
+  const roomy = window.matchMedia("(min-width: 1024px) and (min-height: 860px)").matches;
+  return (
+    <Accordion type="single" collapsible {...(roomy ? { defaultValue: "more" } : {})}>
+      <AccordionItem value="more" className="border-none">
+        <AccordionTrigger className="h-11 py-0 text-[13px] text-text-muted hover:text-foreground hover:no-underline">
+          More options
+        </AccordionTrigger>
+        <AccordionContent className="space-y-5 px-0.5 pb-1 pt-2">{children}</AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+}
+
+/**
+ * The one place each studio starts: what you are making, what it costs, Generate.
+ * `summary` repeats the chosen options, so they are visible when the panel is not.
+ */
+export function Composer({
+  children,
+  summary,
+  credits,
+  balance,
+  busy,
+  disabled,
+  action = "Generate",
+  onGenerate,
+}: {
+  children: ReactNode;
+  summary: string[];
+  credits: number;
+  balance: number | undefined;
+  busy: boolean;
+  disabled: boolean;
+  action?: string;
+  onGenerate: () => void;
+}) {
+  return (
+    <div>
+      <form
+        className="glass rounded-3xl p-4 sm:p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onGenerate();
+        }}
+      >
+        {children}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <p className="min-w-0 text-[13px] text-text-muted">{summary.join(" · ")}</p>
+          <div className="ml-auto flex items-center gap-3">
+            <CostHint credits={credits} balance={balance} />
+            <Button
+              type="submit"
+              size="lg"
+              disabled={busy || disabled || (balance ?? credits) < credits}
             >
-              <p.icon className={cn("size-4.5", value === p.id && "text-accent-brand")} />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent>{p.label}</TooltipContent>
-        </Tooltip>
-      ))}
+              {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              {busy ? "Generating…" : action}
+            </Button>
+          </div>
+        </div>
+      </form>
+      <AiNotice className="mt-3 px-1" />
     </div>
+  );
+}
+
+/** Your latest work in this studio. Shows nothing until there is some. */
+export function RecentWork({
+  feature,
+  operations,
+  title,
+}: {
+  feature: "script-studio" | "image-studio" | "thumbnail-studio";
+  operations: string[];
+  title: string;
+}) {
+  const listFn = useServerFn(listStudioCreations);
+  const { data = [] } = useQuery({
+    queryKey: ["library-generations", feature, "recent"],
+    queryFn: () => listFn({ data: { feature, operations, limit: 4 } }),
+  });
+  if (data.length === 0) return null;
+  return (
+    <section>
+      <SectionLabel
+        aside={
+          <Link to="/library" className="text-[13px] text-text-muted hover:text-foreground">
+            Open Library
+          </Link>
+        }
+      >
+        {title}
+      </SectionLabel>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {data.map((row) => {
+          const input = row.input as { topic?: string; prompt?: string } | null;
+          const cover = row.assets[0]?.url;
+          return (
+            <li key={row.id}>
+              <Link
+                to={`/${feature}`}
+                search={{ reedit: row.id }}
+                className="flex h-full min-h-16 items-center gap-3 rounded-2xl bg-surface p-3 transition-colors hover:bg-surface-3"
+              >
+                {cover ? (
+                  <img src={cover} alt="" className="size-12 shrink-0 rounded-xl object-cover" />
+                ) : null}
+                <span className="min-w-0">
+                  <span className="line-clamp-1 text-[14px] text-foreground">
+                    {input?.topic || input?.prompt || "Untitled"}
+                  </span>
+                  <span className="text-[12px] text-text-muted">
+                    {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
@@ -134,35 +239,31 @@ export function usePlatform(initial: PlatformId = "youtube") {
   return { id, setId, platform };
 }
 
-/** Shows how the selected platform reshapes the output contract. */
-export function PlatformGuidance({ platform }: { platform: Platform }) {
+/** What works on the chosen platform. */
+export function PlatformTips({ platform }: { platform: Platform }) {
   const rows: [string, string][] = [
-    ["Content type", platform.contentTypes.join(" · ")],
-    ["Aspect ratio", platform.aspectRatios.join(" · ")],
-    ["Duration", platform.durations.join(" · ")],
-    ["Tone", platform.tone],
     ["Hook", platform.hook],
+    ["Tone", platform.tone],
     ["Caption", platform.caption],
-    ["CTA", platform.cta],
-    ["Output", platform.outputFormat],
+    ["Call to action", platform.cta],
+    ["Shapes", platform.aspectRatios.join(", ")],
+    ["Final file", platform.outputFormat],
   ];
   return (
-    <div className="space-y-3">
-      <dl className="space-y-2">
-        {rows.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[92px_minmax(0,1fr)] gap-3">
-            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-subtle">
-              {k}
-            </dt>
-            <dd className="text-[12px] leading-relaxed text-text-muted">{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="flex items-start gap-2 rounded-lg border border-accent-brand/25 bg-accent-tint px-3 py-2.5 text-[12px] leading-relaxed text-foreground">
-        <Sparkles className="mt-px size-3.5 shrink-0 text-accent-brand" />
-        {platform.recommendation}
-      </p>
-    </div>
+    <section>
+      <SectionLabel>What works on {platform.label}</SectionLabel>
+      <div className="rounded-3xl bg-surface p-5">
+        <p className="text-[14px] text-foreground">{platform.recommendation}</p>
+        <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+          {rows.map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-[12px] text-text-muted">{k}</dt>
+              <dd className="mt-0.5 text-[14px] leading-relaxed text-foreground">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
   );
 }
 
@@ -170,7 +271,7 @@ export function RecommendedBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-accent-brand/30 bg-accent-tint px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-accent-brand",
+        "inline-flex items-center gap-1.5 rounded-full border border-accent-brand/30 bg-accent-tint px-2 py-0.5 text-[12px] text-accent-brand",
         className,
       )}
     >
@@ -202,39 +303,39 @@ export function OptionCard({
 }) {
   return (
     <div
-      role={onSelect ? "button" : undefined}
-      tabIndex={onSelect ? 0 : undefined}
-      onClick={onSelect}
-      onKeyDown={(e) => {
-        if (onSelect && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-      aria-pressed={onSelect ? selected : undefined}
       className={cn(
-        "flex flex-col rounded-xl border bg-surface p-4 text-left transition-colors duration-150",
-        onSelect && "cursor-pointer hover:border-accent-brand/40",
-        selected ? "border-accent-brand/60 bg-surface-2" : "border-border",
+        "relative isolate flex flex-col rounded-3xl bg-surface p-4 text-left transition-[background-color,box-shadow] duration-150",
+        onSelect && "hover:bg-surface-3",
+        selected && "shadow-[inset_0_0_0_2px_var(--accent-brand)]",
       )}
     >
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-          {label}
-        </span>
+      <div className="mb-3 flex min-h-5 items-center justify-between gap-2">
+        {onSelect ? (
+          // The button's click area covers the whole card; other controls sit above it.
+          <button
+            type="button"
+            onClick={onSelect}
+            aria-pressed={selected}
+            className="cursor-pointer text-[13px] text-text-muted outline-none after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:after:shadow-[inset_0_0_0_2px_var(--ring)]"
+          >
+            {label}
+          </button>
+        ) : (
+          <span className="text-[13px] text-text-muted">{label}</span>
+        )}
         <div className="flex items-center gap-2">
           {recommended ? <RecommendedBadge /> : null}
           {selected ? (
             <span className="grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
-              <Check className="size-3" />
+              <Check className="size-3" aria-hidden="true" />
             </span>
           ) : null}
         </div>
       </div>
       {title ? <p className="text-[14px] font-medium text-foreground">{title}</p> : null}
       {children}
-      {meta ? <p className="mt-3 font-mono text-[10px] text-text-subtle">{meta}</p> : null}
-      {footer ? <div className="mt-4">{footer}</div> : null}
+      {meta ? <p className="mt-3 text-[12px] text-text-muted">{meta}</p> : null}
+      {footer ? <div className="relative z-20 mt-4">{footer}</div> : null}
     </div>
   );
 }
@@ -254,7 +355,7 @@ export function ContextActions({
           key={a.label}
           type="button"
           onClick={a.onClick}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-surface-2 px-2.5 text-[12px] text-text-muted transition-colors duration-150 hover:border-accent-brand/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent-brand"
+          className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-surface-2 px-3.5 text-[13px] text-foreground transition-colors duration-150 hover:bg-surface-3 pointer-coarse:min-h-11"
         >
           <a.icon className="size-3.5" />
           {a.label}
@@ -286,7 +387,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em]",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px]",
         toneClass[tone],
         className,
       )}
@@ -301,10 +402,8 @@ export function StatusPill({
 export function CostHint({ credits, balance }: { credits: number; balance?: number | undefined }) {
   const insufficient = balance !== undefined && balance < credits;
   return (
-    <span
-      className={cn("font-mono text-[11px]", insufficient ? "text-danger" : "text-text-subtle")}
-    >
-      ≈ {credits} credits{insufficient ? " — not enough balance" : ""}
+    <span className={cn("text-[12px]", insufficient ? "text-danger" : "text-text-muted")}>
+      {credits} credits{insufficient ? ", not enough balance" : ""}
     </span>
   );
 }
@@ -312,7 +411,7 @@ export function CostHint({ credits, balance }: { credits: number; balance?: numb
 /** Shown where people start an AI task: the result is AI-made and needs a check. */
 export function AiNotice({ className }: { className?: string }) {
   return (
-    <p className={cn("text-[11px] text-text-subtle", className)}>
+    <p className={cn("text-[12px] text-text-muted", className)}>
       AI can make mistakes. Check results before you use them.
     </p>
   );
@@ -320,7 +419,7 @@ export function AiNotice({ className }: { className?: string }) {
 
 export function GeneratingState({ label = "Generating" }: { label?: string }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface-2 px-3.5 py-3 text-[13px] text-text-muted">
+    <div className="flex items-center gap-2.5 rounded-2xl bg-surface px-4 py-3 text-[14px] text-text-muted">
       <Loader2 className="size-4 animate-spin text-accent-brand" />
       <span>{label}…</span>
     </div>
@@ -329,5 +428,5 @@ export function GeneratingState({ label = "Generating" }: { label?: string }) {
 
 /** Skeleton block for loading placeholders. */
 export function WireLine({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded bg-surface-3/70", className)} />;
+  return <div className={cn("animate-pulse rounded-2xl bg-surface-3", className)} />;
 }

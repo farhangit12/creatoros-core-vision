@@ -3,7 +3,6 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Gauge,
   MessagesSquare,
   FileText,
   Image as ImageIcon,
@@ -88,11 +87,11 @@ type GenerationRow = Awaited<ReturnType<typeof listGenerations>>[number];
 
 function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyMessage: string }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="overflow-hidden rounded-3xl bg-surface">
       <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="AI generations">
         <table className="w-full text-left text-[13px]">
           <thead>
-            <tr className="border-b border-border-subtle text-text-subtle">
+            <tr className="border-b border-border-subtle text-text-muted">
               <th className="px-5 py-3 font-normal">Feature</th>
               <th className="px-5 py-3 font-normal">Status</th>
               <th className="px-5 py-3 font-normal">Model</th>
@@ -104,7 +103,7 @@ function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyM
           <tbody className="divide-y divide-border-subtle">
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-5 py-6 text-center text-[12px] text-text-subtle">
+                <td colSpan={6} className="px-5 py-6 text-center text-[12px] text-text-muted">
                   {emptyMessage}
                 </td>
               </tr>
@@ -127,7 +126,7 @@ function GenerationTable({ rows, emptyMessage }: { rows: GenerationRow[]; emptyM
                     <td className="px-5 py-3 font-mono text-text-muted">
                       {formatCostMicros(g.costMicros)}
                     </td>
-                    <td className="px-5 py-3 font-mono text-[11px] text-text-subtle">
+                    <td className="px-5 py-3 text-[12px] text-text-muted">
                       {formatGenerationTimestamp(g.createdAt)}
                     </td>
                   </tr>
@@ -184,11 +183,10 @@ function AiUsagePage() {
   );
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
       <PageHeader
-        eyebrow="Workspace"
         title="AI Usage & Credits"
-        description="Track how your workspace uses AI across Chat, Script Studio, Image Studio and Thumbnail Studio."
+        description="What you have made with AI, and the credits you have left."
         actions={
           <Button asChild size="sm" variant="outline">
             <Link to="/billing">Billing</Link>
@@ -196,42 +194,19 @@ function AiUsagePage() {
         }
       />
 
-      <section className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-[1.5fr_1fr]">
-        <div className="bg-surface p-7">
-          <div className="flex items-center gap-2 text-text-subtle">
-            <Gauge className="size-4 text-accent-brand" />
-            <span className="label-eyebrow">Total generations</span>
-          </div>
-          <p className="mt-5 font-mono text-[36px] leading-none tracking-[-0.03em] text-foreground">
-            {(summary?.totalGenerations ?? generations.length).toLocaleString()}
-          </p>
-          <p className="mt-2 text-[13px] text-text-muted">
-            across Chat, Script Studio, Image Studio and Thumbnail Studio
-          </p>
-          <p className="mt-4 border-t border-border-subtle pt-4 text-[13px] text-text-muted">
-            <span className="font-mono text-foreground">
-              {formatCostMicros(summary?.totalCostMicros)}
-            </span>{" "}
-            estimated provider cost
-            <span className="ml-1.5 text-[11px] text-text-subtle">
-              (Groq pricing estimated from published rates; Cloudflare image cost is exact)
-            </span>
-          </p>
-        </div>
-
-        <div className="flex flex-col justify-between bg-surface p-7">
+      <section className="grid rounded-3xl bg-surface md:grid-cols-[2fr_3fr]">
+        <div className="flex flex-col justify-between p-6">
           <div>
-            <span className="label-eyebrow">Credits & plan</span>
+            <h2 className="text-[13px] text-text-muted">Credits left</h2>
             {creditAccount && creditPlan ? (
               <>
-                <p className="mt-5 text-[15px] font-medium tracking-[-0.02em] text-foreground">
-                  {creditPlan.name} —{" "}
+                <p className="mt-3 text-[32px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
                   {isUnlimitedPlan(creditAccount.planId as PlanId)
-                    ? "Unlimited credits"
-                    : `${creditAccount.balance.toLocaleString()} credits left`}
+                    ? "Unlimited"
+                    : creditAccount.balance.toLocaleString()}
                 </p>
                 <p className="mt-2 text-[13px] text-text-muted">
-                  Renews{" "}
+                  {creditPlan.name} plan · renews{" "}
                   {new Date(creditAccount.renewsAt).toLocaleDateString(undefined, {
                     month: "short",
                     day: "numeric",
@@ -244,9 +219,30 @@ function AiUsagePage() {
               </p>
             )}
           </div>
-          <Button asChild size="sm" variant="outline" className="mt-6 w-full">
+          <Button asChild size="sm" variant="outline" className="mt-5 self-start">
             <Link to="/billing">View plans</Link>
           </Button>
+        </div>
+
+        <div className="border-t border-border-subtle p-6 md:border-l md:border-t-0">
+          <div className="flex items-center gap-2 text-text-muted">
+            <h2 className="text-[13px]">Made with AI</h2>
+          </div>
+          <p className="mt-3 text-[32px] tabular-nums leading-none tracking-[-0.03em] text-foreground">
+            {(summary?.totalGenerations ?? generations.length).toLocaleString()}
+          </p>
+          <p className="mt-2 text-[13px] text-text-muted">
+            across Chat, Script Studio, Image Studio and Thumbnail Studio
+          </p>
+          <p className="mt-4 border-t border-border-subtle pt-4 text-[13px] text-text-muted">
+            <span className="font-mono text-foreground">
+              {formatCostMicros(summary?.totalCostMicros)}
+            </span>{" "}
+            estimated provider cost
+            <span className="ml-1.5 text-[12px] text-text-muted">
+              (Groq pricing estimated from published rates; Cloudflare image cost is exact)
+            </span>
+          </p>
         </div>
       </section>
 
@@ -257,15 +253,13 @@ function AiUsagePage() {
               <button
                 type="button"
                 onClick={() => setActiveFeature(null)}
-                className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.14em] text-accent-brand hover:underline"
+                className="flex items-center gap-1 text-[12px] text-accent-brand hover:underline"
               >
                 <X className="size-3" />
                 Clear filter
               </button>
             ) : (
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                click a feature to filter the log below
-              </span>
+              <span className="text-[12px] text-text-muted">Choose one to filter the history</span>
             )
           }
         >
@@ -282,27 +276,25 @@ function AiUsagePage() {
                 onClick={() => setActiveFeature((cur) => (cur === c.feature ? null : c.feature))}
                 aria-pressed={isActive}
                 className={cn(
-                  "flex flex-col items-start gap-4 rounded-xl border bg-surface p-5 text-left transition-colors",
+                  "flex cursor-pointer items-center gap-3 rounded-3xl bg-surface p-4 text-left transition-colors",
                   isActive
-                    ? "border-accent-brand bg-accent-tint"
-                    : "border-border hover:bg-surface-2",
+                    ? "bg-accent-tint shadow-[inset_0_0_0_2px_var(--accent-brand)]"
+                    : "hover:bg-surface-3",
                 )}
               >
                 <span
                   className={cn(
-                    "grid size-9 shrink-0 place-items-center rounded-lg border",
-                    isActive
-                      ? "border-accent-brand/30 bg-surface text-accent-brand"
-                      : "border-border bg-surface-2 text-text-muted",
+                    "grid size-10 shrink-0 place-items-center rounded-2xl bg-surface-2",
+                    isActive ? "text-accent-brand" : "text-text-muted",
                   )}
                 >
                   <Icon className="size-4" />
                 </span>
                 <div>
-                  <p className="font-mono text-[22px] leading-none tracking-[-0.02em] text-foreground">
+                  <p className="text-[22px] tabular-nums leading-none tracking-[-0.02em] text-foreground">
                     {c.value.toLocaleString()}
                   </p>
-                  <p className="mt-2 text-[13px] text-text-muted">{c.label}</p>
+                  <p className="mt-1.5 text-[13px] text-text-muted">{c.label}</p>
                 </div>
               </button>
             );
@@ -314,16 +306,14 @@ function AiUsagePage() {
         <SectionLabel
           aside={
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-text-subtle">
-                {activeFeature
-                  ? `filtered · ${FEATURE_META[activeFeature].label}`
-                  : "per-generation log"}
+              <span className="text-[12px] text-text-muted">
+                {activeFeature ? `Only ${FEATURE_META[activeFeature].label}` : "Newest first"}
               </span>
               {filteredGenerations.length > SURFACE_LIMIT ? (
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-7 px-2 text-[12px] font-normal text-text-subtle hover:text-foreground"
+                  className="h-7 px-2 text-[12px] font-normal text-text-muted hover:text-foreground"
                   onClick={() => setViewAllOpen(true)}
                 >
                   View all ({filteredGenerations.length})
@@ -343,7 +333,7 @@ function AiUsagePage() {
           }
         />
         {generations.length >= MAX_ROWS ? (
-          <p className="mt-4 text-center text-[11px] text-text-subtle">
+          <p className="mt-4 text-center text-[12px] text-text-muted">
             Showing the most recent {MAX_ROWS} generations.
           </p>
         ) : null}
