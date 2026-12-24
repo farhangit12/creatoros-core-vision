@@ -1,5 +1,5 @@
-import { and, eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { and, eq, inArray } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ userId: "", sendFeedbackEmail: vi.fn() }));
 
@@ -27,7 +27,10 @@ vi.mock("@tanstack/react-start/server", () => ({
   getRequest: () => new Request("https://app.test/"),
 }));
 vi.mock("@/lib/server/polar-sync", () => ({ syncPolarSubscriptionState: vi.fn() }));
-vi.mock("@/lib/server/email", () => ({ sendFeedbackEmail: h.sendFeedbackEmail }));
+vi.mock("@/lib/server/email", () => ({
+  sendFeedbackEmail: h.sendFeedbackEmail,
+  sendLimitWarningEmail: vi.fn(),
+}));
 
 import { db } from "@/db";
 import * as s from "@/db/schema";
@@ -97,6 +100,10 @@ const activity = (projectId: string) =>
 beforeEach(async () => {
   owner = await addUser();
   attacker = await addUser();
+});
+// Their AI use would count against the shared daily allowance in other test files.
+afterEach(async () => {
+  await db.delete(s.user).where(inArray(s.user.id, [owner, attacker]));
 });
 
 describe("another user's data", () => {
