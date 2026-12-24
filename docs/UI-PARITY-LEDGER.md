@@ -12,11 +12,18 @@ Total items: 546.
 
 ## Moved in the redesign (step 2: every page, studios, chat)
 
-- **Studios:** options are in the left panel. Language, Creativity, 3 options, Negative prompt and (Image) Reference image are under "More options". Export sits in the editor, where there is something to export.
+- **Studios:** options are in the left panel. Language, Creativity, 3 options and (Image) Reference image are under "More options". Export sits in the editor, where there is something to export.
 - **Script Studio:** the platform list keeps its hook, tone, caption, call to action, shapes and output rows; content type and duration were repeats of the options. The grip icon next to each section did nothing and is gone.
 - **Image and Thumbnail Studio:** Regenerate was repeated on every card although it always remade all of them; it is now one button above the results. Editing is in three tabs. Thumbnail Crop and Resize are visible choices instead of pop-ups. "Use as project asset" is now "Add to project".
 - **AI Chat:** Export, Clear and Delete are in the panel under "This chat". Rename and pin stay in each chat's menu.
 - **Files:** the second empty box and its extra Upload button are gone; the drop area says the same. **Content Planner:** "No content" is no longer printed in every empty day.
+
+## Changed with the owner's yes (2026-12-24)
+
+- **Image Studio:** the Negative prompt box is removed; it was never sent to the AI. Colour sliders now change the exported file.
+- **Thumbnail Studio:** the text overlay and the chosen crop are now in the exported file.
+- **AI Memory:** tree view, list view, and editing a memory are new. Adding and deleting work as before.
+- **Privacy page and cookie notice:** say that the side panel choice is remembered too.
 
 ## `src/routes/__root.tsx`
 - **Links** (1): [ ] Go home
@@ -30,12 +37,12 @@ Total items: 546.
 - **Empty states** (1): [ ] No runs yet
 
 ## `src/routes/_app.ai-memory.tsx`
-- **Sections** (1): [ ] AI Memory
-- **Inputs** (1): [ ] (New memory)
-- **aria-labels** (2): [ ] New memory; [ ] Delete memory
-- **Placeholders** (1): [ ] e.g. My channel is about budget travel. I prefer a casual, funny tone.
-- **Buttons** (2): [ ] (Button); [ ] (Delete memory)
-- **Empty states** (1): [ ] No memories yet
+- **Sections** (1): [x] AI Memory
+- **Inputs** (1): [x] (New memory)
+- **aria-labels** (2): [x] New memory; [x] Delete memory
+- **Placeholders** (1): [x] e.g. My channel is about budget travel. I prefer a casual, funny tone.
+- **Buttons** (2): [x] (Button); [x] (Delete memory)
+- **Empty states** (1): [x] No memories yet
 
 ## `src/routes/_app.ai-usage.tsx`
 - **Sections** (3): [ ] AI Usage & Credits; [ ] Clear filter click a feature to filter the log below By feature; [ ] View all ( ) Generation history

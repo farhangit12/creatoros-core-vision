@@ -136,9 +136,10 @@ function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-foreground">Preferences</strong> — local storage caching
-                your theme choice so it applies instantly on your next visit. This is optional: you
-                can accept or reject it from the cookie banner shown on your first visit, or change
-                your mind at any time by clearing your browser's local storage for this site.
+                your theme choice, and whether the side panel is open, so both apply instantly on
+                your next visit. This is optional: you can accept or reject it from the cookie
+                banner shown on your first visit, or change your mind at any time by clearing your
+                browser's local storage for this site.
               </li>
             </ul>
             <p>We do not use third-party advertising or tracking cookies of any kind.</p>

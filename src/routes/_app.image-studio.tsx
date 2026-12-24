@@ -54,6 +54,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { createImageVariationAction, generateImageAction } from "@/lib/server/ai/image-studio";
+import { colourFilter, downloadEdited, hasColours } from "@/lib/image-export";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { listProjects } from "@/lib/server/projects";
@@ -105,7 +106,6 @@ function ImageStudioPage() {
   const queryClient = useQueryClient();
   const { id, setId, platform } = usePlatform("instagram");
   const [prompt, setPrompt] = useState("");
-  const [negativePrompt, setNegativePrompt] = useState("");
   const [overlayText, setOverlayText] = useState("");
   const [useCase, setUseCase] = useState(useCases[0] ?? "Post");
   const [ratio, setRatio] = useState(platform.aspectRatios[0] ?? "16:9");
@@ -176,7 +176,6 @@ function ImageStudioPage() {
       .then((gen) => {
         const input = gen.input as {
           prompt?: string;
-          negativePrompt?: string;
           overlayText?: string;
           platform?: string;
           useCase?: string;
@@ -187,7 +186,6 @@ function ImageStudioPage() {
         } | null;
         if (!input) return;
         setPrompt(input.prompt ?? "");
-        setNegativePrompt(input.negativePrompt ?? "");
         setOverlayText(input.overlayText ?? "");
         const matchedPlatform = platforms.find((p) => p.label === input.platform);
         if (matchedPlatform) setId(matchedPlatform.id);
@@ -352,19 +350,28 @@ function ImageStudioPage() {
     setEditLoading(editedImageUrl !== selectedImage.url);
   }, [editedImageUrl, selectedImage]);
 
-  // Live preview only (CSS filters on the on-screen frame) -- there's no
-  // server-side image processing here, so this doesn't affect the exported
-  // file. Real, visible feedback for the sliders rather than controls that
-  // silently do nothing.
-  const previewFilter = [
-    `brightness(${1 + exposure / 100})`,
-    `contrast(${1 + contrast / 100})`,
-    `saturate(${1 + saturation / 100})`,
-    warmth !== 0 ? `sepia(${Math.min(100, Math.abs(warmth))}%)` : "",
-    warmth < 0 ? `hue-rotate(${warmth}deg)` : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const colours = { exposure, contrast, saturation, warmth };
+
+  const exportImage = async (format: string) => {
+    if (!selectedImage) return;
+    const url = editedImageUrl ?? selectedImage.url;
+    if (!hasColours(colours)) {
+      const a = document.createElement("a");
+      a.href = toExportUrl(url, { format, width, height });
+      a.click();
+      return;
+    }
+    try {
+      const source = toExportUrl(url, { format: "png", width, height });
+      await downloadEdited(source.replace(",fl_attachment", ""), {
+        format,
+        name: "creatoros-image",
+        colours,
+      });
+    } catch {
+      toast.error("Couldn't export the picture. Check your connection and try again.");
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -394,15 +401,6 @@ function ImageStudioPage() {
           </Field>
           <MoreOptions>
             <ReferenceImageField image={reference} enabled={canReferenceImage} />
-            <Field label="Negative prompt">
-              <Textarea
-                aria-label="Negative prompt"
-                value={negativePrompt}
-                onChange={(e) => setNegativePrompt(e.target.value)}
-                placeholder="Things to avoid: text, watermarks, extra limbs…"
-                rows={3}
-              />
-            </Field>
           </MoreOptions>
         </div>
       </PagePanel>
@@ -512,7 +510,7 @@ function ImageStudioPage() {
                 <Frame
                   ratio={ratio}
                   url={editedImageUrl ?? selectedImage.url}
-                  filter={previewFilter}
+                  filter={colourFilter(colours)}
                   loading={editLoading}
                   onLoad={() => setEditLoading(false)}
                   fit
@@ -613,7 +611,7 @@ function ImageStudioPage() {
                     </TabsContent>
                     <TabsContent value="colour" className="mt-5 space-y-5">
                       <p className="text-[13px] text-text-muted">
-                        A preview on this screen only. The exported file keeps its original colours.
+                        Your exported file uses these colours.
                       </p>
                       <div className="grid grid-cols-2 gap-5">
                         <Field label={`Exposure: ${exposure}`}>
@@ -666,18 +664,7 @@ function ImageStudioPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
                         {["png", "jpg", "webp"].map((format) => (
-                          <DropdownMenuItem
-                            key={format}
-                            onClick={() => {
-                              const a = document.createElement("a");
-                              a.href = toExportUrl(editedImageUrl ?? selectedImage.url, {
-                                format,
-                                width,
-                                height,
-                              });
-                              a.click();
-                            }}
-                          >
+                          <DropdownMenuItem key={format} onClick={() => void exportImage(format)}>
                             {format.toUpperCase()}
                           </DropdownMenuItem>
                         ))}

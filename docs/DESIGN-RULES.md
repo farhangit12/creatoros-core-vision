@@ -115,7 +115,8 @@ Used only where it helps the person; every motion respects reduced motion and lo
 ## 7a. AI Memory as a "second brain"
 
 - The AI Memory screen shows what the AI knows as a living tree: a central trunk, branches for topics (for example brand voice, audience, past scripts, preferences) and small leaves for each stored memory or document.
-- It grows and shrinks with real data: add a memory or document and a leaf grows on its branch; delete one and it fades away; branch size follows how much is stored. No fake or decorative nodes.
+- Notes are sorted into branches by the words in them (`src/lib/memory-tree.ts`): no AI call, no cost, nothing stored. Under 5 items the list opens first.
+- It grows and shrinks with real data: add a memory or document and a leaf grows on its branch; delete one and it fades away; branch thickness follows how much is stored. No fake or decorative nodes.
 - Tap or focus a branch or leaf to see the memory and edit or delete it. A plain list view stays available (screen readers, keyboard, very low-end devices), and the tree is drawn with one lightweight SVG, laid out by a simple fixed algorithm, never a physics engine.
 - Large memory sets collapse into grouped branches with counts so the view stays readable.
 

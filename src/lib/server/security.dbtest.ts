@@ -39,6 +39,7 @@ import {
 } from "./credits";
 import { submitFeedback } from "./feedback";
 import { createFileRecord, deleteFile, renameFile } from "./files";
+import { createMemoryForUser, updateMemory } from "./knowledge";
 import { linkFileToProject, listProjectActivity, unlinkFileFromProject } from "./project-content";
 import { deleteProject, getProject, updateProject } from "./projects";
 import { getUserSettings, updateUserAvatar } from "./settings";
@@ -104,6 +105,23 @@ describe("another user's data", () => {
     await expect(deleteFile({ data: { id: fileId } })).rejects.toThrow("File not found.");
     const [project] = await db.select().from(s.projects).where(eq(s.projects.id, projectId));
     expect(project?.name).toBe("P");
+  });
+
+  it("only the owner can edit a memory", async () => {
+    const { id: memoryId } = await createMemoryForUser(owner, "Casual tone");
+    const edit = (content: string) => updateMemory({ data: { id: memoryId, content } });
+    const read = async () =>
+      (await db.select().from(s.aiMemory).where(eq(s.aiMemory.id, memoryId)))[0];
+    h.userId = attacker;
+    await expect(edit("hacked")).rejects.toThrow("Memory not found.");
+    expect((await read())?.content).toBe("Casual tone");
+    h.userId = owner;
+    const before = (await read())?.embedding;
+    await edit("Formal voice");
+    expect((await read())?.content).toBe("Formal voice");
+    expect((await read())?.embedding).not.toEqual(before);
+    h.userId = "";
+    await expect(edit("signed out")).rejects.toThrow();
   });
 
   it("can't write into or read another user's project activity", async () => {

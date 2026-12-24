@@ -727,4 +727,10 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Empty space:** slim empty states, wider pages, Planner controls on one row, one upload area in Files.
 - **Bugs fixed:** "Lock aspect ratio" forced 4:5, so exporting any other shape cropped it. Changing platform could keep a shape that platform does not support.
 - **Smarter default:** a single result opens for editing by itself.
-- **Known, waiting for the owner:** Image Studio's negative prompt is never sent to the image model; its colour sliders and the thumbnail text only change the preview, not the exported file (the page now says so).
+
+## 2026-12-24 -- Redesign step 4: AI Memory tree, and exports that match the screen (`claude/frontend-phase1`, not merged)
+
+- **AI Memory:** a tree of real memories and indexed files (`memory-tree.tsx`, `src/lib/memory-tree.ts`), a list view, and `updateMemory` (owner only, rate limited, re-embeds the text; covered by a database test). Limits: 2,000 characters, 500 memories.
+- **Exports:** colour sliders (Image Studio), text overlay and crop (Thumbnail Studio) are now drawn into the file in the browser (`src/lib/image-export.ts`). Checked with a stand-in picture service: exported colours are within 3 of 255 of the preview. Not yet checked against live Cloudinary.
+- **Removed:** Image Studio's negative prompt, which was never sent to the AI.
+- **Privacy page and cookie notice** now mention the remembered side panel choice.

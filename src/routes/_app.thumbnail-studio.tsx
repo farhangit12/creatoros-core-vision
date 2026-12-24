@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -48,6 +48,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { generateThumbnailAction } from "@/lib/server/ai/thumbnail-studio";
+import { downloadEdited } from "@/lib/image-export";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
@@ -146,6 +147,7 @@ function ThumbnailStudioPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
+  const overlayRef = useRef<HTMLDivElement>(null);
   const [overlay, setOverlay] = useState("");
   const [fontSize, setFontSize] = useState(22);
   const [position, setPosition] = useState<Position>("BC");
@@ -328,6 +330,37 @@ function ThumbnailStudioPage() {
     setEditLoading(editedVariationUrl !== selectedVariation.url);
   }, [editedVariationUrl, selectedVariation]);
 
+  const exportThumbnail = async (format: string) => {
+    if (!selectedVariation) return;
+    const url = editedVariationUrl ?? selectedVariation.url;
+    const text = overlay.trim();
+    if (!text && exportSize) {
+      const a = document.createElement("a");
+      a.href = toExportUrl(url, format, exportSize);
+      a.click();
+      return;
+    }
+    try {
+      await downloadEdited(toExportUrl(url, "png", exportSize).replace(",fl_attachment", ""), {
+        format,
+        name: "creatoros-thumbnail",
+        ...(exportSize ? {} : { ratio }),
+        ...(text
+          ? {
+              text: {
+                text,
+                fontSize,
+                position,
+                previewWidth: overlayRef.current?.clientWidth || 640,
+              },
+            }
+          : {}),
+      });
+    } catch {
+      toast.error("Couldn't export the thumbnail. Check your connection and try again.");
+    }
+  };
+
   return (
     <div className="space-y-8">
       <PagePanel title="Thumbnail options">
@@ -464,7 +497,10 @@ function ThumbnailStudioPage() {
                   className="mx-auto"
                 >
                   {overlay ? (
-                    <div className={`absolute inset-0 z-10 flex ${posClass[position]}`}>
+                    <div
+                      ref={overlayRef}
+                      className={`absolute inset-0 z-10 flex ${posClass[position]}`}
+                    >
                       <span
                         className="m-3 max-w-full break-words font-medium leading-tight text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.7)]"
                         style={{ fontSize: `${fontSize}px` }}
@@ -482,10 +518,7 @@ function ThumbnailStudioPage() {
                       <TabsTrigger value="enhance">Enhance</TabsTrigger>
                     </TabsList>
                     <TabsContent value="text" className="mt-5 space-y-5">
-                      <Field
-                        label="Text overlay"
-                        hint="A preview on this screen only. The exported file does not include it."
-                      >
+                      <Field label="Text overlay" hint="Included in the file you export.">
                         <Input
                           aria-label="Text overlay"
                           value={overlay}
@@ -594,15 +627,7 @@ function ThumbnailStudioPage() {
                         {["png", "jpg"].map((format) => (
                           <DropdownMenuItem
                             key={format}
-                            onClick={() => {
-                              const a = document.createElement("a");
-                              a.href = toExportUrl(
-                                editedVariationUrl ?? selectedVariation.url,
-                                format,
-                                exportSize,
-                              );
-                              a.click();
-                            }}
+                            onClick={() => void exportThumbnail(format)}
                           >
                             {format.toUpperCase()}
                           </DropdownMenuItem>

@@ -49,7 +49,8 @@ export function CookieNotice() {
         <div className="flex flex-col gap-3">
           <p className="text-[13px] leading-relaxed text-text-muted">
             We use a necessary session cookie to keep you signed in. We'd also like to cache your
-            theme preference locally so it doesn't flash on reload — you can accept or reject that.{" "}
+            theme and side panel choice locally so the page doesn't flash on reload — you can accept
+            or reject that.{" "}
             <Link to="/privacy" className="text-accent-brand hover:underline">
               Privacy Policy
             </Link>
@@ -85,8 +86,8 @@ export function CookieNotice() {
               <div>
                 <p className="text-[13px] font-medium text-foreground">Preferences</p>
                 <p className="text-[12px] text-text-muted">
-                  Local storage caching your theme choice so it applies instantly on your next
-                  visit. No tracking or advertising cookies exist.
+                  Local storage caching your theme choice, and whether the side panel is open, so
+                  both apply instantly on your next visit. No tracking or advertising cookies exist.
                 </p>
               </div>
               <label className="mt-0.5 flex shrink-0 items-center gap-2 text-[12px] text-text-muted">
