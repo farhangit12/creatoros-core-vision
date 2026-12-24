@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Database } from "lucide-react";
 import { toast } from "sonner";
+import { allPages } from "@/lib/all-pages";
 import { PageHeader, EmptyState } from "@/components/app/primitives";
 import { Button } from "@/components/ui/button";
 import { listFiles } from "@/lib/server/files";
@@ -28,7 +29,10 @@ function KnowledgeBasePage() {
   const listIndexedFn = useServerFn(listIndexedFiles);
   const indexFn = useServerFn(indexFileAction);
 
-  const filesQuery = useQuery({ queryKey: ["files"], queryFn: () => listFilesFn() });
+  const filesQuery = useQuery({
+    queryKey: ["files"],
+    queryFn: () => allPages((offset) => listFilesFn({ data: { offset } })),
+  });
   const indexedQuery = useQuery({ queryKey: ["indexed-files"], queryFn: () => listIndexedFn() });
 
   const indexMutation = useMutation({

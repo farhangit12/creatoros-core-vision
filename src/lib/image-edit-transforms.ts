@@ -1,9 +1,7 @@
 /**
  * Real, Cloudinary-backed post-generation edits for Image Studio / Thumbnail
- * Studio's "Basic editing" panels. Pure URL construction (same pattern as
- * the export helpers already in those route files and `applyTextOverlay` in
- * `src/lib/ai/providers/image/cloudflare.ts`) -- Cloudinary renders the
- * derived asset on first request, so no server round trip is needed here.
+ * Studio's "Basic editing" panels. Pure URL construction -- Cloudinary renders
+ * the derived asset on first request.
  *
  * Effect choice verified live against a real generated asset before wiring
  * up direction/labels (see session diagnostic): `e_gamma` positive values
@@ -12,8 +10,6 @@
  * range (near-zero effect on an already-bright test image, as expected for
  * a shadow-targeted adjustment) rather than guessed from docs alone.
  */
-
-const UPLOAD_MARKER = "/upload/";
 
 export interface ImageEditOptions {
   /** 0-100. Lifts shadow detail via Cloudinary's fill-light effect biased toward the shadow range. 0 = no effect. */
@@ -33,13 +29,53 @@ export interface ImageEditOptions {
   removeBackground: boolean;
 }
 
-export function applyImageEdits(url: string, opts: ImageEditOptions): string {
-  if (!url.includes(UPLOAD_MARKER)) return url;
-  const segments: string[] = [];
-  if (opts.upscale) segments.push("e_upscale");
-  if (opts.shadows > 0) segments.push(`e_fill_light:${Math.round(opts.shadows)}:-100`);
-  if (opts.highlights !== 0) segments.push(`e_gamma:${Math.round(opts.highlights)}`);
-  if (opts.removeBackground) segments.push("e_background_removal", "f_png");
-  if (segments.length === 0) return url;
-  return url.replace(UPLOAD_MARKER, `${UPLOAD_MARKER}${segments.join("/")}/`);
+/** Size and file type of an exported picture. */
+export interface PictureExport {
+  format: "png" | "jpg" | "webp";
+  size?: { width: number; height: number } | null;
+  /** Makes the browser save the picture instead of opening it. */
+  download: boolean;
+}
+
+/** The Cloudinary steps for these edits, "" when there are none. */
+export function editSteps(edits: ImageEditOptions, out?: PictureExport): string {
+  const steps: string[] = [];
+  if (out) {
+    const size = out.size ? `,w_${out.size.width},h_${out.size.height},c_fill` : "";
+    steps.push(`f_${out.format}${size}${out.download ? ",fl_attachment" : ""}`);
+  }
+  if (edits.upscale) steps.push("e_upscale");
+  if (edits.shadows > 0) steps.push(`e_fill_light:${Math.round(edits.shadows)}:-100`);
+  if (edits.highlights !== 0) steps.push(`e_gamma:${Math.round(edits.highlights)}`);
+  if (edits.removeBackground) steps.push("e_background_removal", "f_png");
+  return steps.join("/");
+}
+
+/** Where the browser loads an edited picture from. Paid edits go through our server, which checks the plan
+ * (server/picture.ts); the free ones need no check. */
+export function editedPictureUrl(
+  picture: { id: string; url: string },
+  edits: ImageEditOptions,
+  out?: PictureExport,
+): string {
+  if (!edits.upscale && !edits.removeBackground) {
+    const steps = editSteps(edits, out);
+    return steps ? picture.url.replace("/upload/", `/upload/${steps}/`) : picture.url;
+  }
+  const query = new URLSearchParams({
+    id: picture.id,
+    shadows: String(edits.shadows),
+    highlights: String(edits.highlights),
+    upscale: String(edits.upscale),
+    removeBackground: String(edits.removeBackground),
+  });
+  if (out) {
+    query.set("format", out.format);
+    query.set("download", String(out.download));
+    if (out.size) {
+      query.set("width", String(out.size.width));
+      query.set("height", String(out.size.height));
+    }
+  }
+  return `/api/picture?${query}`;
 }

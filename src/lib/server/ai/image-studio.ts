@@ -62,26 +62,30 @@ async function persistImageAssets(
   );
 }
 
-const generateImageSchema = z.object({
-  prompt: z.string().trim().min(1, "Prompt is required.").max(2000),
-  count: z.number().int().min(1).max(8),
-  aspectRatio: z.string().trim().min(1).max(20),
-  style: z.string().trim().max(100).optional(),
-  useCase: z.string().trim().max(100).optional(),
-  platform: z.string().trim().max(60).optional(),
-  conversationId: z.string().min(1).optional(),
-  referenceImageUrl: z.string().url().optional(),
-  overlayText: z.string().trim().min(1).max(120).optional(),
-  quality: z.enum(["draft", "full"]).default("full"),
-});
+const generateImageSchema = z
+  .object({
+    prompt: z.string().trim().min(1, "Prompt is required.").max(2000),
+    count: z.number().int().min(1).max(8),
+    aspectRatio: z.string().trim().min(1).max(20),
+    style: z.string().trim().max(100).optional(),
+    useCase: z.string().trim().max(100).optional(),
+    platform: z.string().trim().max(60).optional(),
+    conversationId: z.string().min(1).optional(),
+    referenceImageUrl: z.string().url().optional(),
+    overlayText: z.string().trim().min(1).max(120).optional(),
+    quality: z.enum(["draft", "full"]).default("full"),
+  })
+  .strict();
 
-const createVariationSchema = z.object({
-  sourceAssetId: z.string().min(1),
-  aspectRatio: z.string().trim().min(1).max(20),
-  prompt: z.string().trim().max(2000).optional(),
-  count: z.number().int().min(1).max(8).optional(),
-  conversationId: z.string().min(1).optional(),
-});
+const createVariationSchema = z
+  .object({
+    sourceAssetId: z.string().min(1),
+    aspectRatio: z.string().trim().min(1).max(20),
+    prompt: z.string().trim().max(2000).optional(),
+    count: z.number().int().min(1).max(8).optional(),
+    conversationId: z.string().min(1).optional(),
+  })
+  .strict();
 
 /** Signs a direct browser upload for a reference image. Sending the bytes through a server function
  * failed above ~3 MB: Vercel caps request bodies at 4.5 MB. */

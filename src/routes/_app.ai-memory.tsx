@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Brain, FileText, List, Network, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { allPages } from "@/lib/all-pages";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/app/primitives";
 import { Segmented } from "@/components/app/segmented";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,10 @@ function AiMemoryPage() {
   const [picked, setPicked] = useState<{ branch: string; leafId?: string } | null>(null);
 
   const memories = useQuery({ queryKey: ["ai-memories"], queryFn: () => listFn() });
-  const files = useQuery({ queryKey: ["files"], queryFn: () => filesFn() });
+  const files = useQuery({
+    queryKey: ["files"],
+    queryFn: () => allPages((offset) => filesFn({ data: { offset } })),
+  });
   const indexed = useQuery({ queryKey: ["indexed-files"], queryFn: () => indexedFn() });
 
   const addMutation = useMutation({

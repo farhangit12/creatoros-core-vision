@@ -86,6 +86,22 @@ export function isOwnCloudinaryUrl(url: string): boolean {
   }
 }
 
+const PICTURE_URL =
+  /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?:s--[^/]+--\/)?((?:[^/]+\/)*?)(v\d+\/)([^?#]+)$/;
+
+/** Adds edit steps in front of the ones a picture already has, and signs the address the way Cloudinary's own
+ * SDK does: https://cloudinary.com/documentation/delivery_url_signatures */
+export function signedPictureUrl(url: string, steps: string): string {
+  const [, base, existing = "", version, file] = PICTURE_URL.exec(url) ?? [];
+  if (!base || !version || !file) throw new Error("Not a Cloudinary picture address.");
+  const all = steps ? `${steps}/${existing}` : existing;
+  const signature = createHash("sha1")
+    .update(`${all}${file}${getConfig().apiSecret}`)
+    .digest("base64url")
+    .slice(0, 8);
+  return `${base}s--${signature}--/${all}${version}${file}`;
+}
+
 /** The folder a user's uploads of one kind are signed for. Cloudinary puts it at the start of the
  * public_id, so it also proves who uploaded an asset. */
 export function uploadFolder(

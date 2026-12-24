@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { allPages } from "@/lib/all-pages";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -338,7 +339,6 @@ function ProjectDetailPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [tags, setTags] = useState("");
-  const [visibility, setVisibility] = useState("private");
   const [tab, setTab] = useState("overview");
 
   useEffect(() => {
@@ -346,7 +346,6 @@ function ProjectDetailPage() {
       setName(project.name);
       setDescription(project.description ?? "");
       setTags(project.tags.join(", "));
-      setVisibility(project.visibility);
     }
     // Only when the record changes: a background refetch must not overwrite what the user is typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -362,7 +361,6 @@ function ProjectDetailPage() {
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean),
-        visibility: visibility as "private" | "team" | "public",
       },
     });
   }
@@ -377,27 +375,27 @@ function ProjectDetailPage() {
   // ---- Linked content, fetched per-tab ----
   const scriptsQuery = useQuery({
     queryKey: ["project-content", projectId, "scripts"],
-    queryFn: () => listProjectScriptsFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listProjectScriptsFn({ data: { projectId, offset } })),
     enabled: tab === "scripts",
   });
   const imagesQuery = useQuery({
     queryKey: ["project-content", projectId, "images"],
-    queryFn: () => listProjectImagesFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listProjectImagesFn({ data: { projectId, offset } })),
     enabled: tab === "images",
   });
   const thumbnailsQuery = useQuery({
     queryKey: ["project-content", projectId, "thumbnails"],
-    queryFn: () => listProjectThumbnailsFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listProjectThumbnailsFn({ data: { projectId, offset } })),
     enabled: tab === "thumbnails",
   });
   const filesQuery = useQuery({
     queryKey: ["project-content", projectId, "files"],
-    queryFn: () => listProjectFilesFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listProjectFilesFn({ data: { projectId, offset } })),
     enabled: tab === "files",
   });
   const chatsQuery = useQuery({
     queryKey: ["project-content", projectId, "chats"],
-    queryFn: () => listProjectChatsFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listProjectChatsFn({ data: { projectId, offset } })),
     enabled: tab === "chats",
   });
   const activityQuery = useQuery({
@@ -414,27 +412,27 @@ function ProjectDetailPage() {
 
   const linkableScriptsQuery = useQuery({
     queryKey: ["project-linkable", projectId, "scripts"],
-    queryFn: () => listLinkableScriptsFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listLinkableScriptsFn({ data: { projectId, offset } })),
     enabled: linkDialog === "scripts",
   });
   const linkableImagesQuery = useQuery({
     queryKey: ["project-linkable", projectId, "images"],
-    queryFn: () => listLinkableImagesFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listLinkableImagesFn({ data: { projectId, offset } })),
     enabled: linkDialog === "images",
   });
   const linkableThumbnailsQuery = useQuery({
     queryKey: ["project-linkable", projectId, "thumbnails"],
-    queryFn: () => listLinkableThumbnailsFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listLinkableThumbnailsFn({ data: { projectId, offset } })),
     enabled: linkDialog === "thumbnails",
   });
   const linkableFilesQuery = useQuery({
     queryKey: ["project-linkable", projectId, "files"],
-    queryFn: () => listLinkableFilesFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listLinkableFilesFn({ data: { projectId, offset } })),
     enabled: linkDialog === "files",
   });
   const linkableChatsQuery = useQuery({
     queryKey: ["project-linkable", projectId, "chats"],
-    queryFn: () => listLinkableChatsFn({ data: { projectId } }),
+    queryFn: () => allPages((offset) => listLinkableChatsFn({ data: { projectId, offset } })),
     enabled: linkDialog === "chats",
   });
 
@@ -1184,16 +1182,21 @@ function ProjectDetailPage() {
             </div>
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Visibility</Label>
-              <Select value={visibility} onValueChange={setVisibility}>
+              <Select value="private">
                 <SelectTrigger aria-label="Visibility" className="w-48">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="private">Private</SelectItem>
-                  <SelectItem value="team">Team</SelectItem>
-                  <SelectItem value="public">Public link</SelectItem>
+                  <SelectItem value="team" disabled>
+                    Team · Soon
+                  </SelectItem>
+                  <SelectItem value="public" disabled>
+                    Public link · Soon
+                  </SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-[12px] text-text-muted">Only you can see this project.</p>
             </div>
             <Button size="sm" onClick={saveSettings} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? "Saving…" : "Save changes"}

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { parsePage, type PageInput } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
 import { planOf } from "@/lib/credits";
 import { getOrInitCreditAccount } from "@/lib/server/credits";
@@ -44,15 +45,18 @@ async function loadOwnedFile(userId: string, fileId: string): Promise<FileRecord
   return file;
 }
 
-export const listFiles = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await requireUserId();
-  return db
-    .select()
-    .from(files)
-    .where(eq(files.userId, userId))
-    .orderBy(desc(files.createdAt))
-    .limit(MAX_LIST_ROWS);
-});
+export const listFiles = createServerFn({ method: "GET" })
+  .validator((input: PageInput) => parsePage(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return db
+      .select()
+      .from(files)
+      .where(eq(files.userId, userId))
+      .orderBy(desc(files.createdAt), files.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
+  });
 
 export const getStorageUse = createServerFn({ method: "GET" }).handler(async () =>
   readStorageUse(await requireUserId()),
@@ -96,16 +100,18 @@ export const getUploadSignature = createServerFn({ method: "POST" })
     return createUploadSignature(uploadFolder("files", userId));
   });
 
-const createFileSchema = z.object({
-  name: z.string().trim().min(1).max(300),
-  mimeType: z.string().trim().min(1).max(120),
-  size: z.number().int().positive().max(MAX_FILE_SIZE_BYTES),
-  url: z.string().trim().url(),
-  storageKey: z.string().trim().min(1).max(300),
-  width: z.number().int().positive().optional(),
-  height: z.number().int().positive().optional(),
-  projectId: z.string().min(1).optional(),
-});
+const createFileSchema = z
+  .object({
+    name: z.string().trim().min(1).max(300),
+    mimeType: z.string().trim().min(1).max(120),
+    size: z.number().int().positive().max(MAX_FILE_SIZE_BYTES),
+    url: z.string().trim().url(),
+    storageKey: z.string().trim().min(1).max(300),
+    width: z.number().int().positive().optional(),
+    height: z.number().int().positive().optional(),
+    projectId: z.string().min(1).optional(),
+  })
+  .strict();
 
 /** Persists the metadata for a file the browser already uploaded directly to Cloudinary. */
 export const createFileRecord = createServerFn({ method: "POST" })
@@ -181,12 +187,14 @@ export const createFileRecord = createServerFn({ method: "POST" })
     return file;
   });
 
-const fileIdSchema = z.object({ id: z.string().min(1) });
+const fileIdSchema = z.object({ id: z.string().min(1) }).strict();
 
-const renameFileSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().trim().min(1, "Name is required.").max(300),
-});
+const renameFileSchema = z
+  .object({
+    id: z.string().min(1),
+    name: z.string().trim().min(1, "Name is required.").max(300),
+  })
+  .strict();
 
 export const renameFile = createServerFn({ method: "POST" })
   .validator((input: unknown) => renameFileSchema.parse(input))

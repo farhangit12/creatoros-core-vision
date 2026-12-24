@@ -5,7 +5,8 @@ import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { runInBackground } from "@/lib/server/execution-context";
 import { assertStorageSpace, warnOwnerNearLimit } from "@/lib/server/free-limits";
 import { db } from "@/db";
-import { aiGenerations, creditLedger, userCredits } from "@/db/schema";
+import { DELETED_USE_EVENT, utcMidnightToday } from "@/lib/server/ai/generation-records";
+import { aiGenerations, auditLog, creditLedger, userCredits } from "@/db/schema";
 import { PLANS, creditsForTokens, planOf, type CreditEstimate } from "@/lib/credits";
 import type { TokenUsage } from "@/lib/ai/types";
 import { logger } from "@/lib/server/logger";
@@ -460,32 +461,36 @@ const DAILY_IMAGE_BUDGET_MICROS = 10_000 * 11 * 0.9;
 // (ai/registry.ts). Set DAILY_TEXT_TOKENS if the Groq console shows another limit.
 const DAILY_TEXT_TOKENS = Number(process.env["DAILY_TEXT_TOKENS"]) || 400_000;
 
-function utcMidnightToday(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
-
 /** Pauses AI for a plan once the shared free allowance is nearly used, instead of letting requests fail at
- * the provider. Free pauses first, Scale last (PLANS.sharedPoolStop). shortcut: deleting creations lowers
- * the total; needs its own counter table if that matters. */
+ * the provider. Free pauses first, Scale last (PLANS.sharedPoolStop). Deleted creations still count. */
 async function assertSharedPool(kind: "text" | "image", planId: string): Promise<void> {
-  const [row] = await db
-    .select({
-      value:
-        kind === "image"
-          ? sql<number>`COALESCE(SUM(${aiGenerations.costMicros}), 0)`
-          : sql<number>`COALESCE(SUM(${aiGenerations.totalTokens}), 0)`,
-    })
-    .from(aiGenerations)
-    .where(
-      and(
-        eq(aiGenerations.provider, kind === "image" ? "cloudflare" : "groq"),
-        eq(aiGenerations.status, "completed"),
-        gte(aiGenerations.createdAt, utcMidnightToday()),
+  const image = kind === "image";
+  const deletedKey = image ? "micros" : "tokens";
+  const [[kept], [deleted]] = await Promise.all([
+    db
+      .select({
+        value: sql<number>`COALESCE(SUM(${image ? aiGenerations.costMicros : aiGenerations.totalTokens}), 0)`,
+      })
+      .from(aiGenerations)
+      .where(
+        and(
+          eq(aiGenerations.provider, image ? "cloudflare" : "groq"),
+          eq(aiGenerations.status, "completed"),
+          gte(aiGenerations.createdAt, utcMidnightToday()),
+        ),
       ),
-    );
+    db
+      .select({
+        value: sql<number>`COALESCE(SUM((${auditLog.metadata}->>${deletedKey})::bigint), 0)`,
+      })
+      .from(auditLog)
+      .where(
+        and(eq(auditLog.event, DELETED_USE_EVENT), gte(auditLog.createdAt, utcMidnightToday())),
+      ),
+  ]);
   const used =
-    Number(row?.value ?? 0) / (kind === "image" ? DAILY_IMAGE_BUDGET_MICROS : DAILY_TEXT_TOKENS);
+    (Number(kept?.value ?? 0) + Number(deleted?.value ?? 0)) /
+    (image ? DAILY_IMAGE_BUDGET_MICROS : DAILY_TEXT_TOKENS);
   runInBackground(
     warnOwnerNearLimit(kind === "image" ? "Cloudflare AI images" : "Groq AI text", used, "day"),
   );

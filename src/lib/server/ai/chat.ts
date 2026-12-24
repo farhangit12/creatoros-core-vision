@@ -6,6 +6,7 @@ import {
   toSerializableGeneration,
 } from "@/lib/server/ai/generation-records";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
+import { offsetSchema, parsePage, type PageInput } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
 import { assertStorageSpace } from "@/lib/server/free-limits";
 import { and, desc, eq } from "drizzle-orm";
@@ -86,18 +87,23 @@ async function loadOwnedConversation(
   return assertRow(conversation, "Conversation not found.");
 }
 
-const conversationIdSchema = z.object({ conversationId: z.string().min(1) });
+const conversationIdSchema = z.object({ conversationId: z.string().min(1) }).strict();
+const messagesSchema = conversationIdSchema.extend({ offset: offsetSchema });
 
-const renameConversationSchema = z.object({
-  conversationId: z.string().min(1),
-  title: z.string().trim().min(1, "Title cannot be empty.").max(200),
-});
+const renameConversationSchema = z
+  .object({
+    conversationId: z.string().min(1),
+    title: z.string().trim().min(1, "Title cannot be empty.").max(200),
+  })
+  .strict();
 
-const attachmentSchema = z.object({
-  url: z.string().trim().url(),
-  name: z.string().trim().min(1).max(300),
-  mimeType: z.string().trim().min(1).max(120),
-});
+const attachmentSchema = z
+  .object({
+    url: z.string().trim().url(),
+    name: z.string().trim().min(1).max(300),
+    mimeType: z.string().trim().min(1).max(120),
+  })
+  .strict();
 
 export const sendMessageSchema = z
   .object({
@@ -111,18 +117,21 @@ export const sendMessageSchema = z
     path: ["content"],
   });
 
-export const listConversations = createServerFn({ method: "GET" }).handler(async () => {
-  const userId = await requireUserId();
-  return db
-    .select()
-    .from(aiConversations)
-    .where(and(eq(aiConversations.userId, userId), eq(aiConversations.feature, "chat")))
-    .orderBy(desc(aiConversations.updatedAt))
-    .limit(MAX_LIST_ROWS);
-});
+export const listConversations = createServerFn({ method: "GET" })
+  .validator((input: PageInput) => parsePage(input))
+  .handler(async ({ data }) => {
+    const userId = await requireUserId();
+    return db
+      .select()
+      .from(aiConversations)
+      .where(and(eq(aiConversations.userId, userId), eq(aiConversations.feature, "chat")))
+      .orderBy(desc(aiConversations.updatedAt), aiConversations.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
+  });
 
 export const getConversationMessages = createServerFn({ method: "GET" })
-  .validator((input: unknown) => conversationIdSchema.parse(input))
+  .validator((input: { conversationId: string; offset?: number }) => messagesSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await loadOwnedConversation(userId, data.conversationId);
@@ -130,9 +139,10 @@ export const getConversationMessages = createServerFn({ method: "GET" })
       .select()
       .from(aiMessages)
       .where(and(eq(aiMessages.conversationId, data.conversationId), eq(aiMessages.userId, userId)))
-      .orderBy(desc(aiMessages.createdAt))
-      .limit(MAX_LIST_ROWS);
-    return rows.reverse().map(toSerializableMessage);
+      .orderBy(aiMessages.createdAt, aiMessages.id)
+      .limit(MAX_LIST_ROWS)
+      .offset(data.offset);
+    return rows.map(toSerializableMessage);
   });
 
 export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" }).handler(

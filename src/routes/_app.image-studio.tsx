@@ -15,6 +15,7 @@ import {
   RotateCcw,
   SlidersHorizontal,
 } from "lucide-react";
+import { allPages } from "@/lib/all-pages";
 import { SectionLabel } from "@/components/app/primitives";
 import { PagePanel, PagePanelButton } from "@/components/app/page-panel";
 import { ReferenceImageField, useReferenceImage } from "@/components/app/reference-image";
@@ -60,7 +61,7 @@ import {
   generateImageAction,
 } from "@/lib/server/ai/image-studio";
 import { colourFilter, downloadEdited, hasColours } from "@/lib/image-export";
-import { applyImageEdits } from "@/lib/image-edit-transforms";
+import { editedPictureUrl, type PictureExport } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { listProjects } from "@/lib/server/projects";
 import { linkAssetToProject } from "@/lib/server/project-content";
@@ -82,11 +83,6 @@ import { platforms } from "@/lib/creator-data";
 /** Same Cloudinary "force download" pattern already used by the Files module,
  * generalized to also apply a format conversion and target dimensions via
  * Cloudinary's own URL transforms -- no new backend needed. */
-function toExportUrl(url: string, opts: { format: string; width: number; height: number }): string {
-  const transform = `f_${opts.format},w_${opts.width},h_${opts.height},c_fill,fl_attachment`;
-  return url.replace("/upload/", `/upload/${transform}/`);
-}
-
 export const Route = createFileRoute("/_app/image-studio")({
   validateSearch: (search: Record<string, unknown>): { reedit?: string } => ({
     ...(typeof search["reedit"] === "string" ? { reedit: search["reedit"] } : {}),
@@ -230,7 +226,7 @@ function ImageStudioPage() {
 
   const { data: projectOptions = [] } = useQuery({
     queryKey: ["projects"],
-    queryFn: () => listProjectsFn(),
+    queryFn: () => allPages((offset) => listProjectsFn({ data: { offset } })),
   });
 
   const linkToProjectMutation = useMutation({
@@ -385,14 +381,13 @@ function ImageStudioPage() {
   const selectedImage = images.find((i) => i.id === selected);
   const effectiveUpscale = upscale && canUpscale;
   const effectiveRemoveBackground = removeBackground && canRemoveBackground;
-  const editedImageUrl = selectedImage
-    ? applyImageEdits(selectedImage.url, {
-        shadows,
-        highlights,
-        upscale: effectiveUpscale,
-        removeBackground: effectiveRemoveBackground,
-      })
-    : undefined;
+  const edits = {
+    shadows,
+    highlights,
+    upscale: effectiveUpscale,
+    removeBackground: effectiveRemoveBackground,
+  };
+  const editedImageUrl = selectedImage ? editedPictureUrl(selectedImage, edits) : undefined;
 
   useEffect(() => {
     if (!selectedImage || !editedImageUrl) return;
@@ -401,18 +396,18 @@ function ImageStudioPage() {
 
   const colours = { exposure, contrast, saturation, warmth };
 
-  const exportImage = async (format: string) => {
+  const exportImage = async (format: PictureExport["format"]) => {
     if (!selectedImage) return;
-    const url = editedImageUrl ?? selectedImage.url;
+    const size = { width, height };
     if (!hasColours(colours)) {
       const a = document.createElement("a");
-      a.href = toExportUrl(url, { format, width, height });
+      a.href = editedPictureUrl(selectedImage, edits, { format, size, download: true });
       a.click();
       return;
     }
     try {
-      const source = toExportUrl(url, { format: "png", width, height });
-      await downloadEdited(source.replace(",fl_attachment", ""), {
+      const out = { format: "png", size, download: false } as const;
+      await downloadEdited(editedPictureUrl(selectedImage, edits, out), {
         format,
         name: "creatoros-image",
         colours,
@@ -746,7 +741,7 @@ function ImageStudioPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent>
-                        {["png", "jpg", "webp"].map((format) => (
+                        {(["png", "jpg", "webp"] as const).map((format) => (
                           <DropdownMenuItem key={format} onClick={() => void exportImage(format)}>
                             {format.toUpperCase()}
                           </DropdownMenuItem>

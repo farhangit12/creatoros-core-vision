@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { allPages } from "@/lib/all-pages";
 import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -398,11 +399,14 @@ function ContentPlannerPage() {
     isLoading,
     isError,
     refetch,
-  } = useQuery({ queryKey: PLANNER_QUERY_KEY, queryFn: () => listPlannerItemsFn() });
+  } = useQuery({
+    queryKey: PLANNER_QUERY_KEY,
+    queryFn: () => allPages((offset) => listPlannerItemsFn({ data: { offset } })),
+  });
 
   const { data: projectOptions = [] } = useQuery({
     queryKey: PROJECTS_QUERY_KEY,
-    queryFn: () => listProjectsFn(),
+    queryFn: () => allPages((offset) => listProjectsFn({ data: { offset } })),
   });
 
   const projectsById = useMemo(

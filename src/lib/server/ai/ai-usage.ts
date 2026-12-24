@@ -1,3 +1,4 @@
+import { deleteGenerations } from "@/lib/server/ai/generation-records";
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
@@ -13,11 +14,13 @@ function toSerializableGeneration(row: typeof aiGenerations.$inferSelect) {
   return { ...row, input: row.input as Json, output: row.output as Json };
 }
 
-const listGenerationsSchema = z.object({
-  feature: z.enum(aiFeatureValues).optional(),
-  status: z.enum(aiGenerationStatusValues).optional(),
-  limit: z.number().int().min(1).max(200).optional(),
-});
+const listGenerationsSchema = z
+  .object({
+    feature: z.enum(aiFeatureValues).optional(),
+    status: z.enum(aiGenerationStatusValues).optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+  })
+  .strict();
 
 export const listGenerations = createServerFn({ method: "GET" })
   .validator((input: unknown) => listGenerationsSchema.parse(input ?? {}))
@@ -36,9 +39,11 @@ export const listGenerations = createServerFn({ method: "GET" })
     return rows.map(toSerializableGeneration);
   });
 
-const deleteGenerationSchema = z.object({
-  generationId: z.string().min(1),
-});
+const deleteGenerationSchema = z
+  .object({
+    generationId: z.string().min(1),
+  })
+  .strict();
 
 export const deleteGeneration = createServerFn({ method: "POST" })
   .validator((input: unknown) => deleteGenerationSchema.parse(input))
@@ -61,9 +66,7 @@ export const deleteGeneration = createServerFn({ method: "POST" })
 
     // aiAssets rows cascade-delete with their parent generation (FK
     // onDelete: "cascade") -- no separate delete needed for them.
-    await db
-      .delete(aiGenerations)
-      .where(and(eq(aiGenerations.id, data.generationId), eq(aiGenerations.userId, userId)));
+    await deleteGenerations(userId, eq(aiGenerations.id, data.generationId));
 
     return { success: true };
   });

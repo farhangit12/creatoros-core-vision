@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import geist from "../assets/fonts/geist-latin-wght-normal.woff2?url";
 import appCss from "../styles.css?url";
 import { THEME_INIT_SCRIPT } from "../lib/theme";
 import { BUFFER_POLYFILL_SCRIPT } from "../lib/buffer-polyfill";
@@ -104,16 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      {
-        rel: "preconnect",
-        href: "https://fonts.gstatic.com",
-        crossOrigin: "anonymous",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap",
-      },
+      { rel: "preload", href: geist, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
         href: appCss,
@@ -129,11 +121,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Browsers hide a nonce after loading, so React would report a difference that is not one.
+  const script = { nonce: useRouter().options.ssr?.nonce, suppressHydrationWarning: true };
   return (
     <html lang="en">
       <head>
-        <script dangerouslySetInnerHTML={{ __html: BUFFER_POLYFILL_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script {...script} dangerouslySetInnerHTML={{ __html: BUFFER_POLYFILL_SCRIPT }} />
+        <script {...script} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>

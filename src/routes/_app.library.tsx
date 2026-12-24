@@ -13,6 +13,8 @@ import {
   PencilLine,
   type LucideIcon,
 } from "lucide-react";
+import { allPages } from "@/lib/all-pages";
+import { CREATIONS_PAGE } from "@/lib/server/list-limit";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/app/primitives";
 import { WireLine } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
@@ -243,30 +245,46 @@ function LibraryPage() {
   const listConversationsFn = useServerFn(listConversations);
   const { data: conversations, isLoading: loadingChat } = useQuery({
     queryKey: ["library-conversations"],
-    queryFn: () => listConversationsFn(),
+    queryFn: () => allPages((offset) => listConversationsFn({ data: { offset } })),
   });
 
   const listStudioCreationsFn = useServerFn(listStudioCreations);
   const { data: scripts, isLoading: loadingScripts } = useQuery({
     queryKey: ["library-generations", "script-studio"],
     queryFn: () =>
-      listStudioCreationsFn({
-        data: { feature: "script-studio", operations: ["script.generate"] },
-      }),
+      allPages(
+        (offset) =>
+          listStudioCreationsFn({
+            data: { feature: "script-studio", operations: ["script.generate"], offset },
+          }),
+        CREATIONS_PAGE,
+      ),
   });
   const { data: images, isLoading: loadingImages } = useQuery({
     queryKey: ["library-generations", "image-studio"],
     queryFn: () =>
-      listStudioCreationsFn({
-        data: { feature: "image-studio", operations: ["image.generate", "image.variation"] },
-      }),
+      allPages(
+        (offset) =>
+          listStudioCreationsFn({
+            data: {
+              feature: "image-studio",
+              operations: ["image.generate", "image.variation"],
+              offset,
+            },
+          }),
+        CREATIONS_PAGE,
+      ),
   });
   const { data: thumbnails, isLoading: loadingThumbnails } = useQuery({
     queryKey: ["library-generations", "thumbnail-studio"],
     queryFn: () =>
-      listStudioCreationsFn({
-        data: { feature: "thumbnail-studio", operations: ["thumbnail.generate"] },
-      }),
+      allPages(
+        (offset) =>
+          listStudioCreationsFn({
+            data: { feature: "thumbnail-studio", operations: ["thumbnail.generate"], offset },
+          }),
+        CREATIONS_PAGE,
+      ),
   });
 
   const deleteConversationFn = useServerFn(deleteConversation);

@@ -16,26 +16,30 @@ import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
-const generateScriptSchema = z.object({
-  topic: z.string().trim().min(1, "Topic is required.").max(300),
-  platform: z.string().trim().min(1).max(60),
-  contentType: z.string().trim().min(1).max(60),
-  duration: z.string().trim().min(1).max(60),
-  tone: z.string().trim().min(1).max(60),
-  language: z.string().trim().min(1).max(60),
-  creativity: z.number().min(0).max(1),
-  multiOption: z.boolean(),
-  quality: z.enum(["fast", "best"]).default("fast"),
-  audience: z.string().trim().max(200).optional(),
-  conversationId: z.string().min(1).optional(),
-});
+const generateScriptSchema = z
+  .object({
+    topic: z.string().trim().min(1, "Topic is required.").max(300),
+    platform: z.string().trim().min(1).max(60),
+    contentType: z.string().trim().min(1).max(60),
+    duration: z.string().trim().min(1).max(60),
+    tone: z.string().trim().min(1).max(60),
+    language: z.string().trim().min(1).max(60),
+    creativity: z.number().min(0).max(1),
+    multiOption: z.boolean(),
+    quality: z.enum(["fast", "best"]).default("fast"),
+    audience: z.string().trim().max(200).optional(),
+    conversationId: z.string().min(1).optional(),
+  })
+  .strict();
 
-const rewriteScriptSchema = z.object({
-  sectionText: z.string().trim().min(1, "Section text is required.").max(4000),
-  action: z.string().trim().min(1).max(60),
-  tone: z.string().trim().min(1).max(60).optional(),
-  conversationId: z.string().min(1).optional(),
-});
+const rewriteScriptSchema = z
+  .object({
+    sectionText: z.string().trim().min(1, "Section text is required.").max(4000),
+    action: z.string().trim().min(1).max(60),
+    tone: z.string().trim().min(1).max(60).optional(),
+    conversationId: z.string().min(1).optional(),
+  })
+  .strict();
 
 export const generateScriptAction = createServerFn({ method: "POST" })
   .validator((input: unknown) => generateScriptSchema.parse(input))

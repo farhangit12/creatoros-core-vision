@@ -13,6 +13,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { allPages } from "@/lib/all-pages";
 import { listFiles } from "@/lib/server/files";
 import { listProjects } from "@/lib/server/projects";
 import { CREDIT_ESTIMATES, formatEstimate } from "@/lib/credits";
@@ -71,13 +72,13 @@ export function CommandBar({
   const listFilesFn = useServerFn(listFiles);
   const { data: projects = [] } = useQuery({
     queryKey: ["projects"],
-    queryFn: () => listProjectsFn(),
+    queryFn: () => allPages((offset) => listProjectsFn({ data: { offset } })),
     enabled: open,
     staleTime: 60_000,
   });
   const { data: files = [] } = useQuery({
     queryKey: ["files"],
-    queryFn: () => listFilesFn(),
+    queryFn: () => allPages((offset) => listFilesFn({ data: { offset } })),
     enabled: open,
     staleTime: 60_000,
   });
