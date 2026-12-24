@@ -30,7 +30,7 @@ Total items: 546.
 
 - **Image Studio:** the Negative prompt box is removed; it was never sent to the AI. Colour sliders now change the exported file.
 - **Thumbnail Studio:** the text overlay and the chosen crop are now in the exported file.
-- **AI Memory:** tree view, list view, and editing a memory are new. Adding and deleting work as before.
+- **AI Memory:** the map (it replaced the first tree drawing), search, list view and editing are new. "Add a note" is in the left panel, on a phone behind the "Add note" button. Adding and deleting work as before.
 - **Privacy page and cookie notice:** say that the side panel choice is remembered too.
 
 ## `src/routes/__root.tsx`

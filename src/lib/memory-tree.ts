@@ -1,4 +1,4 @@
-/** Groups memories by the words in them for the tree. No AI, no stored labels. */
+/** Groups memories by the words in them for the memory map. No AI, no stored labels. */
 
 /** On a tie the earlier topic wins. */
 const TOPICS: { name: string; words: RegExp }[] = [
@@ -65,6 +65,3 @@ export function growBranches(
     return leaves ? [{ name, leaves }] : [];
   });
 }
-
-/** Leaves drawn per branch; the label always shows the full count. */
-export const MAX_LEAVES = 6;

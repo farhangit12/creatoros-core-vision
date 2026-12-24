@@ -468,6 +468,10 @@
   --pane: rgb(34 45 98 / 0.8);
   --surface: rgb(34 45 98 / 0.8);
 }
+/* The memory map: a deep night in both themes, so its lights glow. */
+.night.peak {
+  background: radial-gradient(90% 80% at 50% 55%, #1b2750, #0a1022 75%);
+}
 .horizon::before {
   content: "";
   position: fixed;

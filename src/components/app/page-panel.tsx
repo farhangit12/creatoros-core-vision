@@ -11,6 +11,7 @@ export const PANEL_PAGES: ReadonlySet<string> = new Set([
   "/script-studio",
   "/image-studio",
   "/thumbnail-studio",
+  "/ai-memory",
 ]);
 
 type PagePanelState = {

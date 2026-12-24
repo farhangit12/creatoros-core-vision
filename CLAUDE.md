@@ -39,7 +39,7 @@ The nav (`src/lib/navigation.ts`) intentionally excludes Video Studio, Repurpose
 
 ## Database rules (strict)
 
-Neon is shared production data. Never apply a migration in one step: inspect → write ONE additive-only SQL file → show it and stop → run only after explicit approval of the SQL *and* any runner script (BEGIN/COMMIT, ROLLBACK on failure, secrets via `process.env["KEY"]`) → re-query the live DB to verify → report and stop. The Neon MCP is read-only. `drizzle-kit push/generate` do not work here (base tables pre-date Drizzle). Applied migrations: `0002`–`0003`, `0005`–`0011` (all additive). **Not applied yet:** `0012` (personalisation); apply it before the code that uses it goes live.
+Neon is shared production data. Never apply a migration in one step: inspect → write ONE additive-only SQL file → show it and stop → run only after explicit approval of the SQL *and* any runner script (BEGIN/COMMIT, ROLLBACK on failure, secrets via `process.env["KEY"]`) → re-query the live DB to verify → report and stop. The Neon MCP is read-only. `drizzle-kit push/generate` do not work here (base tables pre-date Drizzle). Applied migrations: `0002`–`0003`, `0005`–`0012` (all additive; the owner ran `0012` on 2026-12-24).
 
 ## AI architecture (summary; detail in `src/lib/ai/` and RULES §8)
 
