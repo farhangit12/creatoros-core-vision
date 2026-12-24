@@ -333,7 +333,7 @@ function LoginPage() {
           <Checkbox
             id="remember"
             checked={rememberMe}
-            onCheckedChange={(v) => setRememberMe(v === true)}
+            onChange={(e) => setRememberMe(e.target.checked)}
           />
           <Label htmlFor="remember" className="text-[13px] text-text-muted">
             Keep me signed in

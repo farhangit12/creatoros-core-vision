@@ -2,7 +2,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FileText, List, Orbit, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { FileText, List, Pencil, Plus, Search, Trash2, Waypoints, X } from "lucide-react";
 import { toast } from "sonner";
 import { allPages } from "@/lib/all-pages";
 import { PagePanel, PagePanelButton } from "@/components/app/page-panel";
@@ -179,7 +179,7 @@ function AiMemoryPage() {
         value={view}
         onChange={setView}
         options={[
-          { value: "map", label: "Map", icon: Orbit },
+          { value: "map", label: "Web", icon: Waypoints },
           { value: "list", label: "List", icon: List },
         ]}
       />
@@ -251,7 +251,7 @@ function AiMemoryPage() {
             <div className="pointer-events-none absolute inset-x-6 top-[62%] text-center">
               <p className="text-[18px] font-medium">Nothing here yet</p>
               <p className="mx-auto mt-1 max-w-sm text-[14px] text-text-muted">
-                Each note you add becomes a light on this map.
+                Each note you add becomes a light in this web.
               </p>
             </div>
           ) : null}

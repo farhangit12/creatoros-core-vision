@@ -13,7 +13,7 @@ import {
   Gauge,
   History,
   Image as ImageIcon,
-  LayoutDashboard,
+  House,
   MessagesSquare,
   Settings,
   type LucideIcon,
@@ -23,19 +23,18 @@ export type NavItem = {
   label: string;
   to: LinkProps["to"] & string;
   icon: LucideIcon;
-  /** The page exists but its feature is not built yet. */
-  soon?: boolean;
 };
 
-/** Places to create: large icons on the dashboard, a slim dock on every other page. */
+/** Places to create: the dock on every page but Home, and the top of the phone sheet. The address of Home
+ * stays /dashboard, so saved links keep working. */
 export const launcherItems: readonly NavItem[] = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+  { label: "Home", to: "/dashboard", icon: House },
   { label: "AI Chat", to: "/chat", icon: MessagesSquare },
   { label: "Script Studio", to: "/script-studio", icon: FileText },
   { label: "Image Studio", to: "/image-studio", icon: ImageIcon },
   { label: "Thumbnail Studio", to: "/thumbnail-studio", icon: GalleryThumbnails },
   { label: "AI Memory", to: "/ai-memory", icon: Brain },
-  { label: "Analytics", to: "/analytics", icon: BarChart3, soon: true },
+  { label: "Analytics", to: "/analytics", icon: BarChart3 },
 ];
 
 /** Places where work is kept: the left panel. */

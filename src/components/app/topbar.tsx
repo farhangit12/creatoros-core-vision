@@ -1,12 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
 import { Bell, Menu, Search } from "lucide-react";
 import { pageLabel } from "@/lib/navigation";
 import { authClient, useSession } from "@/lib/auth-client";
-import { updateUserSettings } from "@/lib/server/settings";
-import { applyTheme, type ThemeSetting } from "@/lib/theme";
+import type { ThemeSetting } from "@/lib/theme";
+import { useTheme } from "@/lib/use-theme";
 import { useShownPath } from "@/lib/shown-path";
 import { openCommandBar } from "@/lib/intent";
 import { Dock } from "@/components/app/page-icons";
@@ -26,16 +23,9 @@ import {
 const iconButton =
   "relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground";
 
-export function Topbar({
-  theme,
-  onOpenMobileNav,
-}: {
-  theme: ThemeSetting | undefined;
-  onOpenMobileNav: () => void;
-}) {
+export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const pathname = useShownPath();
-  const queryClient = useQueryClient();
-  const updateSettingsFn = useServerFn(updateUserSettings);
+  const { theme, change: changeTheme } = useTheme();
   const { data: session } = useSession();
   const user = session?.user;
 
@@ -43,18 +33,6 @@ export function Topbar({
     await authClient.signOut();
     // A full load, so nothing of this account stays in memory.
     window.location.assign("/login");
-  };
-
-  // Same saved setting as Settings > Appearance.
-  const changeTheme = async (next: ThemeSetting) => {
-    applyTheme(next);
-    try {
-      const saved = await updateSettingsFn({ data: { theme: next } });
-      queryClient.setQueryData(["user-settings"], saved);
-    } catch {
-      applyTheme(theme ?? "dark");
-      toast.error("Couldn't save the theme. Try again.");
-    }
   };
 
   return (

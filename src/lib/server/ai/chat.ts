@@ -24,8 +24,7 @@ import {
   type UploadSignature,
 } from "@/lib/server/files-storage";
 import { getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
-import { CREDIT_ESTIMATES, type PlanId } from "@/lib/credits";
-import { FeatureNotAvailableError, hasFeature } from "@/lib/plan-features";
+import { CREDIT_ESTIMATES } from "@/lib/credits";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 import { fitToBudget } from "@/lib/ai/context";
 import { generateText } from "@/lib/ai/router";
@@ -146,13 +145,18 @@ export const getConversationMessages = createServerFn({ method: "GET" })
     return rows.map(toSerializableMessage);
   });
 
-export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" }).handler(
-  async (): Promise<UploadSignature> => {
+export const getChatAttachmentUploadSignature = createServerFn({ method: "POST" })
+  .validator((input: unknown) =>
+    z
+      .object({ mimeType: z.string().min(1).max(120) })
+      .strict()
+      .parse(input),
+  )
+  .handler(async ({ data }): Promise<UploadSignature> => {
     const userId = await requireUserId();
     await assertStorageSpace("files");
-    return createUploadSignature(uploadFolder("chat-attachments", userId));
-  },
-);
+    return createUploadSignature(uploadFolder("chat-attachments", userId), data.mimeType);
+  });
 
 export type SendMessageInput = z.infer<typeof sendMessageSchema>;
 
@@ -169,9 +173,6 @@ export async function runChatTurn(
 ) {
   await enforceAiRateLimit(userId);
   const account = await getOrInitCreditAccount(userId);
-  if (data.attachments?.length && !hasFeature(account.planId as PlanId, "chat.attachments")) {
-    throw new FeatureNotAvailableError("chat.attachments");
-  }
   return withCredits(userId, CREDIT_ESTIMATES.chat, () =>
     answerMessage(userId, data, onDelta, signal),
   );

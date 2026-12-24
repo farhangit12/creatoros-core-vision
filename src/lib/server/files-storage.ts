@@ -51,19 +51,29 @@ export interface UploadSignature {
   apiKey: string;
   timestamp: string;
   signature: string;
-  folder: string;
+  publicId: string;
 }
 
+/** Cloudinary keeps the ending of a document only when it is part of the name. */
+const DOCUMENT_ENDINGS: Record<string, string> = {
+  "application/pdf": ".pdf",
+  "text/plain": ".txt",
+  "application/msword": ".doc",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+};
+
 /**
- * Signs a direct browser-to-Cloudinary upload into one folder. The browser never sees
- * CLOUDINARY_API_SECRET -- only the resulting signature, which is only valid
- * for this exact timestamp+folder pair.
+ * Signs one direct browser-to-Cloudinary upload. The browser never sees CLOUDINARY_API_SECRET -- only the
+ * resulting signature, which is only valid for this exact name and time. The whole name is signed, not a
+ * `folder`: Cloudinary accounts with "dynamic folders" may leave a folder out of the file's address, and
+ * the address is how isUploadIn knows whose file it is.
  */
-export function createUploadSignature(folder: string): UploadSignature {
+export function createUploadSignature(folder: string, mimeType = ""): UploadSignature {
   const { cloudName, apiKey, apiSecret } = getConfig();
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = signParams({ timestamp, folder }, apiSecret);
-  return { cloudName, apiKey, timestamp, signature, folder };
+  const publicId = `${folder}/${crypto.randomUUID()}${DOCUMENT_ENDINGS[mimeType] ?? ""}`;
+  const signature = signParams({ timestamp, public_id: publicId }, apiSecret);
+  return { cloudName, apiKey, timestamp, signature, publicId };
 }
 
 /** True only for a URL actually hosted on this account's Cloudinary cloud
@@ -173,13 +183,14 @@ export async function uploadImageToCloudinary(
   const { cloudName, apiKey, apiSecret } = getConfig();
   const dataUri = `data:${mimeType};base64,${imageBytes.toString("base64")}`;
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = signParams({ timestamp, folder }, apiSecret);
+  const publicId = `${folder}/${crypto.randomUUID()}`;
+  const signature = signParams({ timestamp, public_id: publicId }, apiSecret);
 
   const form = new FormData();
   form.append("file", dataUri);
   form.append("api_key", apiKey);
   form.append("timestamp", timestamp);
-  form.append("folder", folder);
+  form.append("public_id", publicId);
   form.append("signature", signature);
 
   const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {

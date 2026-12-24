@@ -12,7 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import geist from "../assets/fonts/geist-latin-wght-normal.woff2?url";
 import appCss from "../styles.css?url";
-import { THEME_INIT_SCRIPT } from "../lib/theme";
+import { paintTheme, THEME_INIT_SCRIPT } from "../lib/theme";
 import { BUFFER_POLYFILL_SCRIPT } from "../lib/buffer-polyfill";
 import { CookieNotice } from "../components/cookie-notice";
 import { absoluteAssetUrl } from "../lib/canonical";
@@ -140,6 +140,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // If React ever rebuilds the page, <html> loses the class the head script put on it.
+  useEffect(paintTheme);
 
   return (
     <QueryClientProvider client={queryClient}>

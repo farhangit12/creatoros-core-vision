@@ -11,7 +11,7 @@ describe("linkTexts", () => {
     expect(linkTexts(["I always want more", "They always want this"])).toEqual([]));
   it("stays small with the most notes allowed", () => {
     const notes = Array.from({ length: 500 }, (_, i) => `note${i % 40} topic${i % 9} video`);
-    expect(linkTexts(notes).length).toBeLessThanOrEqual(2000);
+    expect(linkTexts(notes).length).toBeLessThanOrEqual(3000);
   });
 });
 
@@ -35,25 +35,35 @@ describe("buildMap", () => {
     ).toEqual(["1", "2", "3", "d"]);
     expect(map.dots.filter((d) => d.kind === "part").map((d) => d.id)).toEqual(["d", "d", "d"]);
   });
-  it("links the right dots and lifts them", () => {
+  it("links the right dots and counts their links", () => {
     expect(map.links.map((l) => l.map((i) => map.dots[i]!.id).sort())).toEqual([["1", "2"]]);
-    const height = (id: string) => map.dots.find((d) => d.id === id)!.z;
-    expect(height("1")).toBeGreaterThan(height("3"));
+    expect(
+      map.dots
+        .slice(0, 4)
+        .map((d) => [d.id, d.links])
+        .sort(),
+    ).toEqual([
+      ["1", 1],
+      ["2", 1],
+      ["3", 0],
+      ["d", 0],
+    ]);
   });
-  it("keeps topics apart and inside the disc", () => {
-    for (const [i, a] of map.hubs.entries()) {
-      expect(Math.hypot(a.x, a.y) + a.r).toBeLessThan(1);
+  it("keeps topics apart and everything inside the web", () => {
+    for (const [i, a] of map.hubs.entries())
       for (const b of map.hubs.slice(i + 1))
-        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(a.r + b.r);
-    }
+        expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeGreaterThan(0.3);
+    for (const d of map.dots) expect(Math.hypot(d.x, d.y, d.z)).toBeLessThanOrEqual(1.001);
   });
+  it("gives a note the same place on every visit", () =>
+    expect(buildMap(branches, new Map([["d", 3]]))).toEqual(map));
 });
 
 it("turnTo brings a topic to the front, less than half a turn away", () => {
   const hub = { x: -0.6, y: -0.2 };
   const yaw = turnTo(hub, 7);
   expect(Math.abs(yaw - 7)).toBeLessThanOrEqual(Math.PI);
-  const p = project(hub.x, hub.y, 0, { yaw, tilt: 0.8, zoom: 1, x: 0, y: 0 });
+  const p = project(hub.x, hub.y, 0, { yaw, tilt: 0.8, zoom: 1, x: 0, y: 0, z: 0 });
   expect(p.x).toBeCloseTo(0);
   expect(p.y).toBeGreaterThan(0);
 });

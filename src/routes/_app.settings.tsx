@@ -39,7 +39,7 @@ import {
 } from "@/lib/server/settings";
 import { exportMyData } from "@/lib/server/data-export";
 import { authClient, useSession } from "@/lib/auth-client";
-import { applyTheme, type ThemeSetting } from "@/lib/theme";
+import { useTheme } from "@/lib/use-theme";
 
 const sections = [
   "Account",
@@ -731,7 +731,7 @@ function SettingsPage() {
   const [notifyPlannerReminders, setNotifyPlannerReminders] = useState(true);
   const [defaultAiTone, setDefaultAiTone] = useState<string>(tones[0]!);
   const [keyboardFirstMode, setKeyboardFirstMode] = useState(true);
-  const [theme, setTheme] = useState<ThemeSetting>("dark");
+  const { theme, change: changeTheme } = useTheme();
 
   function syncFromServer() {
     if (profile) setDisplayName(profile.name);
@@ -742,9 +742,6 @@ function SettingsPage() {
       setNotifyPlannerReminders(settings.notifyPlannerReminders);
       setDefaultAiTone(tones.includes(settings.defaultAiTone) ? settings.defaultAiTone : tones[0]!);
       setKeyboardFirstMode(settings.keyboardFirstMode);
-      const serverTheme = settings.theme as ThemeSetting;
-      setTheme(serverTheme);
-      applyTheme(serverTheme);
     }
   }
 
@@ -755,11 +752,6 @@ function SettingsPage() {
   useEffect(() => {
     if (sectionParam) setSection(sectionParam);
   }, [sectionParam]);
-
-  function selectTheme(next: ThemeSetting) {
-    setTheme(next);
-    applyTheme(next);
-  }
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -773,7 +765,6 @@ function SettingsPage() {
             notifyPlannerReminders,
             defaultAiTone,
             keyboardFirstMode,
-            theme,
           },
         }),
       ]);
@@ -878,7 +869,8 @@ function SettingsPage() {
                         <button
                           key={value}
                           type="button"
-                          onClick={() => selectTheme(value)}
+                          aria-pressed={selected}
+                          onClick={() => void changeTheme(value)}
                           className={cn(
                             "relative cursor-pointer rounded-2xl bg-surface-2 p-5 text-left transition-colors duration-150",
                             selected

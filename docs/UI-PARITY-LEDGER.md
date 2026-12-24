@@ -64,8 +64,7 @@ Total items: 546.
 
 ## `src/routes/_app.analytics.tsx`
 
-- **Sections** (1): [ ] Analytics
-- **Empty states** (1): [ ] Not available yet
+- Built 2026-12-24, see "Changed on the owner's 10 points".
 
 ## `src/routes/_app.automation.tsx`
 
@@ -91,7 +90,7 @@ Total items: 546.
 - **Menu items** (6): [x] Rename; [x] Unpin Pin; [x] Delete; [x] Export conversation; [x] Clear messages; [x] Delete chat
 - **Empty states** (1): [x] Start a new conversation
 - **Links** (1): [x] (a)
-- **Paid-locked** (1): [x] file attachments
+- **For every plan since 2026-12-24:** file attachments
 - **Selects** (1): [x] (SelectTrigger)
 - **Dialogs** (3): [x] Rename chat; [x] Delete this chat?; [x] Clear all messages?
 
@@ -364,3 +363,10 @@ Total items: 546.
 - **Home page, removed:** the "About" paragraph, "Why one workspace", the closing headline with mascots, and two of the five steps. The four tools and three steps are now one section.
 - **Studios and chat:** controls a plan doesn't include are no longer drawn locked. Price lines moved to the button's hover text and Help.
 - **Added:** Billing in the left panel, Settings > Personalisation, commands that fill in a studio.
+
+## Changed on the owner's 10 points (2026-12-24)
+
+- **Dashboard is now Home** (address still `/dashboard`). Moved to Analytics: credits left, recent projects, recent AI work. Removed: the large page icons, the belt's pause button, the plan and planner cards (both have their own pages).
+- **Library:** four sections with their own "View all" sheets became one list with type buttons, search and sorting. Open, edit again, delete and delete all are kept.
+- **Billing:** "Contact me about ..." became "Pre-order ...".
+- **Settings:** the theme changes and saves at once, without "Save changes".

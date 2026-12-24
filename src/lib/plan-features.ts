@@ -11,7 +11,6 @@ import type { PlanId } from "@/lib/credits";
 import { UserError } from "@/lib/errors";
 
 export type FeatureKey =
-  | "chat.attachments"
   | "script.multiOption"
   | "image.referenceImage"
   | "image.upscale"
@@ -21,7 +20,6 @@ export type FeatureKey =
   | "thumbnail.removeBackground";
 
 const PAID_FEATURES: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
-  "chat.attachments",
   "script.multiOption",
   "image.referenceImage",
   "image.upscale",

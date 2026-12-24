@@ -1,21 +1,20 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { formatDistanceToNow } from "date-fns";
 import {
-  MessagesSquare,
   FileText,
+  GalleryThumbnails,
   Image as ImageIcon,
-  Sparkles,
-  Trash2,
+  Library as LibraryIcon,
+  MessagesSquare,
   PencilLine,
+  Search,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { allPages } from "@/lib/all-pages";
-import { CREATIONS_PAGE } from "@/lib/server/list-limit";
-import { EmptyState, PageHeader, SectionLabel } from "@/components/app/primitives";
+import { EmptyState, PageHeader } from "@/components/app/primitives";
 import { WireLine } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,18 +28,31 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { listConversations, deleteConversation, clearConversations } from "@/lib/server/ai/chat";
-import { listStudioCreations, clearStudioCreations } from "@/lib/server/ai/history";
-import { deleteGeneration } from "@/lib/server/ai/ai-usage";
 import type { ScriptOption } from "@/lib/ai/types";
-
-const SURFACE_LIMIT = 4;
+import {
+  arrange,
+  loadLibrary,
+  STUDIO_OF,
+  type LibraryItem,
+  type LibraryKind,
+  type LibrarySort,
+} from "@/lib/library";
+import { clearConversations, deleteConversation } from "@/lib/server/ai/chat";
+import { clearStudioCreations } from "@/lib/server/ai/history";
+import { deleteGeneration } from "@/lib/server/ai/ai-usage";
 
 export const Route = createFileRoute("/_app/library")({
   head: () => ({
@@ -57,873 +69,385 @@ export const Route = createFileRoute("/_app/library")({
   component: LibraryPage,
 });
 
-type GenerationRow = {
-  id: string;
-  createdAt: string | Date;
-  input: unknown;
-  output: unknown;
-  assets: { id: string; url: string }[];
+const KEY = ["library"] as const;
+const kinds: Record<LibraryKind, { one: string; many: string; icon: LucideIcon }> = {
+  chat: { one: "Chat", many: "Chats", icon: MessagesSquare },
+  script: { one: "Script", many: "Scripts", icon: FileText },
+  image: { one: "Image", many: "Images", icon: ImageIcon },
+  thumbnail: { one: "Thumbnail", many: "Thumbnails", icon: GalleryThumbnails },
 };
+const tabs = ["all", "chat", "script", "image", "thumbnail"] as const;
+type Tab = (typeof tabs)[number];
+const tabName = (tab: Tab) => (tab === "all" ? "All" : kinds[tab].many);
 
-interface ScriptDetail {
-  title: string;
-  options: ScriptOption[];
-}
+function LibraryPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { data: items, isError, refetch } = useQuery({ queryKey: KEY, queryFn: loadLibrary });
+  const [tab, setTab] = useState<Tab>("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<LibrarySort>("newest");
+  const [opened, setOpened] = useState<LibraryItem | null>(null);
+  const [removing, setRemoving] = useState<LibraryItem | null>(null);
+  const [clearing, setClearing] = useState<LibraryKind | null>(null);
 
-interface AssetDetail {
-  kind: "image" | "thumbnail";
-  prompt: string;
-  assets: { id: string; url: string }[];
-}
+  const counts = useMemo(() => {
+    const count: Record<Tab, number> = { all: 0, chat: 0, script: 0, image: 0, thumbnail: 0 };
+    for (const item of items ?? []) {
+      count.all++;
+      count[item.kind]++;
+    }
+    return count;
+  }, [items]);
+  const groups = useMemo(
+    () => arrange(items ?? [], { kind: tab, query, sort }),
+    [items, tab, query, sort],
+  );
 
-function SkeletonList() {
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: KEY });
+    void queryClient.invalidateQueries({ queryKey: ["ai-chat-conversations"] });
+  };
+  const deleteConversationFn = useServerFn(deleteConversation);
+  const deleteGenerationFn = useServerFn(deleteGeneration);
+  const removeMutation = useMutation({
+    mutationFn: async (item: LibraryItem) => {
+      if (item.kind === "chat") await deleteConversationFn({ data: { conversationId: item.id } });
+      else await deleteGenerationFn({ data: { generationId: item.id } });
+    },
+    onSuccess: (_result, item) => {
+      refresh();
+      toast.success(`${kinds[item.kind].one} deleted`);
+      setRemoving(null);
+    },
+    onError: () => toast.error("Couldn't delete that. Try again."),
+  });
+  const clearConversationsFn = useServerFn(clearConversations);
+  const clearStudioCreationsFn = useServerFn(clearStudioCreations);
+  const clearMutation = useMutation({
+    mutationFn: async (kind: LibraryKind) => {
+      if (kind === "chat") return void (await clearConversationsFn());
+      const { feature, operations } = STUDIO_OF[kind];
+      await clearStudioCreationsFn({ data: { feature, operations: [...operations] } });
+    },
+    onSuccess: (_result, kind) => {
+      refresh();
+      toast.success(`All ${kinds[kind].many.toLowerCase()} deleted`);
+      setClearing(null);
+    },
+    onError: () => toast.error("Couldn't delete them all. Try again."),
+  });
+
+  const open = (item: LibraryItem) =>
+    item.kind === "chat"
+      ? void navigate({ to: "/chat", search: { conversationId: item.id } })
+      : setOpened(item);
+  const edit = (item: LibraryItem) => {
+    if (item.kind === "chat") return;
+    const to = `/${STUDIO_OF[item.kind].feature}` as "/script-studio";
+    void navigate({ to, search: { reedit: item.id } });
+  };
+  const actions = (item: LibraryItem) => (
+    <div className="flex shrink-0 items-center">
+      {item.kind === "chat" ? null : (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-text-muted hover:text-foreground"
+          onClick={() => edit(item)}
+          aria-label={`Edit ${item.title} again`}
+        >
+          <PencilLine className="size-4" />
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="text-text-muted hover:text-danger"
+        onClick={() => setRemoving(item)}
+        aria-label={`Delete ${item.title}`}
+      >
+        <Trash2 className="size-4" />
+      </Button>
+    </div>
+  );
+  const about = (item: LibraryItem) =>
+    [
+      kinds[item.kind].one,
+      item.platform,
+      item.at.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+    ]
+      .filter(Boolean)
+      .join(", ");
+  const pictures = tab === "image" || tab === "thumbnail";
+
   return (
-    <div className="space-y-2">
-      {Array.from({ length: 2 }, (_, i) => (
-        <WireLine key={i} className="h-14 w-full rounded-lg" />
+    <div className="space-y-5">
+      <PageHeader
+        title="Library"
+        description="Everything you have made, in one place."
+        actions={
+          tab !== "all" && counts[tab] > 0 ? (
+            <Button
+              variant="ghost"
+              className="text-text-muted hover:text-danger"
+              onClick={() => setClearing(tab)}
+            >
+              Delete all {tabName(tab).toLowerCase()}
+            </Button>
+          ) : null
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div
+          role="group"
+          aria-label="Show"
+          className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 [scrollbar-width:none] max-lg:order-last max-lg:w-full"
+        >
+          {tabs.map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={tab === t}
+              onClick={() => setTab(t)}
+              className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[14px] text-text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground aria-pressed:bg-accent-tint aria-pressed:font-medium aria-pressed:text-foreground"
+            >
+              {tabName(t)}
+              <span className="text-[13px] font-normal tabular-nums text-text-muted">
+                {counts[t]}
+              </span>
+            </button>
+          ))}
+        </div>
+        <label className="relative min-w-0 grow lg:ml-auto lg:max-w-[260px]">
+          <span className="sr-only">Search your library</span>
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search"
+            className="h-11 w-full rounded-full border border-border bg-surface pl-10 pr-4 text-[14px] text-foreground placeholder:text-text-muted"
+          />
+        </label>
+        <Select value={sort} onValueChange={(value) => setSort(value as LibrarySort)}>
+          <SelectTrigger aria-label="Sort" className="h-11 w-[116px] rounded-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">Newest</SelectItem>
+            <SelectItem value="oldest">Oldest</SelectItem>
+            <SelectItem value="name">Name</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isError && !items ? (
+        <EmptyState
+          icon={LibraryIcon}
+          title="Couldn't load your library"
+          description="Nothing is lost. Check your connection and try again."
+          action={
+            <Button variant="outline" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          }
+        />
+      ) : !items ? (
+        <div className="space-y-2" aria-busy="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <WireLine key={i} className="h-16 w-full rounded-2xl" />
+          ))}
+        </div>
+      ) : groups.length === 0 ? (
+        <EmptyState
+          icon={tab === "all" ? LibraryIcon : kinds[tab].icon}
+          title={
+            query ? "No match" : `No ${tab === "all" ? "work" : tabName(tab).toLowerCase()} yet`
+          }
+          description={
+            query
+              ? "Try other words, or look under All."
+              : "What you make with AI is kept here by itself."
+          }
+        />
+      ) : (
+        <div className="space-y-7">
+          {groups.map((group) => (
+            <section key={group.name || "all"} aria-label={group.name || "By name"}>
+              {group.name ? (
+                <h2 className="mb-2 text-[14px] font-medium text-text-muted">{group.name}</h2>
+              ) : null}
+              {pictures ? (
+                <ul className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 xl:grid-cols-4">
+                  {group.items.map((item) => (
+                    <li key={item.id} className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => open(item)}
+                        aria-label={`Open ${item.title}`}
+                        className="block aspect-[4/3] w-full cursor-pointer overflow-hidden rounded-2xl bg-surface-2"
+                      >
+                        <Cover item={item} />
+                      </button>
+                      <div className="mt-1.5 flex items-center gap-1 pl-1">
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14px] font-medium">
+                            {item.title}
+                          </span>
+                          <span className="block truncate text-[13px] text-text-muted">
+                            {about(item)}
+                          </span>
+                        </span>
+                        {actions(item)}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
+                  {group.items.map((item) => (
+                    <li key={item.id} className="flex items-center gap-2 pr-2">
+                      <button
+                        type="button"
+                        onClick={() => open(item)}
+                        className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3.5 py-2 pl-3 text-left transition-colors duration-150 hover:bg-surface-2 sm:pl-4"
+                      >
+                        <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2 text-text-muted">
+                          <Cover item={item} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-[14px] font-medium">
+                            {item.title}
+                          </span>
+                          <span className="block text-[13px] text-text-muted">{about(item)}</span>
+                        </span>
+                      </button>
+                      {actions(item)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
+
+      <Confirm
+        open={!!removing}
+        title={`Delete this ${removing ? kinds[removing.kind].one.toLowerCase() : "item"}?`}
+        description={`"${removing?.title}" and everything in it will be permanently removed. This can't be undone.`}
+        action="Delete"
+        onClose={() => setRemoving(null)}
+        onConfirm={() => removing && removeMutation.mutate(removing)}
+      />
+      <Confirm
+        open={!!clearing}
+        title={`Delete all ${clearing ? tabName(clearing).toLowerCase() : ""}?`}
+        description={`All ${clearing ? counts[clearing] : 0} will be permanently removed. This can't be undone.`}
+        action="Delete all"
+        onClose={() => setClearing(null)}
+        onConfirm={() => clearing && clearMutation.mutate(clearing)}
+      />
+
+      <Sheet open={!!opened} onOpenChange={(o) => !o && setOpened(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{opened?.title}</SheetTitle>
+            <SheetDescription>{opened ? about(opened) : null}</SheetDescription>
+          </SheetHeader>
+          {opened ? (
+            <>
+              <Button className="mt-5" onClick={() => edit(opened)}>
+                <PencilLine /> Edit again
+              </Button>
+              {opened.kind === "script" ? (
+                <Script
+                  options={((opened.output as ScriptOption[] | null) ?? []).filter(Boolean)}
+                />
+              ) : (
+                <div className="mt-6 grid grid-cols-2 gap-3 only:grid-cols-1">
+                  {opened.pictures.map((p) => (
+                    <img
+                      key={p.id}
+                      src={p.url}
+                      alt=""
+                      className="w-full rounded-2xl object-cover"
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+function Cover({ item }: { item: LibraryItem }) {
+  const url = item.pictures[0]?.url;
+  const Icon = kinds[item.kind].icon;
+  return url ? (
+    <img src={url} alt="" loading="lazy" className="size-full object-cover" />
+  ) : (
+    <span className="grid size-full place-items-center text-text-muted">
+      <Icon className="size-[18px]" aria-hidden="true" />
+    </span>
+  );
+}
+
+function Script({ options }: { options: ScriptOption[] }) {
+  return (
+    <div className="mt-6 space-y-6">
+      {options.map((option) => (
+        <div key={option.key}>
+          <p className="text-[13px] text-text-muted">{option.label}</p>
+          <div className="mt-2 space-y-4">
+            {option.sections.map((s) => (
+              <div key={s.id}>
+                <p className="text-[13px] text-text-muted">{s.label}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{s.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );
 }
 
-function Row({
-  icon: Icon,
+function Confirm({
+  open,
   title,
-  subtitle,
-  onOpen,
-  onReedit,
-  onDelete,
+  description,
+  action,
+  onClose,
+  onConfirm,
 }: {
-  icon: LucideIcon;
+  open: boolean;
   title: string;
-  subtitle: string;
-  onOpen: () => void;
-  onReedit?: () => void;
-  onDelete: () => void;
+  description: string;
+  action: string;
+  onClose: () => void;
+  onConfirm: () => void;
 }) {
   return (
-    <div className="group flex items-center justify-between gap-4 px-4 py-3">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
-      >
-        <span className="grid size-8 shrink-0 place-items-center rounded-2xl bg-surface-2 text-text-muted">
-          <Icon className="size-3.5" />
-        </span>
-        <span className="min-w-0">
-          <p className="truncate text-[13px] font-medium text-foreground">{title}</p>
-          <p className="text-[12px] text-text-muted">{subtitle}</p>
-        </span>
-      </button>
-      <div className="flex shrink-0 items-center gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
-        {onReedit ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7 text-text-muted hover:text-foreground"
-            onClick={onReedit}
-            aria-label={`Re-edit ${title}`}
-          >
-            <PencilLine className="size-3.5" />
-          </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 text-text-muted hover:text-danger"
-          onClick={onDelete}
-          aria-label={`Delete ${title}`}
-        >
-          <Trash2 className="size-3.5" />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function AssetCard({
-  row,
-  title,
-  onOpen,
-  onReedit,
-  onDelete,
-}: {
-  row: GenerationRow;
-  title: string;
-  onOpen: () => void;
-  onReedit: () => void;
-  onDelete: () => void;
-}) {
-  const cover = row.assets[0]?.url;
-  return (
-    <div className="group relative overflow-hidden rounded-3xl bg-surface">
-      <button
-        type="button"
-        aria-label={`Open ${title}`}
-        onClick={onOpen}
-        className="block aspect-[4/3] w-full cursor-pointer bg-surface-2"
-      >
-        {cover ? (
-          <img src={cover} alt="" loading="lazy" className="size-full object-cover" />
-        ) : (
-          <div className="grid size-full place-items-center text-text-muted">
-            <ImageIcon className="size-5" />
-          </div>
-        )}
-      </button>
-      <div className="flex items-center justify-between gap-2 p-2.5">
-        <div className="min-w-0">
-          <p className="truncate text-[12px] font-medium text-foreground">{title}</p>
-          <p className="truncate text-[12px] text-text-muted">
-            {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-text-muted hover:text-foreground"
-            onClick={onReedit}
-            aria-label={`Re-edit ${title}`}
-          >
-            <PencilLine className="size-3.5" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-text-muted hover:text-danger"
-            onClick={onDelete}
-            aria-label={`Delete ${title}`}
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SectionActions({
-  total,
-  onViewAll,
-  onClearAll,
-}: {
-  total: number;
-  onViewAll: () => void;
-  onClearAll: () => void;
-}) {
-  if (total === 0) return null;
-  return (
-    <div className="flex items-center gap-1">
-      {total > SURFACE_LIMIT ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2 text-[12px] font-normal text-text-muted hover:text-foreground"
-          onClick={onViewAll}
-        >
-          View all ({total})
-        </Button>
-      ) : null}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-7 px-2 text-[12px] font-normal text-text-muted hover:text-danger"
-        onClick={onClearAll}
-      >
-        Clear all
-      </Button>
-    </div>
-  );
-}
-
-function LibraryPage() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
-  const listConversationsFn = useServerFn(listConversations);
-  const { data: conversations, isLoading: loadingChat } = useQuery({
-    queryKey: ["library-conversations"],
-    queryFn: () => allPages((offset) => listConversationsFn({ data: { offset } })),
-  });
-
-  const listStudioCreationsFn = useServerFn(listStudioCreations);
-  const { data: scripts, isLoading: loadingScripts } = useQuery({
-    queryKey: ["library-generations", "script-studio"],
-    queryFn: () =>
-      allPages(
-        (offset) =>
-          listStudioCreationsFn({
-            data: { feature: "script-studio", operations: ["script.generate"], offset },
-          }),
-        CREATIONS_PAGE,
-      ),
-  });
-  const { data: images, isLoading: loadingImages } = useQuery({
-    queryKey: ["library-generations", "image-studio"],
-    queryFn: () =>
-      allPages(
-        (offset) =>
-          listStudioCreationsFn({
-            data: {
-              feature: "image-studio",
-              operations: ["image.generate", "image.variation"],
-              offset,
-            },
-          }),
-        CREATIONS_PAGE,
-      ),
-  });
-  const { data: thumbnails, isLoading: loadingThumbnails } = useQuery({
-    queryKey: ["library-generations", "thumbnail-studio"],
-    queryFn: () =>
-      allPages(
-        (offset) =>
-          listStudioCreationsFn({
-            data: { feature: "thumbnail-studio", operations: ["thumbnail.generate"], offset },
-          }),
-        CREATIONS_PAGE,
-      ),
-  });
-
-  const deleteConversationFn = useServerFn(deleteConversation);
-  const [deleteConversationTarget, setDeleteConversationTarget] = useState<{
-    id: string;
-    label: string;
-  } | null>(null);
-  const deleteConversationMutation = useMutation({
-    mutationFn: (conversationId: string) => deleteConversationFn({ data: { conversationId } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-conversations"] });
-      toast.success("Chat deleted");
-      setDeleteConversationTarget(null);
-    },
-    onError: () => toast.error("Couldn't delete that chat. Try again."),
-  });
-
-  const deleteGenerationFn = useServerFn(deleteGeneration);
-  const [deleteTarget, setDeleteTarget] = useState<{
-    id: string;
-    label: string;
-    queryKey: readonly unknown[];
-  } | null>(null);
-  const deleteGenerationMutation = useMutation({
-    mutationFn: (generationId: string) => deleteGenerationFn({ data: { generationId } }),
-    onSuccess: () => {
-      if (deleteTarget) queryClient.invalidateQueries({ queryKey: deleteTarget.queryKey });
-      toast.success("Deleted");
-      setDeleteTarget(null);
-    },
-    onError: () => toast.error("Couldn't delete that. Try again."),
-  });
-
-  const [scriptDetail, setScriptDetail] = useState<ScriptDetail | null>(null);
-  const [assetDetail, setAssetDetail] = useState<AssetDetail | null>(null);
-  const [viewAllSection, setViewAllSection] = useState<
-    "chat" | "script-studio" | "image-studio" | "thumbnail-studio" | null
-  >(null);
-
-  type ClearTarget =
-    | { type: "chat"; label: string; count: number }
-    | {
-        type: "generations";
-        section: "script-studio" | "image-studio" | "thumbnail-studio";
-        feature: "script-studio" | "image-studio" | "thumbnail-studio";
-        operations: string[];
-        label: string;
-        count: number;
-        queryKey: readonly unknown[];
-      };
-  const [clearTarget, setClearTarget] = useState<ClearTarget | null>(null);
-
-  const clearStudioCreationsFn = useServerFn(clearStudioCreations);
-  const clearConversationsFn = useServerFn(clearConversations);
-  const clearMutation = useMutation({
-    mutationFn: (target: ClearTarget) =>
-      target.type === "chat"
-        ? clearConversationsFn()
-        : clearStudioCreationsFn({
-            data: { feature: target.feature, operations: target.operations },
-          }),
-    onSuccess: (_result, target) => {
-      const queryKey =
-        target.type === "chat" ? (["library-conversations"] as const) : target.queryKey;
-      queryClient.invalidateQueries({ queryKey });
-      const clearedSection = target.type === "chat" ? "chat" : target.section;
-      setViewAllSection((current) => (current === clearedSection ? null : current));
-      toast.success(`Cleared all ${target.label}`);
-      setClearTarget(null);
-    },
-    onError: () => toast.error("Couldn't clear all. Try again."),
-  });
-
-  function clearTargetForSection(section: typeof viewAllSection): ClearTarget | null {
-    if (section === "chat") {
-      return conversations ? { type: "chat", label: "chats", count: conversations.length } : null;
-    }
-    if (section === "script-studio") {
-      return scripts
-        ? {
-            type: "generations",
-            section: "script-studio",
-            feature: "script-studio",
-            operations: ["script.generate"],
-            label: "scripts",
-            count: scripts.length,
-            queryKey: ["library-generations", "script-studio"],
-          }
-        : null;
-    }
-    if (section === "image-studio") {
-      return images
-        ? {
-            type: "generations",
-            section: "image-studio",
-            feature: "image-studio",
-            operations: ["image.generate", "image.variation"],
-            label: "images",
-            count: images.length,
-            queryKey: ["library-generations", "image-studio"],
-          }
-        : null;
-    }
-    if (section === "thumbnail-studio") {
-      return thumbnails
-        ? {
-            type: "generations",
-            section: "thumbnail-studio",
-            feature: "thumbnail-studio",
-            operations: ["thumbnail.generate"],
-            label: "thumbnails",
-            count: thumbnails.length,
-            queryKey: ["library-generations", "thumbnail-studio"],
-          }
-        : null;
-    }
-    return null;
-  }
-
-  return (
-    <div className="space-y-8">
-      <PageHeader
-        title="Library"
-        description="Everything you have made. Open it, edit it again or remove it."
-      />
-
-      <div className="grid items-start gap-x-6 gap-y-8 lg:grid-cols-2 [&>section]:min-w-0">
-        <section>
-          <SectionLabel
-            aside={
-              conversations ? (
-                <SectionActions
-                  total={conversations.length}
-                  onViewAll={() => setViewAllSection("chat")}
-                  onClearAll={() =>
-                    setClearTarget({ type: "chat", label: "chats", count: conversations.length })
-                  }
-                />
-              ) : undefined
-            }
-          >
-            Chat
-          </SectionLabel>
-          {loadingChat ? (
-            <SkeletonList />
-          ) : conversations && conversations.length > 0 ? (
-            <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
-              {conversations.slice(0, SURFACE_LIMIT).map((c) => {
-                const label = c.title || "Untitled chat";
-                return (
-                  <Row
-                    key={c.id}
-                    icon={MessagesSquare}
-                    title={label}
-                    subtitle={formatDistanceToNow(new Date(c.updatedAt), { addSuffix: true })}
-                    onOpen={() => navigate({ to: "/chat", search: { conversationId: c.id } })}
-                    onDelete={() => setDeleteConversationTarget({ id: c.id, label })}
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              icon={MessagesSquare}
-              title="No chats yet"
-              description="Conversations you start in AI Chat will show up here."
-            />
-          )}
-        </section>
-
-        <section>
-          <SectionLabel
-            aside={
-              scripts ? (
-                <SectionActions
-                  total={scripts.length}
-                  onViewAll={() => setViewAllSection("script-studio")}
-                  onClearAll={() =>
-                    setClearTarget({
-                      type: "generations",
-                      section: "script-studio",
-                      feature: "script-studio",
-                      operations: ["script.generate"],
-                      label: "scripts",
-                      count: scripts.length,
-                      queryKey: ["library-generations", "script-studio"],
-                    })
-                  }
-                />
-              ) : undefined
-            }
-          >
-            Script Studio
-          </SectionLabel>
-          {loadingScripts ? (
-            <SkeletonList />
-          ) : scripts && scripts.length > 0 ? (
-            <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
-              {scripts.slice(0, SURFACE_LIMIT).map((g) => {
-                const input = g.input as { topic?: string; platform?: string } | null;
-                const options = ((g.output as ScriptOption[] | null) ?? []).filter(Boolean);
-                const label = input?.topic || "Untitled script";
-                const subtitle = [
-                  input?.platform,
-                  formatDistanceToNow(new Date(g.createdAt), { addSuffix: true }),
-                ]
-                  .filter(Boolean)
-                  .join(" · ");
-                return (
-                  <Row
-                    key={g.id}
-                    icon={FileText}
-                    title={label}
-                    subtitle={subtitle}
-                    onOpen={() => setScriptDetail({ title: label, options })}
-                    onReedit={() => navigate({ to: "/script-studio", search: { reedit: g.id } })}
-                    onDelete={() =>
-                      setDeleteTarget({
-                        id: g.id,
-                        label,
-                        queryKey: ["library-generations", "script-studio"],
-                      })
-                    }
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              icon={FileText}
-              title="No scripts yet"
-              description="Scripts you generate in Script Studio will show up here."
-            />
-          )}
-        </section>
-
-        <section>
-          <SectionLabel
-            aside={
-              images ? (
-                <SectionActions
-                  total={images.length}
-                  onViewAll={() => setViewAllSection("image-studio")}
-                  onClearAll={() =>
-                    setClearTarget({
-                      type: "generations",
-                      section: "image-studio",
-                      feature: "image-studio",
-                      operations: ["image.generate", "image.variation"],
-                      label: "images",
-                      count: images.length,
-                      queryKey: ["library-generations", "image-studio"],
-                    })
-                  }
-                />
-              ) : undefined
-            }
-          >
-            Image Studio
-          </SectionLabel>
-          {loadingImages ? (
-            <SkeletonList />
-          ) : images && images.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-              {images.slice(0, SURFACE_LIMIT).map((g) => {
-                const input = g.input as { prompt?: string } | null;
-                const label = input?.prompt || "Untitled image";
-                return (
-                  <AssetCard
-                    key={g.id}
-                    row={g}
-                    title={label}
-                    onOpen={() =>
-                      setAssetDetail({ kind: "image", prompt: label, assets: g.assets })
-                    }
-                    onReedit={() => navigate({ to: "/image-studio", search: { reedit: g.id } })}
-                    onDelete={() =>
-                      setDeleteTarget({
-                        id: g.id,
-                        label,
-                        queryKey: ["library-generations", "image-studio"],
-                      })
-                    }
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              icon={Sparkles}
-              title="No images yet"
-              description="Images you generate in Image Studio will show up here."
-            />
-          )}
-        </section>
-
-        <section>
-          <SectionLabel
-            aside={
-              thumbnails ? (
-                <SectionActions
-                  total={thumbnails.length}
-                  onViewAll={() => setViewAllSection("thumbnail-studio")}
-                  onClearAll={() =>
-                    setClearTarget({
-                      type: "generations",
-                      section: "thumbnail-studio",
-                      feature: "thumbnail-studio",
-                      operations: ["thumbnail.generate"],
-                      label: "thumbnails",
-                      count: thumbnails.length,
-                      queryKey: ["library-generations", "thumbnail-studio"],
-                    })
-                  }
-                />
-              ) : undefined
-            }
-          >
-            Thumbnail Studio
-          </SectionLabel>
-          {loadingThumbnails ? (
-            <SkeletonList />
-          ) : thumbnails && thumbnails.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-              {thumbnails.slice(0, SURFACE_LIMIT).map((g) => {
-                const input = g.input as { topic?: string } | null;
-                const label = input?.topic || "Untitled thumbnail";
-                return (
-                  <AssetCard
-                    key={g.id}
-                    row={g}
-                    title={label}
-                    onOpen={() =>
-                      setAssetDetail({ kind: "thumbnail", prompt: label, assets: g.assets })
-                    }
-                    onReedit={() => navigate({ to: "/thumbnail-studio", search: { reedit: g.id } })}
-                    onDelete={() =>
-                      setDeleteTarget({
-                        id: g.id,
-                        label,
-                        queryKey: ["library-generations", "thumbnail-studio"],
-                      })
-                    }
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <EmptyState
-              icon={ImageIcon}
-              title="No thumbnails yet"
-              description="Thumbnails you generate in Thumbnail Studio will show up here."
-            />
-          )}
-        </section>
-      </div>
-
-      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this creation?</AlertDialogTitle>
-            <AlertDialogDescription>
-              "{deleteTarget?.label}" and any generated assets will be permanently removed. This
-              can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => deleteTarget && deleteGenerationMutation.mutate(deleteTarget.id)}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog
-        open={!!deleteConversationTarget}
-        onOpenChange={(o) => !o && setDeleteConversationTarget(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this chat?</AlertDialogTitle>
-            <AlertDialogDescription>
-              "{deleteConversationTarget?.label}" and all its messages will be permanently removed.
-              This can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() =>
-                deleteConversationTarget &&
-                deleteConversationMutation.mutate(deleteConversationTarget.id)
-              }
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={!!clearTarget} onOpenChange={(o) => !o && setClearTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Clear all {clearTarget?.label}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              All {clearTarget?.count} {clearTarget?.label} and any generated assets will be
-              permanently removed. This can't be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => clearTarget && clearMutation.mutate(clearTarget)}>
-              Clear all
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <Sheet open={!!scriptDetail} onOpenChange={(o) => !o && setScriptDetail(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{scriptDetail?.title}</SheetTitle>
-            <SheetDescription>Reopened from your original generation — read-only.</SheetDescription>
-          </SheetHeader>
-          <div className="mt-6 space-y-6">
-            {scriptDetail?.options.map((opt) => (
-              <div key={opt.key}>
-                <p className="text-[12px] text-text-muted">{opt.label}</p>
-                <div className="mt-2 space-y-4">
-                  {opt.sections.map((s) => (
-                    <div key={s.id}>
-                      <p className="text-[12px] text-text-muted">{s.label}</p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{s.text}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <Sheet open={!!assetDetail} onOpenChange={(o) => !o && setAssetDetail(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>{assetDetail?.kind === "image" ? "Image" : "Thumbnail"}</SheetTitle>
-            <SheetDescription>{assetDetail?.prompt}</SheetDescription>
-          </SheetHeader>
-          <div className="mt-6 grid grid-cols-2 gap-3">
-            {assetDetail?.assets.map((a) => (
-              <img
-                key={a.id}
-                src={a.url}
-                alt=""
-                className="w-full rounded-lg border border-border object-cover"
-              />
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <Sheet open={!!viewAllSection} onOpenChange={(o) => !o && setViewAllSection(null)}>
-        <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
-          <SheetHeader>
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <SheetTitle>
-                  {viewAllSection === "chat"
-                    ? "All chats"
-                    : viewAllSection === "script-studio"
-                      ? "All scripts"
-                      : viewAllSection === "image-studio"
-                        ? "All images"
-                        : "All thumbnails"}
-                </SheetTitle>
-                <SheetDescription>
-                  Every creation in this studio — open, re-edit or remove.
-                </SheetDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 shrink-0 px-2 text-[12px] font-normal text-text-muted hover:text-danger"
-                onClick={() => {
-                  const target = clearTargetForSection(viewAllSection);
-                  if (target) setClearTarget(target);
-                }}
-              >
-                Clear all
-              </Button>
-            </div>
-          </SheetHeader>
-          <div className="mt-6">
-            {viewAllSection === "chat" ? (
-              conversations && conversations.length > 0 ? (
-                <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
-                  {conversations.map((c) => {
-                    const label = c.title || "Untitled chat";
-                    return (
-                      <Row
-                        key={c.id}
-                        icon={MessagesSquare}
-                        title={label}
-                        subtitle={formatDistanceToNow(new Date(c.updatedAt), { addSuffix: true })}
-                        onOpen={() => navigate({ to: "/chat", search: { conversationId: c.id } })}
-                        onDelete={() => setDeleteConversationTarget({ id: c.id, label })}
-                      />
-                    );
-                  })}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={MessagesSquare}
-                  title="No chats yet"
-                  description="Conversations you start in AI Chat will show up here."
-                />
-              )
-            ) : null}
-
-            {viewAllSection === "script-studio" ? (
-              scripts && scripts.length > 0 ? (
-                <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
-                  {scripts.map((g) => {
-                    const input = g.input as { topic?: string; platform?: string } | null;
-                    const options = ((g.output as ScriptOption[] | null) ?? []).filter(Boolean);
-                    const label = input?.topic || "Untitled script";
-                    const subtitle = [
-                      input?.platform,
-                      formatDistanceToNow(new Date(g.createdAt), { addSuffix: true }),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ");
-                    return (
-                      <Row
-                        key={g.id}
-                        icon={FileText}
-                        title={label}
-                        subtitle={subtitle}
-                        onOpen={() => setScriptDetail({ title: label, options })}
-                        onReedit={() =>
-                          navigate({ to: "/script-studio", search: { reedit: g.id } })
-                        }
-                        onDelete={() =>
-                          setDeleteTarget({
-                            id: g.id,
-                            label,
-                            queryKey: ["library-generations", "script-studio"],
-                          })
-                        }
-                      />
-                    );
-                  })}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={FileText}
-                  title="No scripts yet"
-                  description="Scripts you generate in Script Studio will show up here."
-                />
-              )
-            ) : null}
-
-            {viewAllSection === "image-studio" ? (
-              images && images.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-                  {images.map((g) => {
-                    const input = g.input as { prompt?: string } | null;
-                    const label = input?.prompt || "Untitled image";
-                    return (
-                      <AssetCard
-                        key={g.id}
-                        row={g}
-                        title={label}
-                        onOpen={() =>
-                          setAssetDetail({ kind: "image", prompt: label, assets: g.assets })
-                        }
-                        onReedit={() => navigate({ to: "/image-studio", search: { reedit: g.id } })}
-                        onDelete={() =>
-                          setDeleteTarget({
-                            id: g.id,
-                            label,
-                            queryKey: ["library-generations", "image-studio"],
-                          })
-                        }
-                      />
-                    );
-                  })}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={Sparkles}
-                  title="No images yet"
-                  description="Images you generate in Image Studio will show up here."
-                />
-              )
-            ) : null}
-
-            {viewAllSection === "thumbnail-studio" ? (
-              thumbnails && thumbnails.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
-                  {thumbnails.map((g) => {
-                    const input = g.input as { topic?: string } | null;
-                    const label = input?.topic || "Untitled thumbnail";
-                    return (
-                      <AssetCard
-                        key={g.id}
-                        row={g}
-                        title={label}
-                        onOpen={() =>
-                          setAssetDetail({ kind: "thumbnail", prompt: label, assets: g.assets })
-                        }
-                        onReedit={() =>
-                          navigate({ to: "/thumbnail-studio", search: { reedit: g.id } })
-                        }
-                        onDelete={() =>
-                          setDeleteTarget({
-                            id: g.id,
-                            label,
-                            queryKey: ["library-generations", "thumbnail-studio"],
-                          })
-                        }
-                      />
-                    );
-                  })}
-                </div>
-              ) : (
-                <EmptyState
-                  icon={ImageIcon}
-                  title="No thumbnails yet"
-                  description="Thumbnails you generate in Thumbnail Studio will show up here."
-                />
-              )
-            ) : null}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </div>
+    <AlertDialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{action}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

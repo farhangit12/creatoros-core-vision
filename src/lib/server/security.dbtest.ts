@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -42,6 +43,8 @@ import {
 } from "./credits";
 import type { PlanId } from "@/lib/credits";
 import { deleteGeneration } from "./ai/ai-usage";
+import { getChatAttachmentUploadSignature } from "./ai/chat";
+import { getAnalytics } from "./analytics";
 import { clearStudioCreations, listStudioCreations } from "./ai/history";
 import { createImageVariationAction } from "./ai/image-studio";
 import { submitFeedback } from "./feedback";
@@ -230,14 +233,85 @@ describe("file storage per plan", () => {
       .where(eq(s.files.id, await addFile(attacker)));
     h.userId = owner;
     expect(await getStorageUse()).toEqual({ used: 0, limit: 100 * 1024 ** 2 });
-    await expect(getUploadSignature({ data: { size: 10 * 1024 ** 2 } })).resolves.toBeTruthy();
+    await expect(
+      getUploadSignature({ data: { size: 10 * 1024 ** 2, mimeType: "image/png" } }),
+    ).resolves.toBeTruthy();
     h.userId = attacker;
-    await expect(getUploadSignature({ data: { size: 10 * 1024 ** 2 } })).rejects.toThrow(
-      "Not enough room",
-    );
-    await expect(getUploadSignature({ data: { size: 1024 } })).resolves.toBeTruthy();
+    await expect(
+      getUploadSignature({ data: { size: 10 * 1024 ** 2, mimeType: "image/png" } }),
+    ).rejects.toThrow("Not enough room");
+    await expect(
+      getUploadSignature({ data: { size: 1024, mimeType: "image/png" } }),
+    ).resolves.toBeTruthy();
     h.userId = "";
-    await expect(getUploadSignature({ data: { size: 1 } })).rejects.toThrow("Not authenticated.");
+    await expect(getUploadSignature({ data: { size: 1, mimeType: "image/png" } })).rejects.toThrow(
+      "Not authenticated.",
+    );
+  });
+});
+
+describe("upload names", () => {
+  it("puts every upload in its owner's folder and keeps a document's ending", async () => {
+    h.userId = owner;
+    const pdf = await getUploadSignature({ data: { size: 1, mimeType: "application/pdf" } });
+    expect(pdf.publicId).toMatch(new RegExp(`^creatoros-files/${owner}/[0-9a-f-]{36}\\.pdf$`));
+    const { signature, timestamp, publicId } = pdf;
+    const signed = createHash("sha1")
+      .update(`public_id=${publicId}&timestamp=${timestamp}test`)
+      .digest("hex");
+    expect(signature).toBe(signed);
+    // Free accounts can attach files in chat too.
+    const note = await getChatAttachmentUploadSignature({ data: { mimeType: "text/plain" } });
+    expect(note.publicId).toMatch(new RegExp(`^creatoros-chat-attachments/${owner}/.+\\.txt$`));
+  });
+});
+
+describe("analytics", () => {
+  const made = (userId: string, feature: string, daysAgo: number, status = "completed") =>
+    db.insert(s.aiGenerations).values({
+      id: id(),
+      userId,
+      feature,
+      operation: "x",
+      provider: "p",
+      model: "m",
+      status,
+      input: { topic: `${feature} ${daysAgo}` },
+      createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+    });
+
+  it("counts only your own finished work, per day and tool, against the period before", async () => {
+    await addProject(owner);
+    await addProject(attacker);
+    await made(owner, "chat", 0);
+    await made(owner, "script-studio", 2);
+    await made(owner, "script-studio", 2);
+    await made(owner, "script-studio", 2, "failed");
+    await made(owner, "chat", 9);
+    await made(attacker, "chat", 0);
+    await db.insert(s.creditLedger).values(
+      [-10, 4].map((delta) => ({
+        id: id(),
+        userId: owner,
+        delta,
+        reason: delta < 0 ? "ai_generation" : "ai_generation_refund",
+        balanceAfter: 0,
+      })),
+    );
+    h.userId = owner;
+    const week = await getAnalytics({ data: { days: 7 } });
+    expect(week.days).toHaveLength(7);
+    expect(week.days[6]!.count).toBe(1);
+    expect(week.days[4]!.count).toBe(2);
+    expect(week.tools).toEqual([
+      { feature: "script-studio", count: 2 },
+      { feature: "chat", count: 1 },
+    ]);
+    expect(week).toMatchObject({ made: 3, madeBefore: 1, creditsUsed: 6, projects: 1 });
+    expect(week.recentWork).toHaveLength(5);
+    expect(week.recentWork[0]!.title).toBe("chat 0");
+    h.userId = "";
+    await expect(getAnalytics({ data: { days: 7 } })).rejects.toThrow("Not authenticated.");
   });
 });
 

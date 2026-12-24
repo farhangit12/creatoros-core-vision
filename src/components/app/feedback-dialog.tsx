@@ -15,17 +15,21 @@ import {
 } from "@/components/ui/dialog";
 import { submitFeedback } from "@/lib/server/feedback";
 
-/** Opened from the top bar, or by another button passed as `children` (Billing: early access). */
+/** Opened from the top bar, or by another button passed as `children` (Billing: pre-order). */
 export function FeedbackDialog({
   children,
   title = "Send feedback",
   description = "Found a bug or have an idea? This goes straight to the team.",
   startWith = "",
+  send = "Send",
+  sent = "Thanks, your message was sent.",
 }: {
   children?: (open: () => void) => ReactNode;
   title?: string;
   description?: string;
   startWith?: string;
+  send?: string;
+  sent?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState(startWith);
@@ -34,7 +38,7 @@ export function FeedbackDialog({
   const mutation = useMutation({
     mutationFn: () => submitFeedback({ data: { message, route: pathname } }),
     onSuccess: () => {
-      toast.success("Thanks, your message was sent.");
+      toast.success(sent);
       setMessage(startWith);
       setOpen(false);
     },
@@ -79,7 +83,7 @@ export function FeedbackDialog({
             disabled={!message.trim() || mutation.isPending}
             onClick={() => mutation.mutate()}
           >
-            {mutation.isPending ? "Sending…" : "Send"}
+            {mutation.isPending ? "Sending…" : send}
           </Button>
         </DialogFooter>
       </DialogContent>

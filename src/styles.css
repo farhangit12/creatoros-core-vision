@@ -104,19 +104,6 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
   --color-sheet: var(--sheet);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
@@ -124,7 +111,6 @@
   --color-border-subtle: var(--border-subtle);
   --color-text: var(--foreground);
   --color-text-muted: var(--text-muted);
-  --color-text-subtle: var(--text-subtle);
   --color-accent-brand: var(--accent-brand);
   --color-accent-hover: var(--accent-hover);
   --color-accent-tint: var(--accent-tint);
@@ -149,7 +135,6 @@
   --surface-3: oklch(0.78 0.06 268 / 18%);
   --foreground: oklch(0.985 0.006 267);
   --text-muted: oklch(0.79 0.028 266);
-  --text-subtle: oklch(0.689 0.042 266);
 
   --border: oklch(0.86 0.05 269 / 17%);
   --border-subtle: oklch(0.86 0.05 269 / 11%);
@@ -184,21 +169,6 @@
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.985 0 0);
-
-  --chart-1: oklch(0.634 0.181 256);
-  --chart-2: oklch(0.706 0.152 156);
-  --chart-3: oklch(0.784 0.148 76);
-  --chart-4: oklch(0.556 0.012 265);
-  --chart-5: oklch(0.72 0.09 256);
-
-  --sidebar: var(--surface);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: var(--accent-brand);
-  --sidebar-primary-foreground: oklch(0.183 0.031 263);
-  --sidebar-accent: var(--surface-2);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--ring);
   --accent-warm: oklch(0.787 0.097 38);
   --m-rose: oklch(0.787 0.097 38);
   --m-amber: oklch(0.857 0.093 78);
@@ -219,7 +189,6 @@
   --surface-3: oklch(0.45 0.09 270 / 14%);
   --foreground: oklch(0.21 0.042 271);
   --text-muted: oklch(0.44 0.045 271);
-  --text-subtle: oklch(0.509 0.044 270);
 
   --border: oklch(0.353 0.07 270 / 18%);
   --border-subtle: oklch(0.353 0.07 270 / 11%);
@@ -240,14 +209,6 @@
   --shadow-color: oklch(0.369 0.101 271 / 34%);
   --glass-edge: oklch(1 0 0 / 80%);
   --popover: #fff;
-
-  --chart-1: oklch(0.58 0.191 256);
-  --chart-2: oklch(0.552 0.14 156);
-  --chart-3: oklch(0.62 0.15 76);
-  --chart-4: oklch(0.5 0.012 265);
-  --chart-5: oklch(0.55 0.09 256);
-
-  --sidebar: var(--surface);
   --accent-warm: oklch(0.527 0.128 33);
   --primary: oklch(0.249 0.043 271);
   --primary-foreground: oklch(0.977 0.005 275);
@@ -294,20 +255,6 @@
 }
 
 /* Motion: one shared easing, everything stops for reduced motion or low-power. */
-@keyframes squash {
-  0% {
-    transform: scale(1, 1);
-  }
-  35% {
-    transform: scale(1.12, 0.88);
-  }
-  65% {
-    transform: scale(0.95, 1.07);
-  }
-  100% {
-    transform: scale(1, 1);
-  }
-}
 @keyframes float {
   from {
     transform: translateY(0);
@@ -339,14 +286,6 @@
   [data-reveal="in"] {
     opacity: 1;
     transform: none;
-  }
-  /* Squash and stretch + exaggeration: mascots react to a hover or tap, then settle. Interruptible. */
-  .mascot-wrap:hover svg,
-  .mascot-wrap:active svg,
-  svg.mascot-wrap:hover,
-  svg.mascot-wrap:active {
-    animation: squash 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-    transform-origin: 50% 100%;
   }
   /* Anticipation: pill buttons dip a hair before they act; the arrow leans forward. */
   .cta {
@@ -384,14 +323,6 @@
   html[data-lite] .float,
   html[data-lite] .peak-cloud {
     animation: none;
-  }
-}
-
-/* Shared-element morph between sign-in and sign-up (progressive: browsers without View Transitions just navigate). */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(auth-card) {
-    animation-duration: 0.4s;
-    animation-timing-function: var(--ease-os);
   }
 }
 
@@ -686,8 +617,8 @@ p button.text-accent-brand {
 }
 
 /*
- * Moving between spaces. The workspace is one named shape: an icon on the
- * dashboard grows into it, and it shrinks back into that icon. Between two
+ * Moving between spaces. The workspace is one named shape: the command
+ * bar on Home grows into it, and it shrinks back into the bar. Between two
  * tools it stays put while the old content lifts out and the new content
  * settles in. Clicks pass through while it runs, so it can never get stuck.
  */
@@ -723,16 +654,6 @@ p button.text-accent-brand {
 }
 ::view-transition-new(workspace) {
   animation: space-in 0.32s var(--ease-os) both;
-}
-/* Going back: the icon shows only once the shape is nearly its size, never enlarged. */
-[data-going-home]::view-transition-new(workspace) {
-  animation: arrive 0.32s linear both;
-}
-@keyframes arrive {
-  0%,
-  60% {
-    opacity: 0;
-  }
 }
 ::view-transition-old(panel) {
   animation: space-out 0.12s var(--ease-os) both;
@@ -787,7 +708,38 @@ p button.text-accent-brand {
   }
 }
 
-/* The dashboard belt: two copies side by side, moved by one copy's width. */
+/*
+ * Home: the greeting ends above the command bar and the shortcuts start below
+ * it, with the bar in the middle of the screen. A short screen has no room for
+ * that, so there the bar stays at the bottom.
+ */
+.home-top {
+  min-height: 9rem;
+  margin-bottom: 1.5rem;
+}
+@media (min-height: 560px) {
+  .home-top {
+    height: calc(46dvh - 7.5rem);
+    margin-bottom: 7.5rem;
+  }
+  .home-bar:not(.max-md\:top-3) {
+    top: 46dvh;
+    bottom: auto;
+    flex-direction: column-reverse;
+  }
+  @media (min-width: 768px) {
+    .home-bar.home-bar {
+      top: 46dvh;
+      bottom: auto;
+      flex-direction: column-reverse;
+    }
+    .home-bar .command-list {
+      transform-origin: 50% 0;
+    }
+  }
+}
+
+/* The shortcuts on Home: two copies side by side, moved by one copy's width. */
 @keyframes belt {
   to {
     transform: translateX(-50%);
@@ -802,10 +754,11 @@ p button.text-accent-brand {
   width: max-content;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .belt[data-moving="true"] > div {
+  .belt > div {
     animation: belt 48s linear infinite;
   }
   .belt:hover > div,
+  .belt:active > div,
   .belt:focus-within > div {
     animation-play-state: paused;
   }
