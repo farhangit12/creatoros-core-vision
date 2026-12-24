@@ -768,4 +768,4 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Layout:** Overview of a project now leads with actions, the next date and recent activity; Library uses two columns; Agents puts past runs beside the goal; AI usage leads with credits left; Billing shows a credits bar.
 - **Accessibility:** file cards and rows can now be opened by keyboard (they could not before).
 - **Shared code:** `segmented.tsx` replaces four copies of the view switch.
-- **Known, waiting for the owner:** deleting a project, file or planner item happens at once, with no "Are you sure?".
+- **Delete confirmation (approved by the owner):** projects, files (one or many) and planner items now ask first, through `confirm-delete.tsx`. The project text now says what really happens: only the project and its activity history are removed; its scripts, files, chats and planned content stay.

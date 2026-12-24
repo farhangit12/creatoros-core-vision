@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -229,6 +230,7 @@ function FilesPage() {
     },
   });
 
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteFileFn({ data: { id } }),
     onSuccess: (_result, id) => {
@@ -479,7 +481,17 @@ function FilesPage() {
               size="sm"
               className="gap-1.5"
               onClick={() => {
-                selected.forEach((id) => deleteMutation.mutate(id));
+                const [first] = selected;
+                if (!first) return;
+                const name = files.find((f) => f.id === first)?.name ?? "this file";
+                setDeleteRequest({
+                  title:
+                    selected.length === 1
+                      ? `Delete "${name}"?`
+                      : `Delete ${selected.length} files?`,
+                  description: "This removes the selected files for good. It can't be undone.",
+                  onConfirm: () => selected.forEach((id) => deleteMutation.mutate(id)),
+                });
               }}
             >
               <Trash2 className="size-3.5" /> Delete
@@ -518,7 +530,13 @@ function FilesPage() {
                 setRenameValue(f.name);
               }}
               onLinkProject={() => setProjectLinkTarget(f)}
-              onDelete={() => deleteMutation.mutate(f.id)}
+              onDelete={() =>
+                setDeleteRequest({
+                  title: `Delete "${f.name}"?`,
+                  description: "This removes the file for good. It can't be undone.",
+                  onConfirm: () => deleteMutation.mutate(f.id),
+                })
+              }
             />
           ))}
         </div>
@@ -538,11 +556,19 @@ function FilesPage() {
                 setRenameValue(f.name);
               }}
               onLinkProject={() => setProjectLinkTarget(f)}
-              onDelete={() => deleteMutation.mutate(f.id)}
+              onDelete={() =>
+                setDeleteRequest({
+                  title: `Delete "${f.name}"?`,
+                  description: "This removes the file for good. It can't be undone.",
+                  onConfirm: () => deleteMutation.mutate(f.id),
+                })
+              }
             />
           ))}
         </div>
       )}
+
+      <ConfirmDelete request={deleteRequest} onClose={() => setDeleteRequest(null)} />
 
       <Sheet open={!!previewFile} onOpenChange={(open) => !open && setPreviewFile(null)}>
         <SheetContent className="w-full max-w-md">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -485,6 +486,7 @@ function ContentPlannerPage() {
     onError: () => toast.error("Couldn't duplicate content. Try again."),
   });
 
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteItemFn({ data: { id } }),
     onSuccess: () => {
@@ -592,6 +594,14 @@ function ContentPlannerPage() {
     setDialogState({ mode: "edit", card });
   }
 
+  function confirmDelete(card: PlannerItemRecord) {
+    setDeleteRequest({
+      title: `Delete "${card.title}"?`,
+      description: "This removes it from your planner for good. It can't be undone.",
+      onConfirm: () => deleteMutation.mutate(card.id),
+    });
+  }
+
   function renderCard(c: PlannerItemRecord) {
     const projectName = c.projectId
       ? (projectsById.get(c.projectId) ?? "Unknown project")
@@ -604,7 +614,7 @@ function ContentPlannerPage() {
         onDragStart={handleDragStart}
         onEdit={() => openEdit(c)}
         onDuplicate={() => duplicateMutation.mutate(c)}
-        onDelete={() => deleteMutation.mutate(c.id)}
+        onDelete={() => confirmDelete(c)}
         onOpenProject={
           c.projectId
             ? () => navigate({ to: "/projects/$projectId", params: { projectId: c.projectId! } })
@@ -905,7 +915,7 @@ function ContentPlannerPage() {
                         projectName={projectName}
                         onEdit={() => openEdit(c)}
                         onDuplicate={() => duplicateMutation.mutate(c)}
-                        onDelete={() => deleteMutation.mutate(c.id)}
+                        onDelete={() => confirmDelete(c)}
                         onOpenProject={
                           c.projectId
                             ? () =>
@@ -948,6 +958,8 @@ function ContentPlannerPage() {
           })}
         </div>
       </section>
+
+      <ConfirmDelete request={deleteRequest} onClose={() => setDeleteRequest(null)} />
     </div>
   );
 }

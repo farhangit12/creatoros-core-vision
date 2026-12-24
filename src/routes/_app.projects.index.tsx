@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -182,6 +183,7 @@ function ProjectsPage() {
     onError: () => toast.error("Couldn't duplicate the project. Try again."),
   });
 
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const deleteMutation = useMutation({
     mutationFn: (id: string) => deleteProjectFn({ data: { id } }),
     onSuccess: () => {
@@ -255,8 +257,13 @@ function ProjectsPage() {
     toast("Project archive status updated");
   }
 
-  function deleteProjectAction(id: string) {
-    deleteMutation.mutate(id);
+  function deleteProjectAction(project: { id: string; name: string }) {
+    setDeleteRequest({
+      title: `Delete "${project.name}"?`,
+      description:
+        "Its scripts, images, thumbnails, files, chats and planned content stay in your workspace. The project and its activity history are removed for good.",
+      onConfirm: () => deleteMutation.mutate(project.id),
+    });
   }
 
   function handleCreate() {
@@ -516,7 +523,7 @@ function ProjectsPage() {
               onToggleFavourite={() => toggleFavourite(p.id)}
               onDuplicate={() => duplicateProjectAction(p.id)}
               onArchive={() => archiveProject(p.id, p.archived)}
-              onDelete={() => deleteProjectAction(p.id)}
+              onDelete={() => deleteProjectAction(p)}
             />
           ))}
         </div>
@@ -530,7 +537,7 @@ function ProjectsPage() {
               onToggleFavourite={() => toggleFavourite(p.id)}
               onDuplicate={() => duplicateProjectAction(p.id)}
               onArchive={() => archiveProject(p.id, p.archived)}
-              onDelete={() => deleteProjectAction(p.id)}
+              onDelete={() => deleteProjectAction(p)}
             />
           ))}
         </div>
@@ -567,13 +574,15 @@ function ProjectsPage() {
                   onToggleFavourite={() => toggleFavourite(p.id)}
                   onDuplicate={() => duplicateProjectAction(p.id)}
                   onArchive={() => archiveProject(p.id, p.archived)}
-                  onDelete={() => deleteProjectAction(p.id)}
+                  onDelete={() => deleteProjectAction(p)}
                 />
               ))}
             </div>
           ) : null}
         </section>
       ) : null}
+
+      <ConfirmDelete request={deleteRequest} onClose={() => setDeleteRequest(null)} />
     </div>
   );
 }

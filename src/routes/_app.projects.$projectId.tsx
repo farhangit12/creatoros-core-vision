@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -322,6 +323,7 @@ function ProjectDetailPage() {
     onError: () => toast.error("Couldn't duplicate the project. Try again."),
   });
 
+  const [deleteRequest, setDeleteRequest] = useState<DeleteRequest | null>(null);
   const deleteMutation = useMutation({
     mutationFn: () => deleteProjectFn({ data: { id: projectId } }),
     onSuccess: () => {
@@ -1220,13 +1222,21 @@ function ProjectDetailPage() {
               <div>
                 <p className="text-[13px] text-foreground">Delete this project</p>
                 <p className="text-[12px] text-text-muted">
-                  Permanently remove the project and all associated assets.
+                  Remove the project for good. Its scripts, files and other work stay in your
+                  workspace.
                 </p>
               </div>
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={() => deleteMutation.mutate()}
+                onClick={() =>
+                  setDeleteRequest({
+                    title: `Delete "${project.name}"?`,
+                    description:
+                      "Its scripts, images, thumbnails, files, chats and planned content stay in your workspace. The project and its activity history are removed for good.",
+                    onConfirm: () => deleteMutation.mutate(),
+                  })
+                }
                 disabled={deleteMutation.isPending}
               >
                 <Trash2 className="size-3.5" /> Delete
@@ -1235,6 +1245,8 @@ function ProjectDetailPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <ConfirmDelete request={deleteRequest} onClose={() => setDeleteRequest(null)} />
 
       <LinkExistingDialog
         open={linkDialog === "scripts"}
