@@ -111,7 +111,7 @@ const comparisonRows = [
   { feature: "Thumbnails at once", ...perPlan((p) => String(p.thumbnailsAtOnce)) },
   { feature: "File storage", ...perPlan((p) => formatFileSize(p.storageBytes)) },
   {
-    feature: "Extra credits (coming soon)",
+    feature: CHECKOUT_ENABLED ? "Extra credits" : "Extra credits (coming soon)",
     free: "No",
     pro: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}`,
     scale: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}, past fair use`,
@@ -126,7 +126,7 @@ const comparisonRows = [
   },
 ];
 
-async function startCheckout(slug: "pro" | "scale") {
+async function startCheckout(slug: "pro" | "scale" | "extra") {
   try {
     await authClient.checkout({ slug });
   } catch (error) {
@@ -168,7 +168,7 @@ function BillingPage() {
     syncPolarStateFn()
       .then(() => {
         void queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
-        toast.success("Plan updated!");
+        toast.success("Payment received. Your account is up to date.");
       })
       .catch(() => {
         toast.error(
@@ -225,11 +225,27 @@ function BillingPage() {
                   ? ` · Files: ${formatFileSize(storage.used)} of ${formatFileSize(storage.limit)}`
                   : ""}
               </p>
+              {account.extraCredits > 0 ? (
+                <p className="mt-2 text-[13px] tabular-nums text-text-muted">
+                  Extra credits: {account.extraCredits.toLocaleString()}. They don't expire.
+                </p>
+              ) : null}
               <p className="mt-2 text-[13px] text-text-muted">
                 {cancelsAtPeriodEnd
                   ? `Cancels ${new Date(account.renewsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })} — reverts to Free`
                   : `Renews ${new Date(account.renewsAt).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`}
               </p>
+              {CHECKOUT_ENABLED && account.planId !== "free" ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-4"
+                  onClick={() => void startCheckout("extra")}
+                >
+                  Buy {EXTRA_CREDITS.credits.toLocaleString("en-US")} credits for $
+                  {EXTRA_CREDITS.priceUsd}
+                </Button>
+              ) : null}
             </>
           ) : (
             <p className="text-[14px] text-text-muted">Loading your plan…</p>
@@ -287,6 +303,11 @@ function BillingPage() {
                   {current || !paid ? (
                     <Button variant="outline" className="w-full" disabled>
                       {current ? "Current plan" : "Included for everyone"}
+                    </Button>
+                  ) : CHECKOUT_ENABLED && account?.polarSubscriptionId ? (
+                    // A new checkout would start a second subscription next to the first.
+                    <Button variant="outline" className="w-full" onClick={openBillingPortal}>
+                      Change plan
                     </Button>
                   ) : CHECKOUT_ENABLED ? (
                     <Button

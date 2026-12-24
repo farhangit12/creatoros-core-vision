@@ -11,7 +11,7 @@ import { renderPrompt } from "@/lib/ai/prompts";
 import { rankChunks, type Candidate } from "@/lib/rag/rank";
 import { extractPlainText } from "@/lib/server/ai/chat-attachments";
 import { assertStorageSpace } from "@/lib/server/free-limits";
-import { holdCredits, releaseCredits } from "@/lib/server/credits";
+import { holdCredits, releaseCredits, settleCredits } from "@/lib/server/credits";
 import { indexCost } from "@/lib/credits";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 
@@ -108,7 +108,7 @@ export const indexFileAction = createServerFn({ method: "POST" })
       await releaseCredits(hold);
       throw error;
     }
-    return { indexedChunks: chunks.length, credits: hold.held };
+    return { indexedChunks: chunks.length, credits: await settleCredits(hold, hold.held) };
   });
 
 /** Derived, regenerable index rows only: replaced atomically so edits never leave stale text. */

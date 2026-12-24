@@ -199,10 +199,13 @@ wait for the reset. Neon's own storage figure also counts history, so it can be 
 Paid plans are off (`CHECKOUT_ENABLED` in `src/lib/credits.ts`). Before turning them on:
 
 1. Choose hosting that allows commercial use.
-2. Set the Polar product prices to the ones in `PLANS`: the sandbox products still say $29 and $79.
+2. In Polar, set the Pro and Scale prices to the ones in `PLANS` (the sandbox products still say $29 and
+   $79). Create a one-time product for extra credits at the price in `EXTRA_CREDITS`, and put its id in
+   `POLAR_EXTRA_CREDITS_PRODUCT_ID`. The access token needs `orders:read`; the webhook needs `order.paid`,
+   `order.refunded` and `customer.state_changed`.
 3. Have AI capacity beyond the free allowance, then raise `DAILY_TEXT_TOKENS` and the image limit in
    `src/lib/server/credits.ts`. One Scale customer may use up to 1,000 credits (1,000,000 tokens) a day.
-4. Build the purchase of extra credits (`EXTRA_CREDITS`), or remove it from the Billing page.
+4. In the sandbox, with `CHECKOUT_ENABLED` on: buy each plan and a pack, refund the pack, cancel the plan.
 
 ## Checks on every change
 

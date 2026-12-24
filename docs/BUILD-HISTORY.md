@@ -785,5 +785,12 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 
 - **Approved by the owner:** Pro $19 (was $29), 200 credits a day. Scale $49 (was $79), no monthly credit limit, fair use of 1,000 credits a day, 5 GB of files. This replaces the Pro and Scale numbers in the entry above.
 - **How unlimited works:** `monthlyCredits: null`. Use is still recorded, so the daily share holds, but the balance is never touched. Leaving Scale fills the balance up to the new plan's month.
-- **Extra credits:** $5 for 1,000, on paid plans. Shown as "coming soon"; buying them is not built.
+- **Extra credits:** $5 for 1,000, on paid plans. Shown as "coming soon" (see the next entry).
 - **Not possible yet:** the free AI allowance (about 400 text credits a day for everyone) can't carry an unlimited plan. See `docs/OPERATIONS.md`, Before selling plans.
+
+## 2026-12-24 -- Extra credit packs and stuck credits (`claude/credits-and-limits`, not merged)
+
+- **Extra credits:** buying is built and stays off with the rest of checkout. Bought credits are used last, also past the daily share, and never expire. They live only in the credit ledger (`src/lib/server/extra-credits.ts`), so no database change. Orders are read from Polar, never from the webhook's content; each order counts once, and a full refund takes the credits back.
+- **Stuck credits:** a hold is now marked in the ledger until its work ends. If the server stops midway, the credits go back after 15 minutes, when the person next opens the app.
+- **Bug fixed before launch:** checkout now needs a signed-in user. Signed out, a payment could not be linked to an account.
+- Tested with a stand-in for Polar, not with the real sandbox.

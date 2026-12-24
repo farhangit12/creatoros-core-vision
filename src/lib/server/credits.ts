@@ -9,6 +9,7 @@ import { aiGenerations, creditLedger, userCredits } from "@/db/schema";
 import { PLANS, creditsForTokens, planOf, type CreditEstimate } from "@/lib/credits";
 import type { TokenUsage } from "@/lib/ai/types";
 import { logger } from "@/lib/server/logger";
+import { getExtraCredits, syncExtraCredits } from "@/lib/server/extra-credits";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
 
 export type CreditAccountRecord = typeof userCredits.$inferSelect;
@@ -172,21 +173,31 @@ export async function getOrInitCreditAccount(userId: string): Promise<CreditAcco
 
 export const getCreditBalance = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await requireUserId();
+  await releaseStaleHolds(userId);
   const account = await getOrInitCreditAccount(userId);
-  const spentToday = await getTodaysCreditSpend(db, userId);
-  const { dailyCredits, monthlyCredits } = planOf(account.planId);
-  const leftToday = dailyCredits - spentToday;
+  const [spentToday, extraCredits] = await Promise.all([
+    getTodaysCreditSpend(db, userId),
+    getExtraCredits(db, userId),
+  ]);
   return {
     ...account,
     spentToday,
-    dailyCredits,
-    /** What can be spent right now: what is left of today's share, or the balance if that is less. */
-    available: Math.max(
-      0,
-      monthlyCredits === null ? leftToday : Math.min(account.balance, leftToday),
-    ),
+    dailyCredits: planOf(account.planId).dailyCredits,
+    extraCredits,
+    /** What can be spent right now. */
+    available: includedCredits(account, spentToday) + extraCredits,
   };
 });
+
+/** What the plan itself still covers now: what is left of today's share, or the balance if that is less. */
+function includedCredits(
+  account: Pick<CreditAccountRecord, "planId" | "balance">,
+  spentToday: number,
+): number {
+  const { dailyCredits, monthlyCredits } = planOf(account.planId);
+  const leftToday = Math.max(0, dailyCredits - spentToday);
+  return monthlyCredits === null ? leftToday : Math.min(account.balance, leftToday);
+}
 
 /** Called from the Billing page on `?checkout=success` so the UI reflects a
  * new plan immediately instead of waiting on webhook lag -- the webhook
@@ -195,6 +206,7 @@ export const getCreditBalance = createServerFn({ method: "GET" }).handler(async 
 export const syncPolarStateAction = createServerFn({ method: "POST" }).handler(async () => {
   const userId = await requireUserId();
   await syncPolarSubscriptionState(userId);
+  await syncExtraCredits(userId);
   return getOrInitCreditAccount(userId);
 });
 
@@ -215,7 +227,12 @@ const SPEND_REASONS = [
   "knowledge_index",
 ] as const;
 type SpendReason = (typeof SPEND_REASONS)[number];
-const COUNTED_REASONS = SPEND_REASONS.flatMap((reason) => [reason, `${reason}_refund`]);
+// A charge starts as "<reason>_hold" and becomes "<reason>" when the work ends.
+const HOLD_REASONS = SPEND_REASONS.map((reason) => `${reason}_hold`);
+const COUNTED_REASONS = [
+  ...HOLD_REASONS,
+  ...SPEND_REASONS.flatMap((reason) => [reason, `${reason}_refund`]),
+];
 
 /** Credits spent today (UTC), from the ledger, net of what was given back. */
 async function getTodaysCreditSpend(executor: Tx | typeof db, userId: string): Promise<number> {
@@ -237,10 +254,14 @@ export type CreditHold = {
   ledgerId: string;
   userId: string;
   reason: SpendReason;
+  /** Everything held: from the plan first, then `extra` from bought credits. */
   held: number;
+  extra: number;
   /** False on an unlimited plan: the use is recorded for the daily share, but the balance stays. */
   fromBalance: boolean;
 };
+
+const extraRowId = (ledgerId: string) => `${ledgerId}:extra`;
 
 /** Takes the most the work can cost BEFORE the AI call; settleCredits gives the unused part back. With less
  * left than that, everything left is held, as long as it covers what the work usually costs. The account
@@ -250,6 +271,7 @@ export async function holdCredits(
   estimate: CreditEstimate,
   reason: SpendReason,
 ): Promise<CreditHold> {
+  await releaseStaleHolds(userId);
   const { planId } = await getOrInitCreditAccount(userId);
   if (reason === "ai_generation" || reason === "agent_step") await assertSharedPool("text", planId);
   return db.transaction(async (tx) => {
@@ -261,63 +283,138 @@ export async function holdCredits(
     if (!account) throw new Error("Credit account not found.");
     const { dailyCredits, monthlyCredits } = planOf(account.planId);
     const fromBalance = monthlyCredits !== null;
-    if (fromBalance && account.balance < estimate.typical) {
-      throw new InsufficientCreditsError(estimate.typical, account.balance);
-    }
     const spentToday = await getTodaysCreditSpend(tx, userId);
-    const leftToday = dailyCredits - spentToday;
-    if (leftToday < estimate.typical)
+    const extraLeft = await getExtraCredits(tx, userId);
+    const included = includedCredits(account, spentToday);
+    if (included + extraLeft < estimate.typical) {
+      const total = account.balance + extraLeft;
+      if (fromBalance && total < estimate.typical) {
+        throw new InsufficientCreditsError(estimate.typical, total);
+      }
       throw new DailyCreditCapExceededError(dailyCredits, spentToday);
+    }
 
-    const held = Math.min(estimate.max, leftToday, fromBalance ? account.balance : Infinity);
-    const balanceAfter = fromBalance ? account.balance - held : account.balance;
+    const held = Math.min(estimate.max, included + extraLeft);
+    const extra = Math.max(0, held - included);
+    const balanceAfter = account.balance - (fromBalance ? held - extra : 0);
     await tx
       .update(userCredits)
       .set({ balance: balanceAfter, updatedAt: new Date() })
       .where(eq(userCredits.userId, userId));
     const ledgerId = crypto.randomUUID();
-    await tx
-      .insert(creditLedger)
-      .values({ id: ledgerId, userId, delta: -held, reason, balanceAfter });
-    return { ledgerId, userId, reason, held, fromBalance };
+    await tx.insert(creditLedger).values({
+      id: ledgerId,
+      userId,
+      delta: extra - held,
+      reason: `${reason}_hold`,
+      balanceAfter,
+    });
+    if (extra > 0) {
+      await tx.insert(creditLedger).values({
+        id: extraRowId(ledgerId),
+        userId,
+        delta: -extra,
+        reason: "extra_use_hold",
+        balanceAfter: extraLeft - extra,
+      });
+    }
+    return { ledgerId, userId, reason, held, extra, fromBalance };
   });
 }
 
-/** Ends a hold: `used` credits are kept (never more than were held) and the rest goes back. Call it once. */
+/** Ends a hold: `used` credits are kept (never more than were held) and the rest goes back, bought credits
+ * first. A hold ends once; a second call changes nothing. */
 export async function settleCredits(
   hold: CreditHold,
   used: number,
   generationId: string | null = null,
 ): Promise<number> {
-  const charged = Math.min(used, hold.held);
-  const unused = hold.held - charged;
+  const { userId, ledgerId, reason, held, extra } = hold;
+  const charged = Math.min(used, held);
+  const unusedExtra = Math.min(extra, held - charged);
+  const unusedIncluded = held - charged - unusedExtra;
   await db.transaction(async (tx) => {
-    if (generationId) {
-      await tx
+    const end = (id: string, from: string) =>
+      tx
         .update(creditLedger)
-        .set({ generationId })
-        .where(and(eq(creditLedger.id, hold.ledgerId), eq(creditLedger.userId, hold.userId)));
+        .set({ reason: from, generationId })
+        .where(
+          and(
+            eq(creditLedger.id, id),
+            eq(creditLedger.userId, userId),
+            eq(creditLedger.reason, `${from}_hold`),
+          ),
+        )
+        .returning({ id: creditLedger.id });
+    const [open] = await end(ledgerId, reason);
+    if (!open) return;
+    if (extra > 0) await end(extraRowId(ledgerId), "extra_use");
+    if (unusedIncluded > 0) {
+      const [updated] = await tx
+        .update(userCredits)
+        .set({
+          balance: sql`${userCredits.balance} + ${hold.fromBalance ? unusedIncluded : 0}`,
+          updatedAt: new Date(),
+        })
+        .where(eq(userCredits.userId, userId))
+        .returning();
+      if (!updated) return;
+      await tx.insert(creditLedger).values({
+        id: crypto.randomUUID(),
+        userId,
+        delta: unusedIncluded,
+        reason: `${reason}_refund`,
+        generationId,
+        balanceAfter: updated.balance,
+      });
     }
-    if (unused === 0) return;
-    const [updated] = await tx
-      .update(userCredits)
-      .set({
-        balance: sql`${userCredits.balance} + ${hold.fromBalance ? unused : 0}`,
-        updatedAt: new Date(),
-      })
-      .where(eq(userCredits.userId, hold.userId))
-      .returning();
-    if (!updated) return;
-    await tx.insert(creditLedger).values({
-      id: crypto.randomUUID(),
-      userId: hold.userId,
-      delta: unused,
-      reason: `${hold.reason}_refund`,
-      generationId,
-      balanceAfter: updated.balance,
-    });
+    if (unusedExtra > 0) {
+      await tx.insert(creditLedger).values({
+        id: crypto.randomUUID(),
+        userId,
+        delta: unusedExtra,
+        reason: "extra_use_refund",
+        generationId,
+        balanceAfter: (await getExtraCredits(tx, userId)) + unusedExtra,
+      });
+    }
   });
   return charged;
+}
+
+/** Longer than any request can run (Vercel stops them after 5 minutes at most). */
+const STALE_HOLD_MS = 15 * 60_000;
+
+/** Gives back what was held by work that never ended because its server stopped. Runs when the person next
+ * opens the app or uses AI, so it needs no scheduled job. */
+async function releaseStaleHolds(userId: string): Promise<void> {
+  const rows = await db
+    .select({ id: creditLedger.id, delta: creditLedger.delta, reason: creditLedger.reason })
+    .from(creditLedger)
+    .where(
+      and(
+        eq(creditLedger.userId, userId),
+        inArray(creditLedger.reason, [...HOLD_REASONS, "extra_use_hold"]),
+        lte(creditLedger.createdAt, new Date(Date.now() - STALE_HOLD_MS)),
+      ),
+    )
+    .limit(100);
+  if (rows.length === 0) return;
+  const { planId } = await loadOrCreateAccount(userId);
+  const deltas = new Map(rows.map((row) => [row.id, row.delta]));
+  for (const row of rows) {
+    const reason = SPEND_REASONS.find((r) => row.reason === `${r}_hold`);
+    if (!reason) continue; // the bought part goes back together with its main row
+    const extra = -(deltas.get(extraRowId(row.id)) ?? 0);
+    await releaseCredits({
+      ledgerId: row.id,
+      userId,
+      reason,
+      held: extra - row.delta,
+      extra,
+      fromBalance: planOf(planId).monthlyCredits !== null,
+    });
+  }
 }
 
 /** For work that failed: gives everything back. Never throws, so the real error still reaches the user. */
@@ -330,8 +427,7 @@ export async function releaseCredits(hold: CreditHold): Promise<void> {
 type ChargedResult = { generation: { id: string; usage: TokenUsage | null } };
 
 /** Runs one AI generation that costs credits: the most it can cost is held first, then only what it really
- * used is kept. Failed or stopped work costs nothing.
- * shortcut: a server killed mid-generation never refunds; needs a cleanup job if that shows up. */
+ * used is kept. Failed or stopped work costs nothing. */
 export async function withCredits<T extends ChargedResult>(
   userId: string,
   estimate: CreditEstimate,

@@ -221,6 +221,9 @@ function AiUsagePage() {
                 <p className="mt-4 text-[13px] tabular-nums text-text-muted">
                   Today: {creditAccount.spentToday} of {creditAccount.dailyCredits} credits used.
                   More unlock at midnight UTC.
+                  {creditAccount.extraCredits > 0
+                    ? ` You also have ${creditAccount.extraCredits.toLocaleString()} extra credits.`
+                    : ""}
                 </p>
               </>
             ) : (

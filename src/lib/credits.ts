@@ -67,7 +67,8 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   },
 };
 
-/** Planned top-up for paid plans. Can't be bought yet: build it together with real payments. */
+/** A pack of extra credits for paid plans. Used after the plan's own credits, and it doesn't expire.
+ * Can't be bought while CHECKOUT_ENABLED is false. */
 export const EXTRA_CREDITS = { credits: 1000, priceUsd: 5 };
 
 export function planOf(planId: string | null | undefined): PlanDefinition {
