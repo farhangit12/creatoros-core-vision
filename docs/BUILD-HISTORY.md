@@ -769,3 +769,14 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Accessibility:** file cards and rows can now be opened by keyboard (they could not before).
 - **Shared code:** `segmented.tsx` replaces four copies of the view switch.
 - **Delete confirmation (approved by the owner):** projects, files (one or many) and planner items now ask first, through `confirm-delete.tsx`. The project text now says what really happens: only the project and its activity history are removed; its scripts, files, chats and planned content stay.
+
+## 2026-12-24 -- Token credits, new plan limits and free-limit savings (`claude/credits-and-limits`, not merged)
+
+- **Credits:** 1 credit = 1,000 tokens, rounded up. The highest price is held before the AI call and the unused part goes back; failed or stopped work costs nothing. Pictures have a fixed price by size. Agent steps and long-chat summaries are now recorded and charged by their tokens, and indexing a file costs 1 to 8 credits (it was free). All prices live in `src/lib/credits.ts` and `src/lib/ai/image-size.ts`.
+- **Plans:** Free 200 credits a month, Pro 2,000, Scale 6,000 (no longer "Unlimited"), each with a daily share, storage limit, batch size and point where it pauses when the shared free AI runs low. All are enforced on the server. No database change: existing balances stay until they renew, and files over a new limit are kept.
+- **Billing page:** paid plans say "Coming soon" with a message form. Removed promises that were not true: 3-project limit, faster priority, extended queue, early access, unlimited credits. Search engines no longer see prices for plans that can't be bought.
+- **Studios:** 512 px drafts with "Make full size", an optional "Add detail" helper for image ideas, thumbnails at 1280x720 with the headline added as real text, and a "Best" script mode that thinks longer. "Fast" is what the app did before.
+- **Backups:** a third Groq model (`qwen/qwen3.6-27b`, a preview model). People see a note when a backup wrote their reply. Cerebras was left out: its free credit needs a payment card and ends after 30 days.
+- **Free limits:** no more dashboard polling, ready-made public pages, a 9 KB icon instead of 412 KB, the site check every 3 hours, and an early warning for Neon's compute hours.
+- **Bugs fixed:** picture variations ignored the plan's batch limit, and a variation of a picture with printed text showed the model that text.
+- **Checked with stand-in AI services only.** Not yet run with live keys: the new models and reasoning settings, 512 px drafts, thumbnail wording, and Neon's start time.
