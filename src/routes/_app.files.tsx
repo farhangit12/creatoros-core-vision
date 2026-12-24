@@ -26,6 +26,7 @@ import {
   FolderKanban,
 } from "lucide-react";
 import { EmptyState } from "@/components/app/primitives";
+import { Segmented } from "@/components/app/segmented";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -385,7 +386,7 @@ function FilesPage() {
                 variant="ghost"
                 size="icon"
                 aria-label={`Dismiss ${u.fileName}`}
-                className="size-7 text-text-muted hover:text-foreground"
+                className="size-9 rounded-full text-text-muted hover:text-foreground"
                 onClick={() => setUploads((prev) => prev.filter((x) => x.id !== u.id))}
               >
                 <X className="size-3.5" />
@@ -395,8 +396,8 @@ function FilesPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[200px] flex-1">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="relative min-w-0 flex-1 max-sm:basis-[calc(100%-116px)] sm:min-w-[200px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-muted" />
           <Input
             value={search}
@@ -406,7 +407,10 @@ function FilesPage() {
           />
         </div>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
-          <SelectTrigger aria-label="Filter by type" className="w-40">
+          <SelectTrigger
+            aria-label="Filter by type"
+            className="w-[calc(50%-30px)] max-sm:order-2 sm:w-36"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -418,7 +422,7 @@ function FilesPage() {
           </SelectContent>
         </Select>
         <Select value={sort} onValueChange={setSort}>
-          <SelectTrigger aria-label="Sort by" className="w-40">
+          <SelectTrigger aria-label="Sort by" className="w-[calc(50%-30px)] max-sm:order-2 sm:w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -432,44 +436,29 @@ function FilesPage() {
           size="sm"
           aria-pressed={favouritesOnly}
           className={cn(
-            "gap-1.5",
+            "gap-1.5 max-sm:order-2 max-sm:w-11 max-sm:px-0",
             favouritesOnly && "border-accent-brand/40 bg-accent-tint text-foreground",
           )}
           onClick={() => setFavouritesOnly((v) => !v)}
         >
-          <Star className={cn("size-3.5", favouritesOnly && "fill-warning text-warning")} />{" "}
-          Favourites
+          <Star className={cn("size-3.5", favouritesOnly && "fill-warning text-warning")} />
+          <span className="max-sm:sr-only">Favourites</span>
         </Button>
-        <div className="flex overflow-hidden rounded-lg border border-border">
-          <button
-            type="button"
-            onClick={() => setView("grid")}
-            aria-pressed={view === "grid"}
-            aria-label="Grid view"
-            className={cn(
-              "grid size-9 place-items-center text-text-muted",
-              view === "grid" ? "bg-surface-2 text-foreground" : "hover:text-foreground",
-            )}
-          >
-            <LayoutGrid className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setView("list")}
-            aria-pressed={view === "list"}
-            aria-label="List view"
-            className={cn(
-              "grid size-9 place-items-center border-l border-border text-text-muted",
-              view === "list" ? "bg-surface-2 text-foreground" : "hover:text-foreground",
-            )}
-          >
-            <List className="size-4" />
-          </button>
-        </div>
+        <Segmented
+          iconOnly
+          className="max-sm:order-1"
+          label="View"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "grid", label: "Grid view", icon: LayoutGrid },
+            { value: "list", label: "List view", icon: List },
+          ]}
+        />
       </div>
 
       {selected.length > 0 ? (
-        <div className="flex items-center gap-3 rounded-lg border border-accent-brand/30 bg-accent-tint px-4 py-2.5">
+        <div className="flex items-center gap-3 rounded-2xl bg-accent-tint px-4 py-2.5">
           <span className="text-[12px] text-foreground">{selected.length} selected</span>
           <div className="ml-auto flex gap-2">
             <Button
@@ -500,12 +489,9 @@ function FilesPage() {
       ) : null}
 
       {isLoading ? (
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {Array.from({ length: 5 }, (_, i) => (
-            <div
-              key={i}
-              className="h-40 animate-pulse rounded-xl border border-border bg-surface-2"
-            />
+            <div key={i} className="h-44 animate-pulse rounded-3xl bg-surface" />
           ))}
         </div>
       ) : filtered.length === 0 ? (
@@ -517,7 +503,7 @@ function FilesPage() {
           />
         )
       ) : view === "grid" ? (
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map((f) => (
             <FileCard
               key={f.id}
@@ -537,7 +523,7 @@ function FilesPage() {
           ))}
         </div>
       ) : (
-        <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border">
+        <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
           {filtered.map((f) => (
             <FileRow
               key={f.id}
@@ -774,7 +760,7 @@ function FileMenu({
           variant="ghost"
           size="icon"
           aria-label="File options"
-          className="size-7 text-text-muted hover:text-foreground"
+          className="size-9 rounded-full text-text-muted hover:text-foreground"
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -824,19 +810,51 @@ function FileCard({
   const Icon = typeIcon[file.fileType as FileKind];
   return (
     <div
-      role="button"
-      onClick={onOpen}
       className={cn(
-        "group flex cursor-pointer flex-col gap-3 rounded-xl border bg-surface p-3 transition-colors duration-150 hover:border-accent-brand/40",
-        selected ? "border-accent-brand/60 bg-surface-2" : "border-border",
+        "group relative isolate flex flex-col overflow-hidden rounded-3xl bg-surface transition-colors duration-150 hover:bg-surface-3",
+        selected && "shadow-[inset_0_0_0_2px_var(--accent-brand)]",
       )}
     >
-      <div className="flex items-start justify-between">
+      <div className="grid aspect-[4/3] place-items-center overflow-hidden bg-surface-2">
+        {file.fileType === "image" ? (
+          <img src={file.url} alt="" loading="lazy" className="size-full object-cover" />
+        ) : (
+          <Icon className="size-7 text-text-muted" aria-hidden="true" />
+        )}
+      </div>
+      <div className="flex flex-1 items-start justify-between gap-2 p-3">
+        <div className="min-w-0">
+          {/* The button's click area covers the card; the other controls sit above it. */}
+          <button
+            type="button"
+            onClick={onOpen}
+            className="block max-w-full cursor-pointer truncate text-left text-[13px] font-medium text-foreground outline-none after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:after:shadow-[inset_0_0_0_2px_var(--ring)]"
+          >
+            {file.name}
+          </button>
+          <p className="mt-0.5 truncate text-[12px] text-text-muted">
+            {formatFileSize(file.size)}
+            {projectName ? ` · ${projectName}` : ""}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onToggleFavourite}
+          aria-label={file.favourite ? `Unfavourite ${file.name}` : `Favourite ${file.name}`}
+          aria-pressed={file.favourite}
+          className="relative z-20 -mr-1.5 -mt-1.5 grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl text-text-muted hover:text-warning pointer-coarse:size-11"
+        >
+          <Star className={cn("size-4", file.favourite && "fill-warning text-warning")} />
+        </button>
+      </div>
+      <label className="absolute left-2 top-2 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-popover pointer-coarse:size-11">
         <Checkbox
+          aria-label={`Select ${file.name}`}
           checked={selected}
-          onClick={(e) => e.stopPropagation()}
           onCheckedChange={onToggleSelect}
         />
+      </label>
+      <div className="absolute right-2 top-2 z-20 rounded-full bg-popover">
         <FileMenu
           onOpen={onOpen}
           onRename={onRename}
@@ -845,36 +863,6 @@ function FileCard({
           onLinkProject={onLinkProject}
           onDelete={onDelete}
         />
-      </div>
-      <div className="grid h-16 place-items-center overflow-hidden rounded-lg bg-surface-3">
-        {file.fileType === "image" ? (
-          <img src={file.url} alt={file.name} className="h-full w-full object-cover" />
-        ) : (
-          <Icon className="size-6 text-text-muted" />
-        )}
-      </div>
-      <div>
-        <p className="truncate text-[12px] text-foreground">{file.name}</p>
-        {projectName ? (
-          <p className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-text-muted">
-            <FolderKanban className="size-3 shrink-0" /> {projectName}
-          </p>
-        ) : null}
-        <div className="mt-1 flex items-center justify-between">
-          <p className="text-[12px] text-text-muted">{formatFileSize(file.size)}</p>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleFavourite();
-            }}
-            aria-label={file.favourite ? `Unfavourite ${file.name}` : `Favourite ${file.name}`}
-            aria-pressed={file.favourite}
-            className="text-text-muted hover:text-warning"
-          >
-            <Star className={cn("size-3.5", file.favourite && "fill-warning text-warning")} />
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -904,20 +892,26 @@ function FileRow({
   const Icon = typeIcon[file.fileType as FileKind];
   return (
     <div
-      role="button"
-      onClick={onOpen}
       className={cn(
-        "flex cursor-pointer items-center gap-4 bg-surface px-4 py-3 transition-colors duration-150 hover:bg-surface-2",
+        "relative isolate flex items-center gap-3 px-4 py-2 sm:gap-4 transition-colors duration-150 hover:bg-surface-2",
         selected && "bg-surface-2",
       )}
     >
-      <Checkbox
-        checked={selected}
-        onClick={(e) => e.stopPropagation()}
-        onCheckedChange={onToggleSelect}
-      />
+      <label className="relative z-20 -ml-2 grid size-9 shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
+        <Checkbox
+          aria-label={`Select ${file.name}`}
+          checked={selected}
+          onCheckedChange={onToggleSelect}
+        />
+      </label>
       <Icon className="size-4 shrink-0 text-text-muted" />
-      <p className="min-w-0 flex-1 truncate text-[13px] text-foreground">{file.name}</p>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="min-w-0 flex-1 cursor-pointer truncate text-left text-[13px] text-foreground outline-none after:absolute after:inset-0 after:z-10 focus-visible:after:shadow-[inset_0_0_0_2px_var(--ring)]"
+      >
+        {file.name}
+      </button>
       {projectName ? (
         <span className="hidden max-w-32 shrink-0 items-center gap-1 truncate text-[12px] text-text-muted lg:flex">
           <FolderKanban className="size-3 shrink-0" /> {projectName}
@@ -931,17 +925,14 @@ function FileRow({
       </span>
       <button
         type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onToggleFavourite();
-        }}
+        onClick={onToggleFavourite}
         aria-label={file.favourite ? `Unfavourite ${file.name}` : `Favourite ${file.name}`}
         aria-pressed={file.favourite}
-        className="grid size-7 shrink-0 place-items-center text-text-muted hover:text-warning"
+        className="relative z-20 grid size-9 shrink-0 cursor-pointer place-items-center text-text-muted hover:text-warning pointer-coarse:size-11"
       >
         <Star className={cn("size-3.5", file.favourite && "fill-warning text-warning")} />
       </button>
-      <div onClick={(e) => e.stopPropagation()}>
+      <div className="relative z-20">
         <FileMenu
           onOpen={onOpen}
           onRename={onRename}

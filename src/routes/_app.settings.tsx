@@ -81,8 +81,8 @@ function Row({
   control: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-6 border-b border-border-subtle px-5 py-5 last:border-0">
-      <div className="min-w-0">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border-subtle px-5 py-5 last:border-0">
+      <div className="min-w-0 flex-1 basis-[200px]">
         <p className="text-[14px] text-foreground">{title}</p>
         <p className="mt-1 text-[13px] leading-relaxed text-text-muted">{description}</p>
       </div>
@@ -783,7 +783,7 @@ function SettingsPage() {
     <div className="space-y-8">
       <PageHeader title="Settings" description="Preferences apply to this workspace." />
 
-      <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
         <nav aria-label="Settings sections" className="lg:sticky lg:top-20 lg:self-start">
           <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
             {sections.map((s) => (
@@ -793,7 +793,7 @@ function SettingsPage() {
                   onClick={() => setSection(s)}
                   aria-current={section === s ? "true" : undefined}
                   className={cn(
-                    "h-9 w-full whitespace-nowrap rounded-lg px-3 text-left text-[13px] transition-colors duration-150",
+                    "h-9 w-full cursor-pointer whitespace-nowrap rounded-xl px-3 pointer-coarse:h-11 text-left text-[13px] transition-colors duration-150",
                     section === s
                       ? "bg-accent-tint text-foreground"
                       : "text-text-muted hover:bg-surface-2 hover:text-foreground",
@@ -871,10 +871,10 @@ function SettingsPage() {
                           type="button"
                           onClick={() => selectTheme(value)}
                           className={cn(
-                            "relative rounded-xl border p-5 text-left transition-colors duration-150",
+                            "relative cursor-pointer rounded-2xl bg-surface-2 p-5 text-left transition-colors duration-150",
                             selected
-                              ? "border-accent-brand/50 bg-surface-2"
-                              : "border-border hover:bg-surface-2/60",
+                              ? "shadow-[inset_0_0_0_2px_var(--accent-brand)]"
+                              : "hover:bg-surface-3",
                           )}
                         >
                           {selected ? (

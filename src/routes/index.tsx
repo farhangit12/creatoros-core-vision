@@ -194,10 +194,10 @@ function Landing() {
       <div>
         <main className="mx-auto w-full max-w-[1120px] px-5 sm:px-8">
           {/* What is CreatorOS */}
-          <section id="about" className="py-20 sm:py-28">
+          <section id="about" className="py-16 sm:py-24">
             <h2 className="sr-only">About</h2>
             <Reveal>
-              <p className="max-w-3xl text-[clamp(1.375rem,2.6vw,1.875rem)] leading-[1.4] tracking-[-0.01em] text-foreground text-pretty">
+              <p className="mx-auto max-w-4xl text-[clamp(1.375rem,2.6vw,1.875rem)] leading-[1.4] tracking-[-0.01em] text-foreground text-balance sm:text-center">
                 CreatorOS is a workspace built for people who make content for a living — planning
                 what to publish, writing and generating it with AI, and keeping every file and
                 project organised, without stitching together a dozen separate apps.
@@ -206,12 +206,12 @@ function Landing() {
           </section>
 
           {/* How it works */}
-          <section id="how-it-works" className="py-20 sm:py-28">
-            <Reveal>
+          <section id="how-it-works" className="scroll-mt-20">
+            <Reveal className="rounded-[2rem] bg-surface p-6 sm:p-10">
               <h2 className="text-[clamp(1.75rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.032em] text-foreground">
                 How it works
               </h2>
-              <ol className="mt-12 grid gap-8 sm:grid-cols-5 sm:gap-4">
+              <ol className="mt-8 grid sm:mt-10 gap-8 sm:grid-cols-5 sm:gap-4">
                 {steps.map((step, i) => (
                   <li
                     key={step.label}
@@ -219,7 +219,7 @@ function Landing() {
                     style={{ "--i": i } as React.CSSProperties}
                     className="relative pl-14 before:absolute before:left-5 before:top-11 before:h-[calc(100%+0.5rem)] before:w-px before:bg-border last:before:hidden sm:pl-0 sm:pt-14 sm:before:left-12 sm:before:top-5 sm:before:h-px sm:before:w-[calc(100%-2rem)]"
                   >
-                    <span className="absolute left-0 top-0 grid size-10 place-items-center rounded-full border border-border bg-surface">
+                    <span className="absolute left-0 top-0 grid size-10 place-items-center rounded-full bg-surface-2">
                       <step.icon className="size-4 text-accent-brand" aria-hidden="true" />
                     </span>
                     <h3 className="text-[15px] font-medium tracking-[-0.01em] text-foreground">
@@ -233,8 +233,8 @@ function Landing() {
           </section>
 
           {/* Core AI capabilities */}
-          <section className="py-20 sm:py-28">
-            <Reveal className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <section className="py-16 sm:py-24">
+            <Reveal className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
               <h2 className="self-start text-[clamp(1.75rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.032em] text-foreground text-balance lg:sticky lg:top-24">
                 Core AI capabilities
               </h2>
@@ -262,33 +262,35 @@ function Landing() {
           </section>
 
           {/* Value proposition */}
-          <section className="py-20 sm:py-28">
-            <Reveal>
+          <section>
+            <Reveal className="grid gap-6 rounded-[2rem] bg-surface p-6 sm:p-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
               <h2 className="text-[clamp(1.75rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.032em] text-foreground">
                 Why one workspace
               </h2>
-              <p className="mt-6 max-w-2xl text-[18px] leading-relaxed text-text-muted">
-                Switching tools breaks momentum. CreatorOS keeps planning, AI generation and your
-                files in the same place, so a script you draft in the morning is right there when
-                you build the thumbnail for it in the afternoon.
-              </p>
-              <ul className="mt-8 flex flex-wrap gap-2.5">
-                {valueProps.map((v, i) => (
-                  <li
-                    key={v}
-                    data-stagger=""
-                    style={{ "--i": i } as React.CSSProperties}
-                    className="rounded-full border border-border bg-surface px-4 py-2 text-[13px] text-text-muted"
-                  >
-                    {v}
-                  </li>
-                ))}
-              </ul>
+              <div>
+                <p className="text-[17px] leading-relaxed text-text-muted">
+                  Switching tools breaks momentum. CreatorOS keeps planning, AI generation and your
+                  files in the same place, so a script you draft in the morning is right there when
+                  you build the thumbnail for it in the afternoon.
+                </p>
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {valueProps.map((v, i) => (
+                    <li
+                      key={v}
+                      data-stagger=""
+                      style={{ "--i": i } as React.CSSProperties}
+                      className="rounded-full bg-surface-2 px-4 py-2 text-[13px] text-text-muted"
+                    >
+                      {v}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </Reveal>
           </section>
 
           {/* Final CTA */}
-          <section className="py-24 text-center sm:py-32">
+          <section className="py-20 text-center sm:py-28">
             <Reveal>
               {/* Peak-end: the page closes on the happy trio, not on a footer. */}
               <div aria-hidden="true" className="mb-8 flex justify-center gap-4">

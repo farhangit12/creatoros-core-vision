@@ -28,6 +28,7 @@ import { PageHeader, SectionLabel, EmptyState } from "@/components/app/primitive
 import { StatusPill, WireLine } from "@/components/app/studio-kit";
 import { platforms, pipelineStages, type PlatformId } from "@/lib/creator-data";
 import { cn } from "@/lib/utils";
+import { Segmented } from "@/components/app/segmented";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -351,7 +352,7 @@ function MiniCard({
     <div
       draggable
       onDragStart={(e) => onDragStart(e, card.id)}
-      className="group flex cursor-grab flex-col gap-1 rounded-md border border-border-subtle bg-surface-2 px-2 py-1.5 text-left active:cursor-grabbing"
+      className="group flex cursor-grab flex-col gap-1 rounded-xl bg-surface-2 px-2 py-1.5 text-left active:cursor-grabbing"
     >
       <div className="flex items-center justify-between gap-1">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -667,25 +668,21 @@ function ContentPlannerPage() {
 
       <section className="space-y-5">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 rounded-2xl bg-surface-2 p-1">
-            {(["Month", "Week", "Day"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setView(v)}
-                className={cn(
-                  "h-8 cursor-pointer rounded-xl px-3 text-[13px] pointer-coarse:min-h-11 transition-colors duration-150",
-                  view === v
-                    ? "bg-accent-tint text-foreground"
-                    : "text-text-muted hover:text-foreground",
-                )}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Calendar view"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "Month", label: "Month" },
+              { value: "Week", label: "Week" },
+              { value: "Day", label: "Day" },
+            ]}
+          />
           <Select value={platformFilter} onValueChange={setPlatformFilter}>
-            <SelectTrigger aria-label="Filter by platform" className="w-[150px]">
+            <SelectTrigger
+              aria-label="Filter by platform"
+              className="order-last w-[calc((100%-16px)/3)] max-sm:px-2.5 max-sm:text-[13px] sm:order-none sm:w-[150px]"
+            >
               <SelectValue placeholder="Platform" />
             </SelectTrigger>
             <SelectContent>
@@ -698,7 +695,10 @@ function ContentPlannerPage() {
             </SelectContent>
           </Select>
           <Select value={projectFilter} onValueChange={setProjectFilter}>
-            <SelectTrigger aria-label="Filter by project" className="w-[170px]">
+            <SelectTrigger
+              aria-label="Filter by project"
+              className="order-last w-[calc((100%-16px)/3)] max-sm:px-2.5 max-sm:text-[13px] sm:order-none sm:w-[170px]"
+            >
               <SelectValue placeholder="Project" />
             </SelectTrigger>
             <SelectContent>
@@ -711,7 +711,10 @@ function ContentPlannerPage() {
             </SelectContent>
           </Select>
           <Select value={stageFilter} onValueChange={setStageFilter}>
-            <SelectTrigger aria-label="Filter by stage" className="w-[150px]">
+            <SelectTrigger
+              aria-label="Filter by stage"
+              className="order-last w-[calc((100%-16px)/3)] max-sm:px-2.5 max-sm:text-[13px] sm:order-none sm:w-[150px]"
+            >
               <SelectValue placeholder="Stage" />
             </SelectTrigger>
             <SelectContent>
@@ -723,7 +726,7 @@ function ContentPlannerPage() {
               ))}
             </SelectContent>
           </Select>
-          <div className="flex items-center ml-auto gap-1 text-[14px] font-medium text-foreground">
+          <div className="ml-auto flex items-center gap-1 max-sm:w-full max-sm:justify-between text-[14px] font-medium text-foreground">
             <button
               type="button"
               onClick={goToPrevious}
@@ -792,7 +795,7 @@ function ContentPlannerPage() {
                   onDragLeave={() => setDragOverDay((d) => (d === key ? null : d))}
                   onDrop={(e) => handleDropOnDate(e, date)}
                   className={cn(
-                    "min-h-[104px] space-y-1.5 bg-surface p-1.5 transition-colors duration-100",
+                    "relative min-h-14 space-y-1.5 bg-surface p-1.5 transition-colors duration-100 md:min-h-[104px]",
                     !inCurrentMonth && "bg-background/40",
                     dragOverDay === key && "bg-accent-tint",
                   )}
@@ -805,17 +808,33 @@ function ContentPlannerPage() {
                   >
                     {date.getDate()}
                   </p>
-                  {dayCards.map((c) => renderCard(c))}
+                  <div className="hidden space-y-1.5 md:block">
+                    {dayCards.map((c) => renderCard(c))}
+                  </div>
+                  {/* Too narrow for cards on a phone: dots show the count, a tap opens the day. */}
+                  <button
+                    type="button"
+                    aria-label={`${format(date, "EEEE d MMMM")}, ${dayCards.length} planned`}
+                    onClick={() => {
+                      setViewDate(date);
+                      setView("Day");
+                    }}
+                    className="absolute inset-0 flex items-end justify-center gap-1 pb-2 md:hidden"
+                  >
+                    {dayCards.slice(0, 3).map((c) => (
+                      <span key={c.id} className="size-1.5 rounded-full bg-accent-brand" />
+                    ))}
+                  </button>
                 </div>
               );
             })}
           </div>
         ) : view === "Week" ? (
-          <div className="grid grid-cols-7 gap-px overflow-hidden rounded-3xl bg-border-subtle shadow-[inset_0_0_0_1px_var(--border)]">
+          <div className="grid gap-px md:grid-cols-7 overflow-hidden rounded-3xl bg-border-subtle shadow-[inset_0_0_0_1px_var(--border)]">
             {weekViewDays.map((date) => (
               <div
                 key={date.getTime()}
-                className="bg-surface-2 px-2 py-2 text-center text-[12px] text-text-muted"
+                className="hidden bg-surface-2 px-2 py-2 text-center text-[12px] text-text-muted md:block"
               >
                 {format(date, "EEE d")}
               </div>
@@ -833,10 +852,11 @@ function ContentPlannerPage() {
                   onDragLeave={() => setDragOverDay((d) => (d === key ? null : d))}
                   onDrop={(e) => handleDropOnDate(e, date)}
                   className={cn(
-                    "min-h-[220px] space-y-1.5 bg-surface p-1.5 transition-colors duration-100",
+                    "space-y-1.5 bg-surface p-3 transition-colors duration-100 md:min-h-[220px] md:p-1.5",
                     dragOverDay === key && "bg-accent-tint",
                   )}
                 >
+                  <p className="text-[12px] text-text-muted md:hidden">{format(date, "EEEE d")}</p>
                   {dayCards.map((c) => renderCard(c))}
                 </div>
               );
@@ -914,7 +934,7 @@ function ContentPlannerPage() {
                 key={stage}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => handleDropOnStage(e, stage)}
-                className="flex min-h-[220px] flex-col gap-2 rounded-3xl bg-surface p-3"
+                className="flex flex-col gap-2 rounded-3xl bg-surface p-3 md:min-h-[180px]"
               >
                 <div className="flex items-center justify-between">
                   <p className="text-[12px] text-text-muted">{stage}</p>

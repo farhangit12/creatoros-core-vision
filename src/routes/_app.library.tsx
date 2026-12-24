@@ -100,11 +100,11 @@ function Row({
   onDelete: () => void;
 }) {
   return (
-    <div className="group flex items-center justify-between gap-4 bg-surface px-4 py-3">
+    <div className="group flex items-center justify-between gap-4 px-4 py-3">
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left"
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-2xl bg-surface-2 text-text-muted">
           <Icon className="size-3.5" />
@@ -160,10 +160,10 @@ function AssetCard({
         type="button"
         aria-label={`Open ${title}`}
         onClick={onOpen}
-        className="block aspect-square w-full bg-surface-2"
+        className="block aspect-[4/3] w-full cursor-pointer bg-surface-2"
       >
         {cover ? (
-          <img src={cover} alt="" className="size-full object-cover" />
+          <img src={cover} alt="" loading="lazy" className="size-full object-cover" />
         ) : (
           <div className="grid size-full place-items-center text-text-muted">
             <ImageIcon className="size-5" />
@@ -173,7 +173,7 @@ function AssetCard({
       <div className="flex items-center justify-between gap-2 p-2.5">
         <div className="min-w-0">
           <p className="truncate text-[12px] font-medium text-foreground">{title}</p>
-          <p className="text-[12px] text-text-muted">
+          <p className="truncate text-[12px] text-text-muted">
             {formatDistanceToNow(new Date(row.createdAt), { addSuffix: true })}
           </p>
         </div>
@@ -181,20 +181,20 @@ function AssetCard({
           <Button
             variant="ghost"
             size="icon"
-            className="size-6 text-text-muted hover:text-foreground"
+            className="size-8 text-text-muted hover:text-foreground"
             onClick={onReedit}
             aria-label={`Re-edit ${title}`}
           >
-            <PencilLine className="size-3" />
+            <PencilLine className="size-3.5" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            className="size-6 text-text-muted hover:text-danger"
+            className="size-8 text-text-muted hover:text-danger"
             onClick={onDelete}
             aria-label={`Delete ${title}`}
           >
-            <Trash2 className="size-3" />
+            <Trash2 className="size-3.5" />
           </Button>
         </div>
       </div>
@@ -393,232 +393,236 @@ function LibraryPage() {
         description="Everything you have made. Open it, edit it again or remove it."
       />
 
-      <section>
-        <SectionLabel
-          aside={
-            conversations ? (
-              <SectionActions
-                total={conversations.length}
-                onViewAll={() => setViewAllSection("chat")}
-                onClearAll={() =>
-                  setClearTarget({ type: "chat", label: "chats", count: conversations.length })
-                }
-              />
-            ) : undefined
-          }
-        >
-          Chat
-        </SectionLabel>
-        {loadingChat ? (
-          <SkeletonList />
-        ) : conversations && conversations.length > 0 ? (
-          <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border">
-            {conversations.slice(0, SURFACE_LIMIT).map((c) => {
-              const label = c.title || "Untitled chat";
-              return (
-                <Row
-                  key={c.id}
-                  icon={MessagesSquare}
-                  title={label}
-                  subtitle={formatDistanceToNow(new Date(c.updatedAt), { addSuffix: true })}
-                  onOpen={() => navigate({ to: "/chat", search: { conversationId: c.id } })}
-                  onDelete={() => setDeleteConversationTarget({ id: c.id, label })}
+      <div className="grid items-start gap-x-6 gap-y-8 lg:grid-cols-2 [&>section]:min-w-0">
+        <section>
+          <SectionLabel
+            aside={
+              conversations ? (
+                <SectionActions
+                  total={conversations.length}
+                  onViewAll={() => setViewAllSection("chat")}
+                  onClearAll={() =>
+                    setClearTarget({ type: "chat", label: "chats", count: conversations.length })
+                  }
                 />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={MessagesSquare}
-            title="No chats yet"
-            description="Conversations you start in AI Chat will show up here."
-          />
-        )}
-      </section>
+              ) : undefined
+            }
+          >
+            Chat
+          </SectionLabel>
+          {loadingChat ? (
+            <SkeletonList />
+          ) : conversations && conversations.length > 0 ? (
+            <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
+              {conversations.slice(0, SURFACE_LIMIT).map((c) => {
+                const label = c.title || "Untitled chat";
+                return (
+                  <Row
+                    key={c.id}
+                    icon={MessagesSquare}
+                    title={label}
+                    subtitle={formatDistanceToNow(new Date(c.updatedAt), { addSuffix: true })}
+                    onOpen={() => navigate({ to: "/chat", search: { conversationId: c.id } })}
+                    onDelete={() => setDeleteConversationTarget({ id: c.id, label })}
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={MessagesSquare}
+              title="No chats yet"
+              description="Conversations you start in AI Chat will show up here."
+            />
+          )}
+        </section>
 
-      <section>
-        <SectionLabel
-          aside={
-            scripts ? (
-              <SectionActions
-                total={scripts.length}
-                onViewAll={() => setViewAllSection("script-studio")}
-                onClearAll={() =>
-                  setClearTarget({
-                    type: "generations",
-                    section: "script-studio",
-                    feature: "script-studio",
-                    operations: ["script.generate"],
-                    label: "scripts",
-                    count: scripts.length,
-                    queryKey: ["library-generations", "script-studio"],
-                  })
-                }
-              />
-            ) : undefined
-          }
-        >
-          Script Studio
-        </SectionLabel>
-        {loadingScripts ? (
-          <SkeletonList />
-        ) : scripts && scripts.length > 0 ? (
-          <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border">
-            {scripts.slice(0, SURFACE_LIMIT).map((g) => {
-              const input = g.input as { topic?: string; platform?: string } | null;
-              const options = ((g.output as ScriptOption[] | null) ?? []).filter(Boolean);
-              const label = input?.topic || "Untitled script";
-              const subtitle = [
-                input?.platform,
-                formatDistanceToNow(new Date(g.createdAt), { addSuffix: true }),
-              ]
-                .filter(Boolean)
-                .join(" · ");
-              return (
-                <Row
-                  key={g.id}
-                  icon={FileText}
-                  title={label}
-                  subtitle={subtitle}
-                  onOpen={() => setScriptDetail({ title: label, options })}
-                  onReedit={() => navigate({ to: "/script-studio", search: { reedit: g.id } })}
-                  onDelete={() =>
-                    setDeleteTarget({
-                      id: g.id,
-                      label,
+        <section>
+          <SectionLabel
+            aside={
+              scripts ? (
+                <SectionActions
+                  total={scripts.length}
+                  onViewAll={() => setViewAllSection("script-studio")}
+                  onClearAll={() =>
+                    setClearTarget({
+                      type: "generations",
+                      section: "script-studio",
+                      feature: "script-studio",
+                      operations: ["script.generate"],
+                      label: "scripts",
+                      count: scripts.length,
                       queryKey: ["library-generations", "script-studio"],
                     })
                   }
                 />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={FileText}
-            title="No scripts yet"
-            description="Scripts you generate in Script Studio will show up here."
-          />
-        )}
-      </section>
+              ) : undefined
+            }
+          >
+            Script Studio
+          </SectionLabel>
+          {loadingScripts ? (
+            <SkeletonList />
+          ) : scripts && scripts.length > 0 ? (
+            <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
+              {scripts.slice(0, SURFACE_LIMIT).map((g) => {
+                const input = g.input as { topic?: string; platform?: string } | null;
+                const options = ((g.output as ScriptOption[] | null) ?? []).filter(Boolean);
+                const label = input?.topic || "Untitled script";
+                const subtitle = [
+                  input?.platform,
+                  formatDistanceToNow(new Date(g.createdAt), { addSuffix: true }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <Row
+                    key={g.id}
+                    icon={FileText}
+                    title={label}
+                    subtitle={subtitle}
+                    onOpen={() => setScriptDetail({ title: label, options })}
+                    onReedit={() => navigate({ to: "/script-studio", search: { reedit: g.id } })}
+                    onDelete={() =>
+                      setDeleteTarget({
+                        id: g.id,
+                        label,
+                        queryKey: ["library-generations", "script-studio"],
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={FileText}
+              title="No scripts yet"
+              description="Scripts you generate in Script Studio will show up here."
+            />
+          )}
+        </section>
 
-      <section>
-        <SectionLabel
-          aside={
-            images ? (
-              <SectionActions
-                total={images.length}
-                onViewAll={() => setViewAllSection("image-studio")}
-                onClearAll={() =>
-                  setClearTarget({
-                    type: "generations",
-                    section: "image-studio",
-                    feature: "image-studio",
-                    operations: ["image.generate", "image.variation"],
-                    label: "images",
-                    count: images.length,
-                    queryKey: ["library-generations", "image-studio"],
-                  })
-                }
-              />
-            ) : undefined
-          }
-        >
-          Image Studio
-        </SectionLabel>
-        {loadingImages ? (
-          <SkeletonList />
-        ) : images && images.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {images.slice(0, SURFACE_LIMIT).map((g) => {
-              const input = g.input as { prompt?: string } | null;
-              const label = input?.prompt || "Untitled image";
-              return (
-                <AssetCard
-                  key={g.id}
-                  row={g}
-                  title={label}
-                  onOpen={() => setAssetDetail({ kind: "image", prompt: label, assets: g.assets })}
-                  onReedit={() => navigate({ to: "/image-studio", search: { reedit: g.id } })}
-                  onDelete={() =>
-                    setDeleteTarget({
-                      id: g.id,
-                      label,
+        <section>
+          <SectionLabel
+            aside={
+              images ? (
+                <SectionActions
+                  total={images.length}
+                  onViewAll={() => setViewAllSection("image-studio")}
+                  onClearAll={() =>
+                    setClearTarget({
+                      type: "generations",
+                      section: "image-studio",
+                      feature: "image-studio",
+                      operations: ["image.generate", "image.variation"],
+                      label: "images",
+                      count: images.length,
                       queryKey: ["library-generations", "image-studio"],
                     })
                   }
                 />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={Sparkles}
-            title="No images yet"
-            description="Images you generate in Image Studio will show up here."
-          />
-        )}
-      </section>
+              ) : undefined
+            }
+          >
+            Image Studio
+          </SectionLabel>
+          {loadingImages ? (
+            <SkeletonList />
+          ) : images && images.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+              {images.slice(0, SURFACE_LIMIT).map((g) => {
+                const input = g.input as { prompt?: string } | null;
+                const label = input?.prompt || "Untitled image";
+                return (
+                  <AssetCard
+                    key={g.id}
+                    row={g}
+                    title={label}
+                    onOpen={() =>
+                      setAssetDetail({ kind: "image", prompt: label, assets: g.assets })
+                    }
+                    onReedit={() => navigate({ to: "/image-studio", search: { reedit: g.id } })}
+                    onDelete={() =>
+                      setDeleteTarget({
+                        id: g.id,
+                        label,
+                        queryKey: ["library-generations", "image-studio"],
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={Sparkles}
+              title="No images yet"
+              description="Images you generate in Image Studio will show up here."
+            />
+          )}
+        </section>
 
-      <section>
-        <SectionLabel
-          aside={
-            thumbnails ? (
-              <SectionActions
-                total={thumbnails.length}
-                onViewAll={() => setViewAllSection("thumbnail-studio")}
-                onClearAll={() =>
-                  setClearTarget({
-                    type: "generations",
-                    section: "thumbnail-studio",
-                    feature: "thumbnail-studio",
-                    operations: ["thumbnail.generate"],
-                    label: "thumbnails",
-                    count: thumbnails.length,
-                    queryKey: ["library-generations", "thumbnail-studio"],
-                  })
-                }
-              />
-            ) : undefined
-          }
-        >
-          Thumbnail Studio
-        </SectionLabel>
-        {loadingThumbnails ? (
-          <SkeletonList />
-        ) : thumbnails && thumbnails.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {thumbnails.slice(0, SURFACE_LIMIT).map((g) => {
-              const input = g.input as { topic?: string } | null;
-              const label = input?.topic || "Untitled thumbnail";
-              return (
-                <AssetCard
-                  key={g.id}
-                  row={g}
-                  title={label}
-                  onOpen={() =>
-                    setAssetDetail({ kind: "thumbnail", prompt: label, assets: g.assets })
-                  }
-                  onReedit={() => navigate({ to: "/thumbnail-studio", search: { reedit: g.id } })}
-                  onDelete={() =>
-                    setDeleteTarget({
-                      id: g.id,
-                      label,
+        <section>
+          <SectionLabel
+            aside={
+              thumbnails ? (
+                <SectionActions
+                  total={thumbnails.length}
+                  onViewAll={() => setViewAllSection("thumbnail-studio")}
+                  onClearAll={() =>
+                    setClearTarget({
+                      type: "generations",
+                      section: "thumbnail-studio",
+                      feature: "thumbnail-studio",
+                      operations: ["thumbnail.generate"],
+                      label: "thumbnails",
+                      count: thumbnails.length,
                       queryKey: ["library-generations", "thumbnail-studio"],
                     })
                   }
                 />
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={ImageIcon}
-            title="No thumbnails yet"
-            description="Thumbnails you generate in Thumbnail Studio will show up here."
-          />
-        )}
-      </section>
+              ) : undefined
+            }
+          >
+            Thumbnail Studio
+          </SectionLabel>
+          {loadingThumbnails ? (
+            <SkeletonList />
+          ) : thumbnails && thumbnails.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+              {thumbnails.slice(0, SURFACE_LIMIT).map((g) => {
+                const input = g.input as { topic?: string } | null;
+                const label = input?.topic || "Untitled thumbnail";
+                return (
+                  <AssetCard
+                    key={g.id}
+                    row={g}
+                    title={label}
+                    onOpen={() =>
+                      setAssetDetail({ kind: "thumbnail", prompt: label, assets: g.assets })
+                    }
+                    onReedit={() => navigate({ to: "/thumbnail-studio", search: { reedit: g.id } })}
+                    onDelete={() =>
+                      setDeleteTarget({
+                        id: g.id,
+                        label,
+                        queryKey: ["library-generations", "thumbnail-studio"],
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState
+              icon={ImageIcon}
+              title="No thumbnails yet"
+              description="Thumbnails you generate in Thumbnail Studio will show up here."
+            />
+          )}
+        </section>
+      </div>
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <AlertDialogContent>
@@ -761,7 +765,7 @@ function LibraryPage() {
           <div className="mt-6">
             {viewAllSection === "chat" ? (
               conversations && conversations.length > 0 ? (
-                <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border">
+                <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
                   {conversations.map((c) => {
                     const label = c.title || "Untitled chat";
                     return (
@@ -787,7 +791,7 @@ function LibraryPage() {
 
             {viewAllSection === "script-studio" ? (
               scripts && scripts.length > 0 ? (
-                <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border">
+                <div className="divide-y divide-border-subtle overflow-hidden rounded-3xl bg-surface">
                   {scripts.map((g) => {
                     const input = g.input as { topic?: string; platform?: string } | null;
                     const options = ((g.output as ScriptOption[] | null) ?? []).filter(Boolean);
@@ -830,7 +834,7 @@ function LibraryPage() {
 
             {viewAllSection === "image-studio" ? (
               images && images.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
                   {images.map((g) => {
                     const input = g.input as { prompt?: string } | null;
                     const label = input?.prompt || "Untitled image";
@@ -865,7 +869,7 @@ function LibraryPage() {
 
             {viewAllSection === "thumbnail-studio" ? (
               thumbnails && thumbnails.length > 0 ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
                   {thumbnails.map((g) => {
                     const input = g.input as { topic?: string } | null;
                     const label = input?.topic || "Untitled thumbnail";

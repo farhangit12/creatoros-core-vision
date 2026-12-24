@@ -394,14 +394,14 @@ function ProfilePage() {
       {saved ? (
         <p
           role="status"
-          className="flex items-center gap-2 rounded-lg border border-success/25 bg-success/10 px-3 py-2 text-[13px] text-foreground"
+          className="flex items-center gap-2 rounded-2xl bg-success/10 px-3 py-2 text-[13px] text-foreground"
         >
           <Check className="size-4 text-success" /> Profile updated
         </p>
       ) : null}
 
       {isLoading ? (
-        <section className="flex flex-col gap-6 rounded-2xl border border-border bg-surface p-7 sm:flex-row sm:items-center">
+        <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-surface p-6">
           <WireLine className="size-16 shrink-0 rounded-2xl" />
           <div className="min-w-0 flex-1 space-y-2">
             <WireLine className="h-5 w-48" />
@@ -409,7 +409,7 @@ function ProfilePage() {
           </div>
         </section>
       ) : (
-        <section className="flex flex-col gap-6 rounded-2xl border border-border bg-surface p-7 sm:flex-row sm:items-center">
+        <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-surface p-6">
           {profile?.image ? (
             <img
               src={toAvatarUrl(profile.image, 128)}
@@ -421,8 +421,8 @@ function ProfilePage() {
               {initialsFor(displayName)}
             </span>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="text-[20px] font-medium tracking-[-0.02em] text-foreground">
+          <div className="min-w-0 flex-1 basis-[180px]">
+            <p className="truncate text-[20px] font-medium tracking-[-0.02em] text-foreground">
               {displayName}
             </p>
             <p className="mt-1 text-[13px] text-text-muted">
@@ -525,6 +525,7 @@ function ProfilePage() {
                 id="role"
                 className="h-10"
                 value={role}
+                placeholder={editing ? "" : "Not set"}
                 onChange={(e) => setRole(e.target.value)}
                 disabled={!editing}
               />
@@ -535,6 +536,7 @@ function ProfilePage() {
                 id="site"
                 className="h-10"
                 value={website}
+                placeholder={editing ? "" : "Not set"}
                 onChange={(e) => setWebsite(e.target.value)}
                 disabled={!editing}
               />
@@ -546,6 +548,7 @@ function ProfilePage() {
                 rows={3}
                 disabled={!editing}
                 value={bio}
+                placeholder={editing ? "" : "Not set"}
                 onChange={(e) => setBio(e.target.value)}
               />
             </div>

@@ -34,7 +34,9 @@ function KnowledgeBasePage() {
   const indexMutation = useMutation({
     mutationFn: (fileId: string) => indexFn({ data: { fileId } }),
     onSuccess: (result) => {
-      toast.success(`Indexed ${result.indexedChunks} passages`);
+      toast.success(
+        `Indexed ${result.indexedChunks} ${result.indexedChunks === 1 ? "passage" : "passages"}`,
+      );
       void queryClient.invalidateQueries({ queryKey: ["indexed-files"] });
     },
     onError: (error) =>
@@ -50,7 +52,12 @@ function KnowledgeBasePage() {
     <div className="space-y-8">
       <PageHeader
         title="Knowledge Base"
-        description="Index your text and PDF files so the AI can look things up in them while you chat. Only .txt and .pdf files can be indexed."
+        description="Index a text or PDF file and the AI can look things up in it while you chat."
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/files">Add files</Link>
+          </Button>
+        }
       />
 
       {loading ? (
@@ -78,7 +85,9 @@ function KnowledgeBasePage() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
                   <p className="mt-1 text-xs text-text-muted">
-                    {chunks > 0 ? `Indexed · ${chunks} passages` : "Not indexed"}
+                    {chunks > 0
+                      ? `Ready · ${chunks} ${chunks === 1 ? "passage" : "passages"}`
+                      : "Not indexed yet, so the AI can't read it"}
                   </p>
                 </div>
                 <Button

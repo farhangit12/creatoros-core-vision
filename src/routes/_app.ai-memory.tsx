@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Brain, FileText, List, Network, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, SectionLabel } from "@/components/app/primitives";
+import { Segmented } from "@/components/app/segmented";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { MemoryTree } from "@/components/app/memory-tree";
@@ -133,24 +134,15 @@ function AiMemoryPage() {
         <section>
           <SectionLabel
             aside={
-              <div
-                role="group"
-                aria-label="View"
-                className="flex gap-1 rounded-2xl bg-surface-2 p-1"
-              >
-                {(["tree", "list"] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={view === v}
-                    onClick={() => setChosenView(v)}
-                    className="flex h-9 cursor-pointer items-center gap-2 rounded-xl px-3 text-[13px] text-text-muted hover:text-foreground aria-pressed:bg-surface-3 aria-pressed:text-foreground pointer-coarse:h-11"
-                  >
-                    {v === "tree" ? <Network className="size-4" /> : <List className="size-4" />}
-                    {v === "tree" ? "Tree" : "List"}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                label="View"
+                value={view}
+                onChange={setChosenView}
+                options={[
+                  { value: "tree", label: "Tree", icon: Network },
+                  { value: "list", label: "List", icon: List },
+                ]}
+              />
             }
           >
             What the AI knows

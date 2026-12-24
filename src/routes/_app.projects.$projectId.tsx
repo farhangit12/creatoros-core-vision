@@ -401,7 +401,7 @@ function ProjectDetailPage() {
   const activityQuery = useQuery({
     queryKey: ["project-content", projectId, "activity"],
     queryFn: () => listProjectActivityFn({ data: { projectId } }),
-    enabled: tab === "activity",
+    enabled: tab === "activity" || tab === "overview",
   });
 
   // ---- Link-existing dialogs ----
@@ -600,7 +600,7 @@ function ProjectDetailPage() {
   if (isLoading) {
     return (
       <div className="space-y-8">
-        <div className="space-y-4 border-b border-border-subtle pb-6">
+        <div className="space-y-4">
           <WireLine className="h-4 w-32" />
           <WireLine className="h-8 w-72" />
           <WireLine className="h-2 w-40" />
@@ -630,7 +630,7 @@ function ProjectDetailPage() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-4 border-b border-border-subtle pb-6">
+      <div className="space-y-4">
         <Link
           to="/projects"
           className="inline-flex items-center gap-1.5 text-[12px] text-text-muted hover:text-foreground"
@@ -641,7 +641,7 @@ function ProjectDetailPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 max-w-2xl">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-[26px] font-medium tracking-[-0.03em] text-foreground">
+              <h1 className="text-[28px] font-medium sm:text-[32px] tracking-[-0.03em] text-foreground">
                 {title}
               </h1>
               <StatusPill tone={statusTone[status]}>{status}</StatusPill>
@@ -661,9 +661,9 @@ function ProjectDetailPage() {
               </span>
             </div>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled className="gap-1.5">
-              <Share2 className="size-3.5" /> Share
+              <Share2 className="size-3.5" /> Share · Soon
             </Button>
             <Button
               variant="outline"
@@ -696,7 +696,7 @@ function ProjectDetailPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <div className="overflow-x-auto">
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="scripts">Scripts</TabsTrigger>
@@ -710,75 +710,100 @@ function ProjectDetailPage() {
         </div>
 
         <TabsContent value="overview" className="space-y-6 pt-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-3xl bg-surface p-4">
-              <p className="text-[12px] text-text-muted">Assets</p>
-              <p className="mt-2 text-[22px] font-medium text-foreground">
-                {overview?.assetsCount ?? "—"}
-              </p>
+          <ContextActions
+            actions={[
+              {
+                label: "New script",
+                icon: FileText,
+                onClick: () => navigate({ to: "/script-studio" }),
+              },
+              {
+                label: "Generate thumbnail",
+                icon: Clapperboard,
+                onClick: () => navigate({ to: "/thumbnail-studio" }),
+              },
+              { label: "Upload file", icon: Upload, onClick: () => setTab("files") },
+              {
+                label: "Open chat",
+                icon: MessagesSquare,
+                onClick: () => navigate({ to: "/chat" }),
+              },
+            ]}
+          />
+          <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+            <div className="space-y-6">
+              <div className="rounded-3xl bg-surface p-5">
+                <h2 className="text-[15px] font-medium">Next scheduled</h2>
+                {overview?.nextMilestone ? (
+                  <p className="mt-2 text-[13px] text-text-muted">
+                    {overview.nextMilestone.title} —{" "}
+                    {formatDistanceToNow(new Date(overview.nextMilestone.scheduledAt), {
+                      addSuffix: true,
+                    })}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[13px] text-text-muted">
+                    Nothing scheduled yet.{" "}
+                    <Link
+                      to="/content-planner"
+                      className="text-accent-brand underline underline-offset-2"
+                    >
+                      Plan something
+                    </Link>
+                  </p>
+                )}
+                <h2 className="mt-6 text-[15px] font-medium">Description</h2>
+                <p className="mt-2 text-[13px] leading-relaxed text-text-muted">
+                  {project.description || "No description yet."}
+                </p>
+              </div>
+              {activityQuery.data && activityQuery.data.length > 0 ? (
+                <div className="rounded-3xl bg-surface p-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <h2 className="text-[15px] font-medium">Recent activity</h2>
+                    <button
+                      type="button"
+                      onClick={() => setTab("activity")}
+                      className="min-h-8 cursor-pointer text-[13px] text-text-muted hover:text-foreground pointer-coarse:min-h-11"
+                    >
+                      See all
+                    </button>
+                  </div>
+                  <ul className="mt-2 space-y-3">
+                    {activityQuery.data.slice(0, 4).map((a) => (
+                      <li key={a.id} className="flex justify-between gap-4 text-[13px]">
+                        <span className="min-w-0 truncate">
+                          {a.action}
+                          {a.detail ? <span className="text-text-muted"> · {a.detail}</span> : null}
+                        </span>
+                        <span className="shrink-0 text-text-muted">{timeAgo(a.createdAt)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
-            <div className="rounded-3xl bg-surface p-4">
-              <p className="text-[12px] text-text-muted">Scripts</p>
-              <p className="mt-2 text-[22px] font-medium text-foreground">
-                {overview?.scriptsCount ?? "—"}
-              </p>
-            </div>
-            <div className="rounded-3xl bg-surface p-4">
-              <p className="text-[12px] text-text-muted">Files</p>
-              <p className="mt-2 text-[22px] font-medium text-foreground">
-                {overview?.filesCount ?? "—"}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-3xl bg-surface p-5">
-            <p className="text-[12px] text-text-muted">Description</p>
-            <p className="mt-2 text-[13px] leading-relaxed text-text-muted">
-              {project.description || "No description yet."}
-            </p>
-            <p className="mt-4 text-[12px] text-text-muted">Next scheduled</p>
-            {overview?.nextMilestone ? (
-              <p className="mt-2 text-[13px] text-text-muted">
-                {overview.nextMilestone.title} —{" "}
-                {formatDistanceToNow(new Date(overview.nextMilestone.scheduledAt), {
-                  addSuffix: true,
-                })}
-              </p>
-            ) : (
-              <p className="mt-2 text-[13px] text-text-muted">
-                Nothing scheduled yet.{" "}
-                <Link
-                  to="/content-planner"
-                  className="text-accent-brand underline underline-offset-2"
+            <div className="rounded-3xl bg-surface p-2">
+              <h2 className="px-3 pb-1 pt-3 text-[15px] font-medium">In this project</h2>
+              {(
+                [
+                  ["Scripts", overview?.scriptsCount, "scripts", FileText],
+                  ["Images and thumbnails", overview?.assetsCount, "images", ImageIcon],
+                  ["Files", overview?.filesCount, "files", FilesIcon],
+                ] as const
+              ).map(([label, count, target, Icon]) => (
+                <button
+                  key={target}
+                  type="button"
+                  onClick={() => setTab(target)}
+                  className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-3 text-[14px] transition-colors duration-150 hover:bg-surface-2"
                 >
-                  Plan something
-                </Link>
-              </p>
-            )}
-          </div>
-
-          <div>
-            <p className="mb-3 text-[12px] text-text-muted">Quick actions</p>
-            <ContextActions
-              actions={[
-                {
-                  label: "New script",
-                  icon: FileText,
-                  onClick: () => navigate({ to: "/script-studio" }),
-                },
-                {
-                  label: "Generate thumbnail",
-                  icon: Clapperboard,
-                  onClick: () => navigate({ to: "/thumbnail-studio" }),
-                },
-                { label: "Upload file", icon: Upload, onClick: () => setTab("files") },
-                {
-                  label: "Open chat",
-                  icon: MessagesSquare,
-                  onClick: () => navigate({ to: "/chat" }),
-                },
-              ]}
-            />
+                  <Icon className="size-4 text-text-muted" aria-hidden="true" />
+                  {label}
+                  <span className="ml-auto tabular-nums text-text-muted">{count ?? "—"}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </TabsContent>
 
@@ -853,7 +878,7 @@ function ProjectDetailPage() {
             </Button>
           </div>
           {imagesQuery.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {Array.from({ length: 2 }, (_, i) => (
                 <WireLine key={i} className="h-40 w-full rounded-xl" />
               ))}
@@ -865,15 +890,16 @@ function ProjectDetailPage() {
               description="Generate or link an image to see it here."
             />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {imagesQuery.data.map((img) => (
                 <div key={img.id} className="overflow-hidden rounded-3xl bg-surface">
                   <img
                     src={img.url}
                     alt={img.prompt ?? "Generated image"}
-                    className="h-32 w-full object-cover"
+                    loading="lazy"
+                    className="aspect-video w-full object-cover"
                   />
-                  <div className="flex items-center justify-between gap-2 px-4 py-3">
+                  <div className="flex items-center justify-between gap-1 py-2 pl-4 pr-2">
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-medium text-foreground">
                         {img.prompt ?? "Untitled"}
@@ -929,7 +955,7 @@ function ProjectDetailPage() {
             </Button>
           </div>
           {thumbnailsQuery.isLoading ? (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {Array.from({ length: 2 }, (_, i) => (
                 <WireLine key={i} className="h-40 w-full rounded-xl" />
               ))}
@@ -941,15 +967,16 @@ function ProjectDetailPage() {
               description="Generate or link a thumbnail to see it here."
             />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {thumbnailsQuery.data.map((t) => (
                 <div key={t.id} className="overflow-hidden rounded-3xl bg-surface">
                   <img
                     src={t.url}
                     alt={t.prompt ?? "Generated thumbnail"}
-                    className="h-32 w-full object-cover"
+                    loading="lazy"
+                    className="aspect-video w-full object-cover"
                   />
-                  <div className="flex items-center justify-between gap-2 px-4 py-3">
+                  <div className="flex items-center justify-between gap-1 py-2 pl-4 pr-2">
                     <div className="min-w-0">
                       <p className="truncate text-[13px] font-medium text-foreground">
                         {t.prompt ?? "Untitled"}
@@ -1008,7 +1035,8 @@ function ProjectDetailPage() {
               e.target.value = "";
             }}
           />
-          <div
+          <button
+            type="button"
             onDragOver={(e) => {
               e.preventDefault();
               setDragOver(true);
@@ -1021,7 +1049,7 @@ function ProjectDetailPage() {
             }}
             onClick={() => fileInputRef.current?.click()}
             className={cn(
-              "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-8 text-center transition-colors",
+              "flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border border-dashed border-border bg-surface px-4 py-8 text-center transition-colors",
               dragOver && "border-accent-brand bg-accent-tint",
             )}
           >
@@ -1030,11 +1058,11 @@ function ProjectDetailPage() {
             ) : (
               <Upload className="size-5 text-text-muted" />
             )}
-            <p className="text-[13px] text-foreground">Drag a file here or click to browse</p>
-            <p className="text-[12px] text-text-muted">
+            <span className="text-[13px] text-foreground">Drag a file here or click to browse</span>
+            <span className="text-[12px] text-text-muted">
               up to {formatFileSize(MAX_FILE_SIZE_BYTES)}
-            </p>
-          </div>
+            </span>
+          </button>
           {filesQuery.isLoading ? (
             <div className="space-y-2">
               {Array.from({ length: 2 }, (_, i) => (
@@ -1119,7 +1147,7 @@ function ProjectDetailPage() {
               description="Changes to this project show up here."
             />
           ) : (
-            <ol className="space-y-5 border-l border-border-subtle pl-5">
+            <ol className="max-w-2xl space-y-5 border-l border-border-subtle pl-5">
               {activityQuery.data.map((a) => (
                 <li key={a.id} className="relative">
                   <span className="absolute -left-[25px] top-1 size-2 rounded-full bg-accent-brand" />
@@ -1134,8 +1162,8 @@ function ProjectDetailPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="settings" className="space-y-6 pt-6">
-          <div className="max-w-lg space-y-4 rounded-3xl bg-surface p-5">
+        <TabsContent value="settings" className="grid items-start gap-6 pt-6 lg:grid-cols-2">
+          <div className="space-y-4 rounded-3xl bg-surface p-5">
             <div className="space-y-2">
               <Label className="text-[12px] text-text-muted">Name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
@@ -1170,7 +1198,7 @@ function ProjectDetailPage() {
             </Button>
           </div>
 
-          <div className="max-w-lg space-y-4 rounded-xl border border-danger/30 bg-danger/5 p-5">
+          <div className="space-y-4 rounded-3xl bg-surface p-5">
             <p className="text-[13px] font-medium text-foreground">Danger zone</p>
             <div className="flex items-center justify-between gap-4">
               <div>
@@ -1188,7 +1216,7 @@ function ProjectDetailPage() {
                 {project.archived ? "Unarchive" : "Archive"}
               </Button>
             </div>
-            <div className="flex items-center justify-between gap-4 border-t border-danger/20 pt-4">
+            <div className="flex items-center justify-between gap-4 border-t border-border-subtle pt-4">
               <div>
                 <p className="text-[13px] text-foreground">Delete this project</p>
                 <p className="text-[12px] text-text-muted">

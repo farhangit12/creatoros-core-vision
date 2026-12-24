@@ -18,6 +18,15 @@ Total items: 546.
 - **AI Chat:** Export, Clear and Delete are in the panel under "This chat". Rename and pin stay in each chat's menu.
 - **Files:** the second empty box and its extra Upload button are gone; the drop area says the same. **Content Planner:** "No content" is no longer printed in every empty day.
 
+## Moved in the redesign (steps 5 to 7: remaining pages)
+
+- **Project page:** quick actions moved to the top of Overview. The three number boxes are now a list that opens the matching tab. Overview also shows the latest activity. Share still does nothing and now says "Soon".
+- **Files:** the card's picture is larger; select and the menu sit on the picture. On a phone, Favourites is a star button.
+- **Content Planner on a phone:** Month shows dots, and tapping a day opens the Day view. Week is a list of days. Dragging still works on larger screens; on a phone, use Edit to change a date.
+- **Library:** the four sections sit two by two on a laptop.
+- **Agents:** the raw details of each step are folded under "Details"; they stay open when the agent asks for approval.
+- **Landing:** same words and links; sections are closer together and fill the width.
+
 ## Changed with the owner's yes (2026-12-24)
 
 - **Image Studio:** the Negative prompt box is removed; it was never sent to the AI. Colour sliders now change the exported file.
@@ -29,12 +38,12 @@ Total items: 546.
 - **Links** (1): [ ] Go home
 
 ## `src/routes/_app.agents.tsx`
-- **Sections** (1): [ ] Agents
-- **Inputs** (1): [ ] (Agent goal)
-- **aria-labels** (1): [ ] Agent goal
-- **Placeholders** (1): [ ] e.g. Find what I wrote about thumbnails and remember my preferred style.
-- **Buttons** (3): [ ] (Button); [ ] Approve; [ ] Reject
-- **Empty states** (1): [ ] No runs yet
+- **Sections** (1): [x] Agents
+- **Inputs** (1): [x] (Agent goal)
+- **aria-labels** (1): [x] Agent goal
+- **Placeholders** (1): [x] e.g. Find what I wrote about thumbnails and remember my preferred style.
+- **Buttons** (3): [x] (Button); [x] Approve; [x] Reject
+- **Empty states** (1): [x] No runs yet
 
 ## `src/routes/_app.ai-memory.tsx`
 - **Sections** (1): [x] AI Memory
@@ -45,10 +54,10 @@ Total items: 546.
 - **Empty states** (1): [x] No memories yet
 
 ## `src/routes/_app.ai-usage.tsx`
-- **Sections** (3): [ ] AI Usage & Credits; [ ] Clear filter click a feature to filter the log below By feature; [ ] View all ( ) Generation history
-- **Buttons** (3): [ ] Billing; [ ] View plans; [ ] View all ( )
-- **Links** (2): [ ] Billing; [ ] View plans
-- **Dialogs** (1): [ ] (SheetTitle)
+- **Sections** (3): [x] AI Usage & Credits; [x] Clear filter click a feature to filter the log below By feature; [x] View all ( ) Generation history
+- **Buttons** (3): [x] Billing; [x] View plans; [x] View all ( )
+- **Links** (2): [x] Billing; [x] View plans
+- **Dialogs** (1): [x] (SheetTitle)
 
 ## `src/routes/_app.analytics.tsx`
 - **Sections** (1): [ ] Analytics
@@ -59,8 +68,8 @@ Total items: 546.
 - **Empty states** (1): [ ] Not available yet
 
 ## `src/routes/_app.billing.tsx`
-- **Sections** (5): [ ] Billing & Plans; [ ] Current plan; [ ] Plans; [ ] Plan comparison; [ ] Billing & payment
-- **Buttons** (3): [ ] Update payment method; [ ] (Button); [ ] Manage billing
+- **Sections** (5): [x] Billing & Plans; [x] Current plan; [x] Plans; [x] Plan comparison; [x] Billing & payment
+- **Buttons** (3): [x] Update payment method; [x] (Button); [x] Manage billing
 
 ## `src/routes/_app.brand-kit.tsx`
 - **Sections** (1): [ ] Brand Kit
@@ -79,16 +88,16 @@ Total items: 546.
 - **Dialogs** (3): [x] Rename chat; [x] Delete this chat?; [x] Clear all messages?
 
 ## `src/routes/_app.content-planner.tsx`
-- **Dialogs** (1): [ ] (DialogTitle)
-- **Labels** (5): [ ] Title; [ ] Platform; [ ] Project; [ ] Stage; [ ] Date
-- **Inputs** (2): [ ] (e.g. Behind the scenes reel); [ ] (Input)
-- **Placeholders** (4): [ ] e.g. Behind the scenes reel; [ ] Platform; [ ] Project; [ ] Stage
-- **Buttons** (5): [ ] (Remove cover image); [ ] Cancel; [ ] (Button); [ ] Quick create; [ ] Retry
-- **aria-labels** (4): [ ] Remove cover image; [ ] Options for …; [ ] Previous …; [ ] Next …
-- **Selects** (1): [ ] (SelectTrigger)
-- **Menu items** (4): [ ] Edit; [ ] Duplicate; [ ] Open project ( ); [ ] Delete
-- **Sections** (2): [ ] Content Planner; [ ] Content pipeline
-- **Empty states** (3): [ ] Couldn't load the content planner; [ ] No content matches these filters; [ ] Nothing scheduled for this day
+- **Dialogs** (1): [x] (DialogTitle)
+- **Labels** (5): [x] Title; [x] Platform; [x] Project; [x] Stage; [x] Date
+- **Inputs** (2): [x] (e.g. Behind the scenes reel); [x] (Input)
+- **Placeholders** (4): [x] e.g. Behind the scenes reel; [x] Platform; [x] Project; [x] Stage
+- **Buttons** (5): [x] (Remove cover image); [x] Cancel; [x] (Button); [x] Quick create; [x] Retry
+- **aria-labels** (4): [x] Remove cover image; [x] Options for …; [x] Previous …; [x] Next …
+- **Selects** (1): [x] (SelectTrigger)
+- **Menu items** (4): [x] Edit; [x] Duplicate; [x] Open project ( ); [x] Delete
+- **Sections** (2): [x] Content Planner; [x] Content pipeline
+- **Empty states** (3): [x] Couldn't load the content planner; [x] No content matches these filters; [x] Nothing scheduled for this day
 
 ## `src/routes/_app.dashboard.tsx`
 - **Sections** (7): [x] Quick actions; [x] Continue where you left off; [x] View all Recent projects; [x] Usage Recent AI generations; [x] Recent activity; [x] AI credits; [x] Workspace stats
@@ -99,17 +108,17 @@ Total items: 546.
 - **Dialogs** (1): [x] Delete this generation?
 
 ## `src/routes/_app.files.tsx`
-- **Buttons** (10): [ ] Upload; [ ] (Dismiss …); [ ] Favourites; [ ] Download; [ ] Delete; [ ] Upload files; [ ] Rename; [ ] Cancel; [ ] Saving…; [ ] (File options)
-- **aria-labels** (4): [ ] Dismiss …; [ ] Grid view; [ ] List view; [ ] File options
-- **Inputs** (2): [ ] (Search files…); [ ] (Input)
-- **Placeholders** (1): [ ] Search files…
-- **Selects** (1): [ ] (SelectTrigger)
-- **Empty states** (1): [ ] No files yet
-- **Dialogs** (3): [ ] (SheetTitle); [ ] Rename file; [ ] Project
-- **Links** (1): [ ] Open in new tab
-- **Labels** (1): [ ] Name
-- **Menu items** (5): [ ] Preview; [ ] Rename; [ ] (DropdownMenuItem); [ ] Project; [ ] Delete
-- **Checkboxes** (1): [ ] (Checkbox)
+- **Buttons** (10): [x] Upload; [x] (Dismiss …); [x] Favourites; [x] Download; [x] Delete; [x] Upload files; [x] Rename; [x] Cancel; [x] Saving…; [x] (File options)
+- **aria-labels** (4): [x] Dismiss …; [x] Grid view; [x] List view; [x] File options
+- **Inputs** (2): [x] (Search files…); [x] (Input)
+- **Placeholders** (1): [x] Search files…
+- **Selects** (1): [x] (SelectTrigger)
+- **Empty states** (1): [x] No files yet
+- **Dialogs** (3): [x] (SheetTitle); [x] Rename file; [x] Project
+- **Links** (1): [x] Open in new tab
+- **Labels** (1): [x] Name
+- **Menu items** (5): [x] Preview; [x] Rename; [x] (DropdownMenuItem); [x] Project; [x] Delete
+- **Checkboxes** (1): [x] (Checkbox)
 
 ## `src/routes/_app.image-studio.tsx`
 - **aria-labels** (2): [x] View full size; [x] Remove reference image
@@ -125,53 +134,53 @@ Total items: 546.
 - **Menu items** (1): [x] (DropdownMenuItem)
 
 ## `src/routes/_app.knowledge-base.tsx`
-- **Sections** (1): [ ] Knowledge Base
-- **Empty states** (1): [ ] No indexable files
-- **Buttons** (2): [ ] Go to Files; [ ] (Button)
-- **Links** (1): [ ] Go to Files
+- **Sections** (1): [x] Knowledge Base
+- **Empty states** (1): [x] No indexable files
+- **Buttons** (2): [x] Go to Files; [x] (Button)
+- **Links** (1): [x] Go to Files
 
 ## `src/routes/_app.library.tsx`
-- **Buttons** (4): [ ] (Re-edit …); [ ] (Delete …); [ ] View all ( ); [ ] Clear all
-- **aria-labels** (2): [ ] Re-edit …; [ ] Delete …
-- **Sections** (5): [ ] Library; [ ] Chat; [ ] Script Studio; [ ] Image Studio; [ ] Thumbnail Studio
-- **Empty states** (4): [ ] No chats yet; [ ] No scripts yet; [ ] No images yet; [ ] No thumbnails yet
-- **Dialogs** (4): [ ] Delete this creation?; [ ] Delete this chat?; [ ] Clear all ?; [ ] (SheetTitle)
+- **Buttons** (4): [x] (Re-edit …); [x] (Delete …); [x] View all ( ); [x] Clear all
+- **aria-labels** (2): [x] Re-edit …; [x] Delete …
+- **Sections** (5): [x] Library; [x] Chat; [x] Script Studio; [x] Image Studio; [x] Thumbnail Studio
+- **Empty states** (4): [x] No chats yet; [x] No scripts yet; [x] No images yet; [x] No thumbnails yet
+- **Dialogs** (4): [x] Delete this creation?; [x] Delete this chat?; [x] Clear all ?; [x] (SheetTitle)
 
 ## `src/routes/_app.notifications.tsx`
 - **Sections** (1): [ ] Notifications
 - **Empty states** (1): [ ] Not available yet
 
 ## `src/routes/_app.profile.tsx`
-- **Buttons** (8): [ ] Change; [ ] Cancel; [ ] Changing…; [ ] Saving…; [ ] Edit profile; [ ] Uploading…; [ ] Removing…; [ ] Signing out…
-- **Dialogs** (1): [ ] Change password
-- **Labels** (8): [ ] Current password; [ ] New password; [ ] Confirm new password; [ ] Full name; [ ] Email; [ ] Role; [ ] Website; [ ] Bio
-- **Inputs** (8): [ ] (current-password); [ ] (At least 8 characters); [ ] (confirm-new-password); [ ] (fullname); [ ] (p-email); [ ] (role); [ ] (site); [ ] (bio)
-- **Placeholders** (1): [ ] At least 8 characters
-- **Sections** (3): [ ] Profile; [ ] Profile information; [ ] Security
+- **Buttons** (8): [x] Change; [x] Cancel; [x] Changing…; [x] Saving…; [x] Edit profile; [x] Uploading…; [x] Removing…; [x] Signing out…
+- **Dialogs** (1): [x] Change password
+- **Labels** (8): [x] Current password; [x] New password; [x] Confirm new password; [x] Full name; [x] Email; [x] Role; [x] Website; [x] Bio
+- **Inputs** (8): [x] (current-password); [x] (At least 8 characters); [x] (confirm-new-password); [x] (fullname); [x] (p-email); [x] (role); [x] (site); [x] (bio)
+- **Placeholders** (1): [x] At least 8 characters
+- **Sections** (3): [x] Profile; [x] Profile information; [x] Security
 
 ## `src/routes/_app.projects.$projectId.tsx`
-- **Buttons** (14): [ ] (Open …); [ ] (Unlink …); [ ] (Button); [ ] Back to projects; [ ] Share; [ ] Duplicate; [ ] Settings; [ ] Link existing; [ ] New script; [ ] New image; [ ] New thumbnail; [ ] New chat; [ ] Delete; [ ] Close
-- **aria-labels** (2): [ ] Open …; [ ] Unlink …
-- **Dialogs** (1): [ ] (DialogTitle)
-- **Empty states** (7): [ ] Project not found; [ ] No scripts linked to this project; [ ] No images yet; [ ] No thumbnails yet; [ ] No files linked to this project; [ ] No chats linked to this project; [ ] Nothing has happened yet
-- **Links** (6): [ ] Back to projects; [ ] Plan something; [ ] New script; [ ] New image; [ ] New thumbnail; [ ] New chat
-- **Tabs** (8): [ ] Overview; [ ] Scripts; [ ] Images; [ ] Thumbnails; [ ] Files; [ ] Chats; [ ] Activity; [ ] Settings
-- **Labels** (4): [ ] Name; [ ] Description; [ ] Tags; [ ] Visibility
-- **Inputs** (2): [ ] (Input); [ ] (Textarea)
-- **Selects** (1): [ ] (SelectTrigger)
+- **Buttons** (14): [x] (Open …); [x] (Unlink …); [x] (Button); [x] Back to projects; [x] Share; [x] Duplicate; [x] Settings; [x] Link existing; [x] New script; [x] New image; [x] New thumbnail; [x] New chat; [x] Delete; [x] Close
+- **aria-labels** (2): [x] Open …; [x] Unlink …
+- **Dialogs** (1): [x] (DialogTitle)
+- **Empty states** (7): [x] Project not found; [x] No scripts linked to this project; [x] No images yet; [x] No thumbnails yet; [x] No files linked to this project; [x] No chats linked to this project; [x] Nothing has happened yet
+- **Links** (6): [x] Back to projects; [x] Plan something; [x] New script; [x] New image; [x] New thumbnail; [x] New chat
+- **Tabs** (8): [x] Overview; [x] Scripts; [x] Images; [x] Thumbnails; [x] Files; [x] Chats; [x] Activity; [x] Settings
+- **Labels** (4): [x] Name; [x] Description; [x] Tags; [x] Visibility
+- **Inputs** (2): [x] (Input); [x] (Textarea)
+- **Selects** (1): [x] (SelectTrigger)
 
 ## `src/routes/_app.projects.index.tsx`
-- **Sections** (2): [ ] Projects; [ ] Archived
-- **Buttons** (6): [ ] Create project; [ ] Cancel; [ ] (Button); [ ] Retry; [ ] Clear filters; [ ] (Project options)
-- **Dialogs** (1): [ ] Create project
-- **Labels** (6): [ ] Name; [ ] Description; [ ] Cover colour; [ ] Cover pattern; [ ] Tags; [ ] Template
-- **Inputs** (4): [ ] (e.g. Autumn Campaign); [ ] (What is this project for?); [ ] (comma, separated); [ ] (Search projects or tags…)
-- **Placeholders** (4): [ ] e.g. Autumn Campaign; [ ] What is this project for?; [ ] comma, separated; [ ] Search projects or tags…
-- **aria-labels** (4): [ ] Cover colour: …; [ ] Grid view; [ ] List view; [ ] Project options
-- **Selects** (1): [ ] (SelectTrigger)
-- **Menu items** (7): [ ] All projects; [ ] Favourites; [ ] Archived; [ ] Open; [ ] Duplicate; [ ] (DropdownMenuItem); [ ] Delete
-- **Empty states** (2): [ ] Couldn't load your projects; [ ] No projects match your search
-- **Links** (2): [ ] % complete; [ ] (Link)
+- **Sections** (2): [x] Projects; [x] Archived
+- **Buttons** (6): [x] Create project; [x] Cancel; [x] (Button); [x] Retry; [x] Clear filters; [x] (Project options)
+- **Dialogs** (1): [x] Create project
+- **Labels** (6): [x] Name; [x] Description; [x] Cover colour; [x] Cover pattern; [x] Tags; [x] Template
+- **Inputs** (4): [x] (e.g. Autumn Campaign); [x] (What is this project for?); [x] (comma, separated); [x] (Search projects or tags…)
+- **Placeholders** (4): [x] e.g. Autumn Campaign; [x] What is this project for?; [x] comma, separated; [x] Search projects or tags…
+- **aria-labels** (4): [x] Cover colour: …; [x] Grid view; [x] List view; [x] Project options
+- **Selects** (1): [x] (SelectTrigger)
+- **Menu items** (7): [x] All projects; [x] Favourites; [x] Archived; [x] Open; [x] Duplicate; [x] (DropdownMenuItem); [x] Delete
+- **Empty states** (2): [x] Couldn't load your projects; [x] No projects match your search
+- **Links** (2): [x] % complete; [x] (Link)
 
 ## `src/routes/_app.repurpose.tsx`
 - **Sections** (1): [ ] Repurpose
@@ -191,15 +200,15 @@ Total items: 546.
 - **Empty states** (1): [x] No script yet
 
 ## `src/routes/_app.settings.tsx`
-- **Buttons** (12): [ ] (Button); [ ] Disable; [ ] Enable; [ ] Cancel; [ ] Disabling…; [ ] Starting…; [ ] Verifying…; [ ] Done; [ ] Revoking…; [ ] Delete; [ ] Deleting…; [ ] Reset
-- **Dialogs** (5): [ ] Disable two-factor authentication; [ ] Enable two-factor authentication; [ ] Scan this code with an authenticator app; [ ] Two-factor authentication enabled; [ ] Delete your account
-- **Labels** (4): [ ] Current password; [ ] 6-digit code; [ ] Type DELETE to confirm; [ ] Settings form
-- **Inputs** (6): [ ] (twofactor-disable-password); [ ] (twofactor-enable-password); [ ] (123456); [ ] (delete-password); [ ] (delete-confirm); [ ] (Input)
-- **Placeholders** (1): [ ] 123456
-- **Sections** (1): [ ] Settings
-- **aria-labels** (1): [ ] Settings sections
-- **Switches** (1): [ ] (Switch)
-- **Selects** (1): [ ] (SelectTrigger)
+- **Buttons** (12): [x] (Button); [x] Disable; [x] Enable; [x] Cancel; [x] Disabling…; [x] Starting…; [x] Verifying…; [x] Done; [x] Revoking…; [x] Delete; [x] Deleting…; [x] Reset
+- **Dialogs** (5): [x] Disable two-factor authentication; [x] Enable two-factor authentication; [x] Scan this code with an authenticator app; [x] Two-factor authentication enabled; [x] Delete your account
+- **Labels** (4): [x] Current password; [x] 6-digit code; [x] Type DELETE to confirm; [x] Settings form
+- **Inputs** (6): [x] (twofactor-disable-password); [x] (twofactor-enable-password); [x] (123456); [x] (delete-password); [x] (delete-confirm); [x] (Input)
+- **Placeholders** (1): [x] 123456
+- **Sections** (1): [x] Settings
+- **aria-labels** (1): [x] Settings sections
+- **Switches** (1): [x] (Switch)
+- **Selects** (1): [x] (SelectTrigger)
 
 ## `src/routes/_app.templates.tsx`
 - **Sections** (1): [ ] Templates
