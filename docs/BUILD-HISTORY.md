@@ -812,6 +812,11 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - The chosen icon grows into the workspace and back. Pages are fetched ahead: a change takes about 0.1 s instead of 0.6–0.9 s (measured locally on a slowed connection; the first change right after loading is still about 0.6 s).
 - A typed sentence fills in the studio it opens. No AI call, no cost.
 - Dashboard fits one screen; the home page is one hero and one section; locked controls and price lines are gone from the studios; Billing is in the left panel.
-- Settings > Personalisation (migration `0012`, one new table, **not applied to production yet**).
+- Settings > Personalisation (migration `0012`, one new table, run by the owner).
 - Fixed: Script Studio's "Audience" was never sent to the AI.
 - Waiting: the AI Memory tree, for the owner's reference picture.
+
+## AI Memory map (branch `claude/memory-map`)
+
+- The tree drawing became a map you can turn, tilt and zoom, from the owner's two reference pictures. No new package, no AI call, no database change.
+- The browser's own slider and progress bar replaced two Radix packages, and the unused `command.tsx` (with `cmdk`) is gone. That paid for the map: total JavaScript is still under 435 KB.

@@ -1,26 +1,23 @@
-import * as React from "react";
-import * as SliderPrimitive from "@radix-ui/react-slider";
-
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-const Slider = React.forwardRef<
-  React.ElementRef<typeof SliderPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
->(({ className, "aria-label": ariaLabel, ...props }, ref) => (
-  <SliderPrimitive.Root
-    ref={ref}
-    className={cn("relative flex w-full h-6 touch-none select-none items-center", className)}
-    {...props}
-  >
-    <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20">
-      <SliderPrimitive.Range className="absolute h-full bg-primary" />
-    </SliderPrimitive.Track>
-    <SliderPrimitive.Thumb
-      aria-label={ariaLabel}
-      className="block h-5 w-5 cursor-pointer rounded-full border border-primary/50 bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+/** The browser's own slider: arrow keys, touch and screen readers work without a library. */
+export function Slider({
+  value,
+  onValueChange,
+  className,
+  ...props
+}: Omit<ComponentProps<"input">, "value" | "type" | "onChange"> & {
+  value: number[];
+  onValueChange: (value: number[]) => void;
+}) {
+  return (
+    <input
+      type="range"
+      value={value[0]}
+      onChange={(event) => onValueChange([Number(event.target.value)])}
+      className={cn("h-6 w-full cursor-pointer accent-primary", className)}
+      {...props}
     />
-  </SliderPrimitive.Root>
-));
-Slider.displayName = SliderPrimitive.Root.displayName;
-
-export { Slider };
+  );
+}

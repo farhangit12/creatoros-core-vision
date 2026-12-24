@@ -38,7 +38,7 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 | primary (main button)        | #1A2036    | #EDF1FA   |
 
 - About 90% neutral, 8% accent, 2% warm. One accent focus per screen.
-- **One sharp world on every page.** The same mountain picture (`public/hero/peak-*`, about 125 KB, one theme at a time) sits fixed behind every page: never blurred, never dimmed as a whole, never cut off while scrolling. Add the `horizon` class to a page wrapper. No video, WebGL, canvas or parallax.
+- **One sharp world on every page.** The same mountain picture (`public/hero/peak-*`, about 125 KB, one theme at a time) sits fixed behind every page: never blurred, never dimmed as a whole, never cut off while scrolling. Add the `horizon` class to a page wrapper. No video, WebGL, canvas or parallax in the background.
 - **Words never sit on the picture unprotected.** Only short white text may (headline, greeting, icon labels), over the shade at the top. Everything else sits on a solid `sheet` (work) or a `glass` pane (panel, dock, dashboard cards, footer). `paper` turns normal theme colours back on inside them.
 - **The dashboard is the open sky; every other page is one solid work surface.** Cards on it use `bg-surface`, things inside a card `bg-surface-2`. No glass inside glass. Panes turn solid when the person prefers reduced transparency.
 - Colours are named tokens (`src/styles.css`). No raw hex in components.
@@ -120,17 +120,17 @@ Used only where it helps the person; every motion respects reduced motion and lo
 
 ## 7a. AI Memory as a "second brain"
 
-- The AI Memory screen shows what the AI knows as a living tree: a central trunk, branches for topics (for example brand voice, audience, past scripts, preferences) and small leaves for each stored memory or document.
-- Notes are sorted into branches by the words in them (`src/lib/memory-tree.ts`): no AI call, no cost, nothing stored. Under 5 items the list opens first.
-- It grows and shrinks with real data: add a memory or document and a leaf grows on its branch; delete one and it fades away; branch thickness follows how much is stored. No fake or decorative nodes.
-- Tap or focus a branch or leaf to see the memory and edit or delete it. A plain list view stays available (screen readers, keyboard, very low-end devices), and the tree is drawn with one lightweight SVG, laid out by a simple fixed algorithm, never a physics engine.
-- Large memory sets collapse into grouped branches with counts so the view stays readable.
+- The AI Memory screen is a map of what the AI knows: a tilted disc with "You" in the middle, one glowing group per topic and one light per real note or file. Turn it, tilt it, zoom it (mouse, touch, keyboard and buttons).
+- **Only real data.** Small lights are the parts of a file the AI can read. A link means two notes share uncommon words; more links lift a note higher. All of it is worked out on the device (`src/lib/memory-tree.ts`, `src/lib/memory-map.ts`): no AI call, no cost, nothing stored.
+- Choosing a topic or a light turns it to the front and opens a card with its notes (edit, delete, linked notes, Ask in AI Chat). The left panel holds "Add a note".
+- One 2D canvas (`src/components/app/memory-map.tsx`), no 3D library. It draws only when something moves and stays dark in both themes so the lights glow. This is the only canvas in the app.
+- The list view holds everything the map does, for screen readers and anyone who prefers it.
 
 ## 8. Performance budget (low-end devices are a requirement)
 
 - JavaScript added per route: 30 KB gzipped or less. New dependency (an animation library) only if CSS cannot do the job, and only with approval.
 - Landing page: one hero, one section, footer. Largest content paint 2.5 s or better on slow 4G with a 4x slowed CPU; layout shift under 0.1.
-- No video, autoplay, WebGL, canvas particles, parallax or scroll-jacking.
+- No video, autoplay, WebGL, decorative canvas, parallax or scroll-jacking.
 - Images modern formats and lazy-loaded below the fold, with reserved space.
 - Every phase is measured in a throttled browser run and the numbers go in the PR.
 
