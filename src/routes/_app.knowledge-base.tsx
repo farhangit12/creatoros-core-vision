@@ -52,7 +52,7 @@ function KnowledgeBasePage() {
     <div className="space-y-8">
       <PageHeader
         title="Knowledge Base"
-        description="Index a text or PDF file and the AI can look things up in it while you chat."
+        description="Index a text or PDF file and the AI can look things up in it while you chat. It costs 1 to 8 credits, depending on length."
         actions={
           <Button asChild variant="outline" size="sm">
             <Link to="/files">Add files</Link>

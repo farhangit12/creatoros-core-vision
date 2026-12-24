@@ -53,8 +53,8 @@ import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
 import { getCreditBalance } from "@/lib/server/credits";
-import { imageCost, isUnlimitedPlan, type PlanId } from "@/lib/credits";
-import { hasFeature, maxThumbnailBatch } from "@/lib/plan-features";
+import { formatEstimate, imageCost, planOf, type CreditEstimate, type PlanId } from "@/lib/credits";
+import { hasFeature } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
@@ -100,8 +100,9 @@ export const Route = createFileRoute("/_app/thumbnail-studio")({
 const styles = ["Bold text", "Cinematic", "Minimal", "Face-forward", "Documentary"];
 const positions = ["TL", "TC", "TR", "ML", "MC", "MR", "BL", "BC", "BR"] as const;
 type Position = (typeof positions)[number];
-// ASCEND A3-B: locked to 1-2 -- never add 3 or 4 here, see registry/image-service.
-const counts = [1, 2] as const;
+const counts = [1, 2, 4] as const;
+// Longer titles don't fit a thumbnail, so they are not put on it automatically.
+const MAX_HEADLINE = 60;
 
 type Variation = {
   id: string;
@@ -184,10 +185,9 @@ function ThumbnailStudioPage() {
     queryFn: () => getCreditBalanceFn(),
   });
   const planId = (creditAccount?.planId as PlanId | undefined) ?? "free";
-  const planUnlimited = isUnlimitedPlan(planId);
   const canReferenceImage = hasFeature(planId, "thumbnail.referenceImage");
   const canUpscale = hasFeature(planId, "thumbnail.upscale");
-  const thumbnailBatchLimit = maxThumbnailBatch(planId);
+  const thumbnailBatchLimit = planOf(planId).thumbnailsAtOnce;
 
   // Same defensive clamp as image-studio.tsx: catches a re-edit prefill
   // (line ~286) restoring a count from before a plan downgrade, so it can't
@@ -254,6 +254,9 @@ function ThumbnailStudioPage() {
           url: v.asset.url,
         })),
       );
+      // The headline goes on as real text, which image models can't spell reliably.
+      const headline = topic.trim();
+      if (!overlay && headline.length <= MAX_HEADLINE) setOverlay(headline);
       if (result.variations.length === 1) setSelected(result.variations[0]?.id ?? null);
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
@@ -312,8 +315,15 @@ function ThumbnailStudioPage() {
     setExportSize(null);
   }, [selected]);
 
-  const balance = planUnlimited ? undefined : creditAccount?.balance;
-  const cannotAfford = (credits: number) => balance !== undefined && balance < credits;
+  const available = creditAccount?.available;
+  const cannotAfford = (cost: CreditEstimate) =>
+    available !== undefined && available < cost.typical;
+  const cost = imageCost({
+    kind: "thumbnail",
+    aspectRatio: ratio,
+    hasReference: Boolean(reference.url),
+    count,
+  });
   const selectedVariation = variations.find((v) => v.id === selected);
   const effectiveUpscale = upscale && canUpscale;
   const editedVariationUrl = selectedVariation
@@ -374,7 +384,7 @@ function ThumbnailStudioPage() {
           </Field>
           <Field label="How many">
             <ChipGroup
-              options={counts.map(String)}
+              options={counts.filter((c) => c <= Math.max(2, thumbnailBatchLimit)).map(String)}
               value={String(count)}
               onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
               disabled={status === "generating"}
@@ -401,8 +411,8 @@ function ThumbnailStudioPage() {
 
       <Composer
         summary={[platform.label, ratio, style]}
-        credits={imageCost(count)}
-        balance={balance}
+        cost={cost}
+        available={available}
         busy={status === "generating"}
         disabled={!topic.trim() || count > thumbnailBatchLimit}
         action={count > 1 ? `Create ${count} thumbnails` : "Create thumbnail"}
@@ -446,9 +456,9 @@ function ThumbnailStudioPage() {
             actions={
               <Button
                 variant="outline"
-                disabled={cannotAfford(imageCost(count))}
+                disabled={cannotAfford(cost)}
                 onClick={generate}
-                title={`${imageCost(count)} credits`}
+                title={formatEstimate(cost)}
               >
                 <RefreshCw />
                 Regenerate

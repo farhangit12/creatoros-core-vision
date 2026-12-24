@@ -68,7 +68,7 @@ export async function syncPolarSubscriptionState(userId: string): Promise<void> 
 
     // A later period end than the stored one means a new payment, so the plan's credits are granted.
     if (subscription.currentPeriodEnd.getTime() > account.renewsAt.getTime()) {
-      const balance = plan.unlimited ? account.balance : plan.monthlyCredits;
+      const balance = plan.monthlyCredits;
       await save({ ...current, balance, renewsAt: subscription.currentPeriodEnd });
       await log("subscription_granted", balance - account.balance, balance);
       return { event: "plan_granted", metadata: { planId } };

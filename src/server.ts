@@ -132,6 +132,18 @@ async function checkHealth(): Promise<Response> {
   }
 }
 
+// These pages are the same for everyone (no session, no database), so Vercel's edge can keep a ready-made
+// copy: visits then cost no server time. Every deploy starts with an empty cache. Never add a page here that
+// reads the session or a cookie.
+const PUBLIC_PAGES = new Set(["/", "/help", "/privacy", "/terms", "/accessibility"]);
+
+export function cachePublicPage(request: Request, pathname: string, response: Response): void {
+  if (request.method !== "GET" || response.status !== 200 || !PUBLIC_PAGES.has(pathname)) return;
+  if (response.headers.has("set-cookie")) return;
+  // Only Vercel reads this header; browsers still ask for a fresh page.
+  response.headers.set("Vercel-CDN-Cache-Control", "max-age=86400, stale-while-revalidate=604800");
+}
+
 export default {
   async fetch(request: Request) {
     const requestId = crypto.randomUUID();
@@ -147,6 +159,7 @@ export default {
       handleRequest(request, pathname, requestId),
     );
     const withSecurityHeaders = await applySecurityHeaders(response);
+    cachePublicPage(request, pathname, withSecurityHeaders);
     withSecurityHeaders.headers.set("X-Request-Id", requestId);
     return withSecurityHeaders;
   },

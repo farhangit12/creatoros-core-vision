@@ -32,19 +32,29 @@ vi.mock("@/lib/server/email", () => ({ sendFeedbackEmail: h.sendFeedbackEmail })
 import { db } from "@/db";
 import * as s from "@/db/schema";
 import {
-  chargeCredits,
-  checkGlobalImageCapacity,
+  assertImageCapacity,
+  getCreditBalance,
   getOrInitCreditAccount,
   withCredits,
 } from "./credits";
+import type { PlanId } from "@/lib/credits";
+import { createImageVariationAction } from "./ai/image-studio";
 import { submitFeedback } from "./feedback";
-import { createFileRecord, deleteFile, renameFile } from "./files";
+import {
+  createFileRecord,
+  getStorageUse,
+  getUploadSignature,
+  deleteFile,
+  renameFile,
+} from "./files";
 import { createMemoryForUser, updateMemory } from "./knowledge";
 import { linkFileToProject, listProjectActivity, unlinkFileFromProject } from "./project-content";
 import { deleteProject, getProject, updateProject } from "./projects";
 import { getUserSettings, updateUserAvatar } from "./settings";
 
 process.env["CLOUDINARY_CLOUD_NAME"] = "democloud";
+process.env["CLOUDINARY_API_KEY"] = "test";
+process.env["CLOUDINARY_API_SECRET"] = "test";
 
 let owner = "";
 let attacker = "";
@@ -198,13 +208,33 @@ describe("uploads", () => {
   });
 });
 
+describe("file storage per plan", () => {
+  it("counts only your own files and refuses what doesn't fit", async () => {
+    const big = 95 * 1024 ** 2;
+    await db
+      .update(s.files)
+      .set({ size: big })
+      .where(eq(s.files.id, await addFile(attacker)));
+    h.userId = owner;
+    expect(await getStorageUse()).toEqual({ used: 0, limit: 100 * 1024 ** 2 });
+    await expect(getUploadSignature({ data: { size: 10 * 1024 ** 2 } })).resolves.toBeTruthy();
+    h.userId = attacker;
+    await expect(getUploadSignature({ data: { size: 10 * 1024 ** 2 } })).rejects.toThrow(
+      "Not enough room",
+    );
+    await expect(getUploadSignature({ data: { size: 1024 } })).resolves.toBeTruthy();
+    h.userId = "";
+    await expect(getUploadSignature({ data: { size: 1 } })).rejects.toThrow("Not authenticated.");
+  });
+});
+
 describe("credits and limits", () => {
   it("resets a due account once, even with concurrent requests", async () => {
     await db
       .insert(s.userCredits)
       .values({ userId: owner, balance: 3, renewsAt: new Date(Date.now() - 1000) });
     const accounts = await Promise.all([1, 2, 3, 4].map(() => getOrInitCreditAccount(owner)));
-    expect(accounts.map((a) => a.balance)).toEqual([150, 150, 150, 150]);
+    expect(accounts.map((a) => a.balance)).toEqual([200, 200, 200, 200]);
     const resets = await db
       .select()
       .from(s.creditLedger)
@@ -212,13 +242,15 @@ describe("credits and limits", () => {
     expect(resets).toHaveLength(1);
   });
 
-  const account = (balance: number, planId: "free" | "scale" = "free") =>
+  const account = (balance: number, planId: PlanId = "free") =>
     db
       .insert(s.userCredits)
       .values({ userId: owner, planId, balance, renewsAt: new Date(Date.now() + 1e9) });
   const ledger = () => db.select().from(s.creditLedger).where(eq(s.creditLedger.userId, owner));
 
-  async function generation() {
+  const exactly = (credits: number) => ({ typical: credits, max: credits });
+
+  async function generation(totalTokens?: number) {
     const generationId = id();
     await db.insert(s.aiGenerations).values({
       id: generationId,
@@ -229,13 +261,18 @@ describe("credits and limits", () => {
       model: "m",
       status: "completed",
     });
-    return { generation: { id: generationId } };
+    const usage = totalTokens
+      ? { promptTokens: 0, completionTokens: totalTokens, totalTokens }
+      : null;
+    return { generation: { id: generationId, usage } };
   }
 
   it("parallel requests only start work the balance covers", async () => {
     await account(10);
-    const work = vi.fn(generation);
-    const results = await Promise.allSettled([1, 2, 3, 4].map(() => withCredits(owner, 4, work)));
+    const work = vi.fn(() => generation());
+    const results = await Promise.allSettled(
+      [1, 2, 3, 4].map(() => withCredits(owner, exactly(4), work)),
+    );
     expect(work).toHaveBeenCalledTimes(2);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
     expect((await getOrInitCreditAccount(owner)).balance).toBe(2);
@@ -245,20 +282,44 @@ describe("credits and limits", () => {
   it("gives the credits back when the work fails", async () => {
     await account(10);
     await expect(
-      withCredits(owner, 4, () => Promise.reject(new Error("model down"))),
+      withCredits(owner, exactly(4), () => Promise.reject(new Error("model down"))),
     ).rejects.toThrow("model down");
     expect((await getOrInitCreditAccount(owner)).balance).toBe(10);
     expect((await ledger()).map((row) => row.delta).sort()).toEqual([-4, 4]);
   });
 
-  it("holds the Scale daily cap under parallel requests, without counting refunds", async () => {
-    await account(0, "scale");
-    await expect(withCredits(owner, 400, () => Promise.reject(new Error("x")))).rejects.toThrow(
-      "x",
+  it("holds the highest price, then keeps only what was used", async () => {
+    await account(20);
+    const held: number[] = [];
+    await withCredits(owner, { typical: 2, max: 10 }, async () => {
+      held.push((await getOrInitCreditAccount(owner)).balance);
+      return generation(2_300);
+    });
+    expect(held).toEqual([10]);
+    expect((await getOrInitCreditAccount(owner)).balance).toBe(17);
+    h.userId = owner;
+    expect(await getCreditBalance()).toMatchObject({ spentToday: 3, available: 17 });
+  });
+
+  it("lets people use their last credits, never charges more than was held or goes below zero", async () => {
+    await account(3);
+    await withCredits(owner, { typical: 2, max: 10 }, () => generation(9_000));
+    expect((await getOrInitCreditAccount(owner)).balance).toBe(0);
+    await expect(withCredits(owner, { typical: 2, max: 10 }, generation)).rejects.toThrow(
+      "Not enough credits",
     );
-    const charge = () => chargeCredits({ userId: owner, cost: 200, reason: "ai_generation" });
-    const results = await Promise.allSettled([1, 2, 3, 4].map(charge));
-    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(2);
+  });
+
+  it("holds each plan's daily share under parallel requests, without counting failed work", async () => {
+    await account(6000, "scale");
+    await expect(
+      withCredits(owner, exactly(200), () => Promise.reject(new Error("x"))),
+    ).rejects.toThrow("x");
+    const results = await Promise.allSettled(
+      [1, 2, 3, 4].map(() => withCredits(owner, exactly(100), () => generation(100_000))),
+    );
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(3);
+    await expect(withCredits(owner, exactly(1), generation)).rejects.toThrow("for today");
   });
 
   it("creates settings once when two pages load together", async () => {
@@ -267,22 +328,56 @@ describe("credits and limits", () => {
     expect(new Set(rows.map((r) => r.userId))).toEqual(new Set([owner]));
   });
 
-  it("stops image generation when the shared free quota is nearly used", async () => {
-    const add = (costMicros: number) =>
+  it("pauses Free before Pro before Scale as the shared daily allowance runs out", async () => {
+    const use = (values: { provider: string; costMicros?: number; totalTokens?: number }) =>
       db.insert(s.aiGenerations).values({
         id: id(),
-        userId: owner,
+        userId: attacker,
         feature: "image-studio",
-        operation: "image.generate",
-        provider: "cloudflare",
+        operation: "x",
         model: "m",
         status: "completed",
-        costMicros,
+        ...values,
       });
-    await add(90_000);
-    await checkGlobalImageCapacity();
-    await add(9_000);
-    await expect(checkGlobalImageCapacity()).rejects.toThrow("shared image-generation capacity");
+    // 60%, then 75%, 92% and 96% of the image allowance (99,000).
+    await use({ provider: "cloudflare", costMicros: 59_400 });
+    await assertImageCapacity("free");
+    await use({ provider: "cloudflare", costMicros: 14_850 });
+    await expect(assertImageCapacity("free")).rejects.toThrow("image allowance");
+    await assertImageCapacity("pro");
+    await use({ provider: "cloudflare", costMicros: 16_830 });
+    await expect(assertImageCapacity("pro")).rejects.toThrow("image allowance");
+    await assertImageCapacity("scale");
+    await use({ provider: "cloudflare", costMicros: 3_960 });
+    await expect(assertImageCapacity("scale")).rejects.toThrow("image allowance");
+
+    // Text has its own allowance, and a refusal charges nothing.
+    await account(20);
+    await withCredits(owner, exactly(1), generation);
+    await use({ provider: "groq", totalTokens: 300_000 });
+    const work = vi.fn(() => generation());
+    await expect(withCredits(owner, exactly(1), work)).rejects.toThrow("writing allowance");
+    expect(work).not.toHaveBeenCalled();
+    expect((await getOrInitCreditAccount(owner)).balance).toBe(19);
+  });
+
+  it("checks how many pictures a plan may make at once, for variations too", async () => {
+    await account(200);
+    h.userId = owner;
+    const generationId = (await generation()).generation.id;
+    const assetId = id();
+    await db.insert(s.aiAssets).values({
+      id: assetId,
+      userId: owner,
+      generationId,
+      assetType: "image",
+      url: "https://x.test/a",
+    });
+    const vary = (count: number) =>
+      createImageVariationAction({ data: { sourceAssetId: assetId, aspectRatio: "1:1", count } });
+    await expect(vary(3)).rejects.toThrow("up to 2 at a time");
+    h.userId = attacker;
+    await expect(vary(1)).rejects.toThrow("Source asset not found.");
   });
 
   it("limits feedback emails per user per day", async () => {

@@ -1,3 +1,4 @@
+import { imageCostMicros } from "./image-size";
 import type { TokenUsage } from "./types";
 
 /**
@@ -33,10 +34,6 @@ import type { TokenUsage } from "./types";
 const GROQ_ESTIMATED_INPUT_PER_MILLION_MICROS = 590_000; // $0.59/M tokens
 const GROQ_ESTIMATED_OUTPUT_PER_MILLION_MICROS = 790_000; // $0.79/M tokens
 
-const CLOUDFLARE_TILE_PX = 512;
-const CLOUDFLARE_INPUT_TILE_MICROS = 59; // $0.000059
-const CLOUDFLARE_OUTPUT_TILE_MICROS = 287; // $0.000287
-
 /** Real cost for a Groq compound-mini text generation, estimated from
  * underlying-model-class per-token pricing (see module comment). Returns
  * null when there's no usage to price (e.g. a failed generation). */
@@ -67,25 +64,6 @@ export function estimateTextCostMicros(
   return null;
 }
 
-function tileCount(pixels: number): number {
-  return Math.ceil(pixels / CLOUDFLARE_TILE_PX);
-}
-
-/** Real Cloudflare Workers AI cost for one generated image, from published
- * per-512x512-tile pricing. `hasReferenceImage` adds one input-tile charge
- * (img2img) at the same output resolution as a reasonable stand-in for the
- * reference image's own size, which this function doesn't otherwise know. */
-export function calculateCloudflareImageCostMicros(
-  width: number,
-  height: number,
-  hasReferenceImage: boolean,
-): number {
-  const outputTiles = tileCount(width) * tileCount(height);
-  const outputMicros = outputTiles * CLOUDFLARE_OUTPUT_TILE_MICROS;
-  const inputMicros = hasReferenceImage ? outputTiles * CLOUDFLARE_INPUT_TILE_MICROS : 0;
-  return outputMicros + inputMicros;
-}
-
 /** Sums per-asset image costs for a batch (Image/Thumbnail Studio can
  * generate multiple variations in one call). */
 export function calculateCloudflareBatchCostMicros(
@@ -93,8 +71,7 @@ export function calculateCloudflareBatchCostMicros(
   hasReferenceImage: boolean,
 ): number {
   return assets.reduce(
-    (total, asset) =>
-      total + calculateCloudflareImageCostMicros(asset.width, asset.height, hasReferenceImage),
+    (total, asset) => total + imageCostMicros(asset.width, asset.height, hasReferenceImage),
     0,
   );
 }

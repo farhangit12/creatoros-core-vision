@@ -11,7 +11,7 @@ export interface ChatStreamInput {
 
 type StreamEvent =
   | { type: "delta"; text: string }
-  | { type: "done"; conversationId: string }
+  | { type: "done"; conversationId: string; usedBackup?: boolean }
   | { type: "error"; message: string };
 
 export class ChatStreamUnavailableError extends Error {}
@@ -21,7 +21,7 @@ export async function streamChatMessage(
   input: ChatStreamInput,
   onText: (fullTextSoFar: string) => void,
   signal?: AbortSignal,
-): Promise<{ conversationId: string }> {
+): Promise<{ conversationId: string; usedBackup: boolean }> {
   const response = await fetch("/api/chat/stream", {
     method: "POST",
     credentials: "same-origin",
@@ -46,6 +46,7 @@ export async function streamChatMessage(
   let buffer = "";
   let text = "";
   let conversationId: string | undefined;
+  let usedBackup = false;
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
@@ -64,10 +65,11 @@ export async function streamChatMessage(
         throw new Error(event.message);
       } else {
         conversationId = event.conversationId;
+        usedBackup = event.usedBackup === true;
       }
     }
   }
   if (!conversationId)
     throw new Error("The reply was interrupted. Refresh to see if it was saved.");
-  return { conversationId };
+  return { conversationId, usedBackup };
 }

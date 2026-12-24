@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { listFiles } from "@/lib/server/files";
 import { listProjects } from "@/lib/server/projects";
-import { CREDIT_COSTS } from "@/lib/credits";
+import { CREDIT_ESTIMATES, formatEstimate } from "@/lib/credits";
 import { matchCommand, matchNames, OPEN_EVENT, openCommandBar, TARGETS } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 
@@ -146,7 +146,7 @@ export function CommandBar({
         key: "ask",
         icon: MessagesSquare,
         label: `Ask AI: “${typed}”`,
-        hint: `${CREDIT_COSTS.chat} credits when you press Send`,
+        hint: `${formatEstimate(CREDIT_ESTIMATES.chat)}, when you press Send`,
         place: "AI Chat",
         go: () => void navigate({ to: "/chat", state: { chatDraft: typed } }),
       });

@@ -25,6 +25,7 @@ const generateScriptSchema = z.object({
   language: z.string().trim().min(1).max(60),
   creativity: z.number().min(0).max(1),
   multiOption: z.boolean(),
+  quality: z.enum(["fast", "best"]).default("fast"),
   audience: z.string().trim().max(200).optional(),
   conversationId: z.string().min(1).optional(),
 });
@@ -48,7 +49,7 @@ export const generateScriptAction = createServerFn({ method: "POST" })
     if (data.multiOption && !hasFeature(account.planId as PlanId, "script.multiOption")) {
       throw new FeatureNotAvailableError("script.multiOption");
     }
-    const cost = scriptGenerateCost(data.multiOption);
+    const cost = scriptGenerateCost(data.multiOption, data.quality);
     const startedAt = new Date();
     const { conversationId, audience, ...rest } = data;
     const input = { ...rest, ...(audience !== undefined ? { audience } : {}) };
@@ -90,7 +91,7 @@ export const rewriteScriptAction = createServerFn({ method: "POST" })
     if (data.conversationId) {
       await assertOwnedConversation(userId, data.conversationId);
     }
-    const cost = scriptRewriteCost(data.action);
+    const cost = scriptRewriteCost();
     const startedAt = new Date();
     const { conversationId, tone, ...rest } = data;
     await assertNotDuplicateSubmission({

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   RefreshCw,
   Copy,
+  Maximize2,
   Download,
   ChevronDown,
   FolderKanban,
@@ -53,7 +54,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { createImageVariationAction, generateImageAction } from "@/lib/server/ai/image-studio";
+import {
+  createImageVariationAction,
+  writeImagePromptAction,
+  generateImageAction,
+} from "@/lib/server/ai/image-studio";
 import { colourFilter, downloadEdited, hasColours } from "@/lib/image-export";
 import { applyImageEdits } from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
@@ -61,8 +66,16 @@ import { listProjects } from "@/lib/server/projects";
 import { linkAssetToProject } from "@/lib/server/project-content";
 import { getGeneration } from "@/lib/server/ai/history";
 import { getCreditBalance } from "@/lib/server/credits";
-import { imageCost, isUnlimitedPlan, type PlanId } from "@/lib/credits";
-import { hasFeature, maxImageBatch } from "@/lib/plan-features";
+import {
+  CREDIT_ESTIMATES,
+  formatEstimate,
+  imageCost,
+  planOf,
+  type CreditEstimate,
+  type PlanId,
+} from "@/lib/credits";
+import type { ImageQuality } from "@/lib/ai/image-size";
+import { hasFeature } from "@/lib/plan-features";
 import { PaidFeatureLock } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
@@ -97,7 +110,7 @@ export const Route = createFileRoute("/_app/image-studio")({
 
 const useCases = ["Post", "Story", "Blog header", "Cover art", "B-roll frame"];
 const styles = ["Photoreal", "Illustration", "3D render", "Editorial", "Graphic"];
-const counts = [1, 2, 4] as const;
+const counts = [1, 2, 4, 8] as const;
 
 type Img = { id: string; url: string };
 
@@ -116,6 +129,10 @@ function ImageStudioPage() {
   // re-edit prefill (below) restoring a higher count from before a
   // downgrade.
   const [count, setCount] = useState<(typeof counts)[number]>(1);
+
+  const [quality, setQuality] = useState<ImageQuality>("full");
+  // Whether the pictures on screen are drafts, whatever the option says now.
+  const [showingDrafts, setShowingDrafts] = useState(false);
 
   const reference = useReferenceImage();
 
@@ -151,11 +168,10 @@ function ImageStudioPage() {
     queryFn: () => getCreditBalanceFn(),
   });
   const planId = (creditAccount?.planId as PlanId | undefined) ?? "free";
-  const planUnlimited = isUnlimitedPlan(planId);
   const canReferenceImage = hasFeature(planId, "image.referenceImage");
   const canUpscale = hasFeature(planId, "image.upscale");
   const canRemoveBackground = hasFeature(planId, "image.removeBackground");
-  const imageBatchLimit = maxImageBatch(planId);
+  const imageBatchLimit = planOf(planId).imagesAtOnce;
 
   // Catches the re-edit prefill above (line ~269) restoring a count from
   // before a plan downgrade -- same "effective value re-derived where
@@ -183,6 +199,7 @@ function ImageStudioPage() {
           style?: string;
           count?: number;
           referenceImageUrl?: string;
+          quality?: ImageQuality;
         } | null;
         if (!input) return;
         setPrompt(input.prompt ?? "");
@@ -192,6 +209,7 @@ function ImageStudioPage() {
         if (input.useCase) setUseCase(input.useCase);
         if (input.aspectRatio) changeRatio(input.aspectRatio);
         if (input.style) setStyle(input.style);
+        setQuality(input.quality ?? "full");
         if (input.count && (counts as readonly number[]).includes(input.count)) {
           setCount(input.count as (typeof counts)[number]);
         }
@@ -236,6 +254,7 @@ function ImageStudioPage() {
           prompt: prompt.trim(),
           count,
           aspectRatio: ratio,
+          quality,
           ...(style ? { style } : {}),
           ...(useCase ? { useCase } : {}),
           platform: platform.label,
@@ -244,6 +263,7 @@ function ImageStudioPage() {
         },
       }),
     onSuccess: (result) => {
+      setShowingDrafts(quality === "draft");
       setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
       if (result.assets.length === 1) setSelected(result.assets[0]?.id ?? null);
       setStatus("done");
@@ -266,6 +286,7 @@ function ImageStudioPage() {
         },
       }),
     onSuccess: (result) => {
+      setShowingDrafts(false);
       setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
       if (result.assets.length === 1) setSelected(result.assets[0]?.id ?? null);
       setStatus("done");
@@ -277,6 +298,20 @@ function ImageStudioPage() {
       );
       setStatus("done");
     },
+  });
+
+  const writePromptFn = useServerFn(writeImagePromptAction);
+  const detailMutation = useMutation({
+    mutationFn: (idea: string) => writePromptFn({ data: { idea } }),
+    onSuccess: (result, idea) => {
+      setPrompt(result.prompt);
+      queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
+      toast("Detail added. Change anything you like.", {
+        action: { label: "Undo", onClick: () => setPrompt(idea) },
+      });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Couldn't add detail. Try again."),
   });
 
   function changePlatform(next: typeof id) {
@@ -331,8 +366,22 @@ function ImageStudioPage() {
     setRemoveBackground(false);
   }, [selected]);
 
-  const balance = planUnlimited ? undefined : creditAccount?.balance;
-  const cannotAfford = (credits: number) => balance !== undefined && balance < credits;
+  const available = creditAccount?.available;
+  const cannotAfford = (cost: CreditEstimate) =>
+    available !== undefined && available < cost.typical;
+  const cost = imageCost({
+    kind: "image",
+    aspectRatio: ratio,
+    quality,
+    hasReference: Boolean(reference.url),
+    count,
+  });
+  const variationCost = imageCost({
+    kind: "image",
+    aspectRatio: ratio,
+    hasReference: true,
+    count: 1,
+  });
   const selectedImage = images.find((i) => i.id === selected);
   const effectiveUpscale = upscale && canUpscale;
   const effectiveRemoveBackground = removeBackground && canRemoveBackground;
@@ -387,9 +436,23 @@ function ImageStudioPage() {
           <Field label="Use case">
             <ChipGroup options={useCases} value={useCase} onChange={setUseCase} />
           </Field>
+          <Field
+            label="Size"
+            hint={
+              quality === "draft"
+                ? "Small, quick pictures that cost less. Make the one you like full size."
+                : undefined
+            }
+          >
+            <ChipGroup
+              options={["Full size", "Draft"]}
+              value={quality === "draft" ? "Draft" : "Full size"}
+              onChange={(v) => setQuality(v === "Draft" ? "draft" : "full")}
+            />
+          </Field>
           <Field label="How many">
             <ChipGroup
-              options={counts.map(String)}
+              options={counts.filter((c) => c <= Math.max(4, imageBatchLimit)).map(String)}
               value={String(count)}
               onChange={(v) => setCount(Number(v) as (typeof counts)[number])}
             />
@@ -414,9 +477,9 @@ function ImageStudioPage() {
       </header>
 
       <Composer
-        summary={[platform.label, ratio, style, useCase]}
-        credits={imageCost(count)}
-        balance={balance}
+        summary={[platform.label, ratio, style, useCase, ...(quality === "draft" ? ["Draft"] : [])]}
+        cost={cost}
+        available={available}
         busy={status === "generating"}
         disabled={!prompt.trim() || count > imageBatchLimit}
         action={count > 1 ? `Create ${count} images` : "Create image"}
@@ -430,8 +493,28 @@ function ImageStudioPage() {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="e.g. A quiet desk by a window at sunrise, soft light"
+          disabled={detailMutation.isPending}
           className="mt-2 min-h-[92px] text-[16px] md:text-[16px]"
         />
+        <div className="mt-1 flex flex-wrap items-center gap-x-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-ml-2 pointer-coarse:min-h-11"
+            disabled={
+              detailMutation.isPending ||
+              prompt.trim().length < 3 ||
+              prompt.trim().length > 500 ||
+              cannotAfford(CREDIT_ESTIMATES.imagePrompt)
+            }
+            onClick={() => detailMutation.mutate(prompt.trim())}
+          >
+            <Wand2 />
+            {detailMutation.isPending ? "Adding detail…" : "Add detail"}
+          </Button>
+          <CostHint cost={CREDIT_ESTIMATES.imagePrompt} available={available} />
+        </div>
         <Input
           aria-label="Exact text to overlay (optional)"
           value={overlayText}
@@ -468,9 +551,9 @@ function ImageStudioPage() {
             actions={
               <Button
                 variant="outline"
-                disabled={cannotAfford(imageCost(count))}
+                disabled={cannotAfford(cost)}
                 onClick={generate}
-                title={`${imageCost(count)} credits`}
+                title={formatEstimate(cost)}
               >
                 <RefreshCw />
                 Regenerate
@@ -488,13 +571,13 @@ function ImageStudioPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Button
                         variant="ghost"
-                        disabled={cannotAfford(imageCost(1))}
+                        disabled={cannotAfford(variationCost)}
                         onClick={() => createVariation(img.id)}
                       >
-                        <Copy />
-                        Create variation
+                        {showingDrafts ? <Maximize2 /> : <Copy />}
+                        {showingDrafts ? "Make full size" : "Create variation"}
                       </Button>
-                      <CostHint credits={imageCost(1)} balance={balance} />
+                      <CostHint cost={variationCost} available={available} />
                     </div>
                   }
                 >

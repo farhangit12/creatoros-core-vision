@@ -187,6 +187,7 @@ export const aiFeatureValues = [
   "script-studio",
   "image-studio",
   "thumbnail-studio",
+  "agents",
 ] as const;
 
 export const aiGenerationStatusValues = ["pending", "completed", "failed"] as const;

@@ -7,6 +7,7 @@
  * provider module's internals directly.
  */
 import type { ImageOperation, TextOperation } from "../operations";
+import type { ImageQuality } from "../image-size";
 import type { ChatMessage, TokenUsage } from "../types";
 
 export interface TextProviderRequest {
@@ -95,6 +96,8 @@ export interface ImageProviderRequest {
    * the characters itself.
    */
   overlayText?: string;
+  /** "draft" makes a small, cheap picture to choose from. Full size by default. */
+  quality?: ImageQuality;
   metadata?: Record<string, unknown>;
 }
 

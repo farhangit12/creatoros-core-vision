@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import type { LucideIcon } from "lucide-react";
 import { Check, Sparkles, Loader2 } from "lucide-react";
+import { formatEstimate, type CreditEstimate } from "@/lib/credits";
 import { cn } from "@/lib/utils";
 import { SectionLabel } from "@/components/app/primitives";
 import {
@@ -26,7 +27,7 @@ export function Field({
   className,
 }: {
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   children: ReactNode;
   className?: string;
 }) {
@@ -128,8 +129,8 @@ export function MoreOptions({ children }: { children: ReactNode }) {
 export function Composer({
   children,
   summary,
-  credits,
-  balance,
+  cost,
+  available,
   busy,
   disabled,
   action = "Generate",
@@ -137,8 +138,8 @@ export function Composer({
 }: {
   children: ReactNode;
   summary: string[];
-  credits: number;
-  balance: number | undefined;
+  cost: CreditEstimate;
+  available: number | undefined;
   busy: boolean;
   disabled: boolean;
   action?: string;
@@ -157,11 +158,11 @@ export function Composer({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <p className="min-w-0 text-[13px] text-text-muted">{summary.join(" · ")}</p>
           <div className="ml-auto flex items-center gap-3">
-            <CostHint credits={credits} balance={balance} />
+            <CostHint cost={cost} available={available} />
             <Button
               type="submit"
               size="lg"
-              disabled={busy || disabled || (balance ?? credits) < credits}
+              disabled={busy || disabled || (available ?? cost.typical) < cost.typical}
             >
               {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
               {busy ? "Generating…" : action}
@@ -397,13 +398,21 @@ export function StatusPill({
   );
 }
 
-/** Generation cost estimate shown next to any generate control. Pass the
- * user's current balance to flag when it can't cover this action. */
-export function CostHint({ credits, balance }: { credits: number; balance?: number | undefined }) {
-  const insufficient = balance !== undefined && balance < credits;
+/** What an action costs, shown next to its button. Pass what the user can spend right now to flag when it
+ * isn't enough. */
+export function CostHint({
+  cost,
+  available,
+}: {
+  cost: CreditEstimate;
+  available?: number | undefined;
+}) {
+  const insufficient = available !== undefined && available < cost.typical;
   return (
     <span className={cn("text-[12px]", insufficient ? "text-danger" : "text-text-muted")}>
-      {credits} credits{insufficient ? ", not enough balance" : ""}
+      {insufficient
+        ? `Needs ${cost.typical}, you can use ${available} right now`
+        : formatEstimate(cost)}
     </span>
   );
 }
