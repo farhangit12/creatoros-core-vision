@@ -16,6 +16,7 @@ import {
   projectActivity,
   projects,
   user,
+  userPersonalization,
   userSettings,
 } from "@/db/schema";
 import { recordAuditEvent } from "@/lib/server/audit-log";
@@ -74,6 +75,11 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
       .select()
       .from(userSettings)
       .where(eq(userSettings.userId, userId))
+      .limit(ROW_LIMIT),
+    personalisation: db
+      .select()
+      .from(userPersonalization)
+      .where(eq(userPersonalization.userId, userId))
       .limit(ROW_LIMIT),
     creditHistory: db
       .select()

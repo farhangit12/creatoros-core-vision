@@ -378,6 +378,19 @@ export const creditLedger = pgTable(
   (table) => [index("credit_ledger_userId_idx").on(table.userId)],
 );
 
+// Created by drizzle/0012_personalization.sql.
+export const userPersonalization = pgTable("user_personalization", {
+  userId: text("userId")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(true),
+  callMe: text("callMe").notNull().default(""),
+  work: text("work").notNull().default(""),
+  audience: text("audience").notNull().default(""),
+  instructions: text("instructions").notNull().default(""),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
 // Tables below are created by drizzle/0011_ai_memory_rag_agents.sql.
 export const aiMemory = pgTable(
   "ai_memory",

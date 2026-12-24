@@ -11,6 +11,7 @@ export interface ChatParams {
   userId: string;
   messages: ChatMessage[];
   conversationId?: string;
+  personal?: string | undefined;
   tone?: string;
   model?: string;
   /** When set, the reply is streamed chunk by chunk through this callback. */
@@ -44,7 +45,7 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
       "chat",
       {
         messages: params.messages,
-        metadata: { tone: params.tone },
+        metadata: { tone: params.tone, personal: params.personal },
         ...(params.signal ? { signal: params.signal } : {}),
       },
       params.model,
@@ -80,6 +81,8 @@ export interface GenerateScriptParams {
   multiOption: boolean;
   quality: ScriptQuality;
   audience?: string;
+  /** What the person told us about themselves (lib/personalization). */
+  personal?: string | undefined;
   conversationId?: string;
   model?: string;
 }
@@ -90,7 +93,10 @@ export interface GenerateScriptResult {
   generation: GenerationRecord;
 }
 
-export async function generateScript(params: GenerateScriptParams): Promise<GenerateScriptResult> {
+export async function generateScript({
+  personal,
+  ...params
+}: GenerateScriptParams): Promise<GenerateScriptResult> {
   const config = resolveOperation("script.generate");
   const model = params.model ?? config.model;
   const generation = usageLogger.start({
@@ -117,6 +123,8 @@ export async function generateScript(params: GenerateScriptParams): Promise<Gene
           creativity: params.creativity,
           optionCount: params.multiOption ? 3 : 1,
           quality: params.quality,
+          audience: params.audience,
+          personal,
         },
       },
       params.model,

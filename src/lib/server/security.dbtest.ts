@@ -57,6 +57,8 @@ import { linkFileToProject, listProjectActivity, unlinkFileFromProject } from ".
 import { createProject, deleteProject, getProject, listProjects, updateProject } from "./projects";
 import { handlePicture } from "./picture";
 import { getUserSettings, updateUserAvatar } from "./settings";
+import { NO_PERSONALIZATION } from "@/lib/personalization";
+import { getPersonalization, updatePersonalization } from "@/lib/server/personalization";
 
 process.env["CLOUDINARY_CLOUD_NAME"] = "democloud";
 process.env["CLOUDINARY_API_KEY"] = "test";
@@ -522,5 +524,19 @@ describe("lists and inputs", () => {
     h.userId = owner;
     const data = { name: "Mine", userId: attacker } as { name: string };
     await expect(createProject({ data })).rejects.toThrow(/userId/);
+  });
+
+  it("personalisation: each person reads and changes only their own", async () => {
+    const mine = { ...NO_PERSONALIZATION, callMe: "Sam", instructions: "Short sentences" };
+    h.userId = owner;
+    await updatePersonalization({ data: mine });
+    await updatePersonalization({ data: { ...mine, callMe: "Sammy" } });
+    h.userId = attacker;
+    expect(await getPersonalization()).toEqual(NO_PERSONALIZATION);
+    await updatePersonalization({ data: { ...NO_PERSONALIZATION, callMe: "Eve" } });
+    h.userId = owner;
+    expect((await getPersonalization()).callMe).toBe("Sammy");
+    const tooLong = { ...mine, instructions: "x".repeat(1001) };
+    await expect(updatePersonalization({ data: tooLong })).rejects.toThrow();
   });
 });
