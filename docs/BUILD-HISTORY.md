@@ -794,3 +794,13 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Stuck credits:** a hold is now marked in the ledger until its work ends. If the server stops midway, the credits go back after 15 minutes, when the person next opens the app.
 - **Bug fixed before launch:** checkout now needs a signed-in user. Signed out, a payment could not be linked to an account.
 - Tested with a stand-in for Polar, not with the real sandbox.
+
+## 2026-12-24 -- Seven small fixes (`claude/small-fixes`, not merged)
+
+- **Paid picture edits:** AI upscale and background removal go through `GET /api/picture` (`src/lib/server/picture.ts`), which checks the session, the owner and the plan, then redirects to a signed Cloudinary address. Signatures are tested against Cloudinary's own SDK. **Still open:** someone who writes a Cloudinary address by hand can skip the app. See `docs/OPERATIONS.md`, Paid picture edits.
+- **Project visibility:** "Team" and "Public link" show "Soon" and can't be chosen; nothing ever used them. The server no longer accepts the field.
+- **Long lists:** the browser loads every page (`src/lib/all-pages.ts`), 1,000 rows at a time, up to 50 pages. Library used to stop at 100 creations and the project pickers at 50, without saying so.
+- **Home page:** the mountain pictures are 54% to 71% smaller, the clouds load early, and fonts come from our own server instead of Google (Latin letters only; other scripts use the device's font). On a simulated slow phone the largest picture appears at 1.6 s (was 2.0 s) and the mountain is complete 0.4 to 0.8 s sooner. On a laptop the headline appears about 0.3 s later (1.7 s), because the page's own font now loads with it.
+- **Security rules:** server inputs refuse unknown fields. `script-src` no longer allows inline scripts: each page has a one-time password (nonce) that only our scripts carry.
+- **Shared AI allowance:** deleting creations, or an account, keeps that day's use as two numbers without a user in `audit_log` (event `ai_use_deleted`). No database change.
+- **Packages (from PR #43):** 36 small updates, plus vitest 5, globals 17, dotenv 18, plugin-react 6 and unpdf 3. **Held back:** react 19.3 (8 KB more on every page), lucide-react 1 (removed the YouTube, Instagram and LinkedIn icons), Polar 3 and its SDK 1 (rewritten; needs a sandbox test), eslint 10 with react-hooks 7 (20 places to rewrite), react-refresh 0.5 (72 new warnings), typescript 7 (our eslint setup can't run on it yet), and @types/node 26 (we run Node 22).
