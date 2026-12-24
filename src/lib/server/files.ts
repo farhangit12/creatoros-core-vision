@@ -83,7 +83,10 @@ async function assertPlanStorage(userId: string, newBytes: number): Promise<void
 }
 
 const uploadSizeSchema = z
-  .object({ size: z.number().int().positive().max(MAX_FILE_SIZE_BYTES) })
+  .object({
+    size: z.number().int().positive().max(MAX_FILE_SIZE_BYTES),
+    mimeType: z.string().min(1).max(120),
+  })
   .strict();
 
 /**
@@ -97,7 +100,7 @@ export const getUploadSignature = createServerFn({ method: "POST" })
     const userId = await requireUserId();
     await assertStorageSpace("files");
     await assertPlanStorage(userId, data.size);
-    return createUploadSignature(uploadFolder("files", userId));
+    return createUploadSignature(uploadFolder("files", userId), data.mimeType);
   });
 
 const createFileSchema = z

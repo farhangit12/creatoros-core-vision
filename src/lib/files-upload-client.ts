@@ -1,5 +1,6 @@
 import type { UploadSignature } from "@/lib/server/files-storage";
 import { classifyMimeType } from "@/lib/files";
+import { reportClientError } from "@/lib/sentry-client";
 
 export interface CloudinaryUploadResult {
   url: string;
@@ -34,7 +35,7 @@ export function uploadFileToCloudinary(
     form.append("file", file);
     form.append("api_key", signature.apiKey);
     form.append("timestamp", signature.timestamp);
-    form.append("folder", signature.folder);
+    form.append("public_id", signature.publicId);
     form.append("signature", signature.signature);
 
     const xhr = new XMLHttpRequest();
@@ -64,7 +65,9 @@ export function uploadFileToCloudinary(
         return;
       }
       if (xhr.status < 200 || xhr.status >= 300 || !json.secure_url || !json.public_id) {
-        reject(new Error(json.error?.message ?? `Upload failed with status ${xhr.status}.`));
+        const error = new Error(json.error?.message ?? `Upload failed with status ${xhr.status}.`);
+        reportClientError(error);
+        reject(error);
         return;
       }
       resolve({
@@ -77,7 +80,8 @@ export function uploadFileToCloudinary(
       });
     };
 
-    xhr.onerror = () => reject(new Error("Network error during upload."));
+    xhr.onerror = () =>
+      reject(new Error("The upload was interrupted. Check your connection and try again."));
     xhr.send(form);
   });
 }

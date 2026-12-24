@@ -40,7 +40,7 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 - About 90% neutral, 8% accent, 2% warm. One accent focus per screen.
 - **One sharp world on every page.** The same mountain picture (`public/hero/peak-*`, about 125 KB, one theme at a time) sits fixed behind every page: never blurred, never dimmed as a whole, never cut off while scrolling. Add the `horizon` class to a page wrapper. No video, WebGL, canvas or parallax in the background.
 - **Words never sit on the picture unprotected.** Only short white text may (headline, greeting, icon labels), over the shade at the top. Everything else sits on a solid `sheet` (work) or a `glass` pane (panel, dock, dashboard cards, footer). `paper` turns normal theme colours back on inside them.
-- **The dashboard is the open sky; every other page is one solid work surface.** Cards on it use `bg-surface`, things inside a card `bg-surface-2`. No glass inside glass. Panes turn solid when the person prefers reduced transparency.
+- **Home is the open sky; every other page is one solid work surface.** Cards on it use `bg-surface`, things inside a card `bg-surface-2`. No glass inside glass. Panes turn solid when the person prefers reduced transparency.
 - Colours are named tokens (`src/styles.css`). No raw hex in components.
 - No gradient text, neon or purple gradients. No small label above a heading.
 - The theme follows the saved setting, with a manual switch on public pages and in the profile menu.
@@ -55,7 +55,8 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 ## 5. Layout and space
 
 - **Studios and AI Chat share one layout.** Left panel: that page's options, rarely used ones under "More options", and a row of page icons at the bottom. Main area: title, one box saying what you are making with its price and one main button, then results, then the editor. On a phone, or with the panel closed, an "Options" button opens the same controls.
-- **The dashboard fits one laptop screen**: greeting, icons, a slow running row of shortcuts (it stops on hover, focus and with a button), then three equal cards. No activity feed.
+- **Home is a greeting, the command bar in the middle, and one slow row of shortcuts** (it stops under the pointer, a finger or keyboard focus). No cards, numbers, icons or page dock. The bar moves to the bottom when a page opens, and the page grows out of it. Numbers and recent work live in Analytics.
+- **Analytics:** one period switch on top steers everything below it. One accent colour, no legend. Every chart also has its numbers as text or a table. Days are UTC.
 - **Paid features are not drawn on plans that lack them**; Billing lists what each plan adds. Prices are on the button (hover) and in Help. The screen speaks up only when there aren't enough credits.
 - **No dead space.** An empty list is one slim row, never a tall box. Empty studios show recent real work and platform tips. One or two results share the row with the editor.
 
@@ -103,7 +104,7 @@ Used only where it helps the person; every motion respects reduced motion and lo
 ## 6a. App shell and command bar (the main idea)
 
 - **Left panel:** where work is kept (Projects, Files, Content Planner, Library, Knowledge Base, Agents), with AI usage, Settings and the account at the bottom. It can be closed; the choice is remembered with "Preferences" consent. On phones it is a bottom sheet.
-- **Page icons:** where work is made. Large and labelled on the dashboard, a slim dock at the top of other pages, a grid in the phone sheet.
+- **Page icons:** where work is made. A slim dock at the top of every page but Home, a grid in the phone sheet.
 - **One command box** floats at the bottom of every signed-in page. In AI Chat it is a small button. Ctrl/Cmd+K and the top search button open the same box. On phones the open box moves to the top, clear of the keyboard.
 - It matches known commands, projects and files on the device: instant and free. AI is offered only when nothing fits, with its credit cost shown; the words are filled into AI Chat and the person presses Send.
 - It only opens places. It never changes or deletes anything. Undo returns to the previous page.
@@ -120,10 +121,10 @@ Used only where it helps the person; every motion respects reduced motion and lo
 
 ## 7a. AI Memory as a "second brain"
 
-- The AI Memory screen is a map of what the AI knows: a tilted disc with "You" in the middle, one glowing group per topic and one light per real note or file. Turn it, tilt it, zoom it (mouse, touch, keyboard and buttons).
-- **Only real data.** Small lights are the parts of a file the AI can read. A link means two notes share uncommon words; more links lift a note higher. All of it is worked out on the device (`src/lib/memory-tree.ts`, `src/lib/memory-map.ts`): no AI call, no cost, nothing stored.
+- The AI Memory screen is a web of what the AI knows: "You" in the middle, one bright coloured hub per topic, and one white light per real note or file, spread through space with thin lines. Turn it, tilt it, zoom it (mouse, touch, keyboard and buttons).
+- **Only real data.** Small lights are the parts of a file the AI can read. A line joins a note to its topic, or two notes that share uncommon words; more links make a note bigger. The faint stars behind it are only sky. All of it is worked out on the device (`src/lib/memory-tree.ts`, `src/lib/memory-map.ts`): no AI call, no cost, nothing stored.
 - Choosing a topic or a light turns it to the front and opens a card with its notes (edit, delete, linked notes, Ask in AI Chat). The left panel holds "Add a note".
-- One 2D canvas (`src/components/app/memory-map.tsx`), no 3D library. It draws only when something moves and stays dark in both themes so the lights glow. This is the only canvas in the app.
+- One 2D canvas (`src/components/app/memory-map.tsx`), no 3D library. It turns slowly until touched (never with reduced motion or on weak devices; there is a stop button), draws only when something moves and stays dark in both themes so the lights glow. This is the only canvas in the app.
 - The list view holds everything the map does, for screen readers and anyone who prefers it.
 
 ## 8. Performance budget (low-end devices are a requirement)

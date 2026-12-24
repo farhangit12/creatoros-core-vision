@@ -141,7 +141,12 @@ export function SidebarNav({
           <nav
             aria-label="Primary"
             {...(sheet ? {} : { style: { viewTransitionName: "panel" } })}
-            className={cn("flex-1", !sheet && "overflow-y-auto")}
+            className={cn(
+              "flex-1",
+              !sheet && "overflow-y-auto",
+              // Still scrolls; a scrollbar beside a column of icons is only clutter.
+              collapsed && "[scrollbar-width:none]",
+            )}
           >
             {panelGroups.map((group, i) => (
               <ul key={group[0]?.to} className={cn("space-y-0.5", i > 0 && "mt-6")}>

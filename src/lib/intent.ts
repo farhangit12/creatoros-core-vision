@@ -56,10 +56,10 @@ export const TARGETS: readonly Target[] = [
   },
   {
     id: "dashboard",
-    label: "Go to dashboard",
-    hint: "Dashboard",
+    label: "Go to Home",
+    hint: "Home",
     to: "/dashboard",
-    keywords: ["home", "start", "overview"],
+    keywords: ["dashboard", "start"],
   },
   {
     id: "projects",
@@ -156,9 +156,9 @@ export const TARGETS: readonly Target[] = [
   {
     id: "analytics",
     label: "Open analytics",
-    hint: "Soon",
+    hint: "Analytics",
     to: "/analytics",
-    keywords: ["stats", "views", "performance"],
+    keywords: ["stats", "overview", "numbers", "activity", "recent"],
   },
 ];
 

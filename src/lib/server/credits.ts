@@ -235,8 +235,12 @@ const COUNTED_REASONS = [
   ...SPEND_REASONS.flatMap((reason) => [reason, `${reason}_refund`]),
 ];
 
-/** Credits spent today (UTC), from the ledger, net of what was given back. */
-async function getTodaysCreditSpend(executor: Tx | typeof db, userId: string): Promise<number> {
+/** Credits spent since then, from the ledger, net of what was given back. */
+export async function getCreditSpend(
+  executor: Tx | typeof db,
+  userId: string,
+  since: Date,
+): Promise<number> {
   const [row] = await executor
     .select({ value: sql<number>`COALESCE(SUM(-${creditLedger.delta}), 0)` })
     .from(creditLedger)
@@ -244,12 +248,15 @@ async function getTodaysCreditSpend(executor: Tx | typeof db, userId: string): P
       and(
         eq(creditLedger.userId, userId),
         inArray(creditLedger.reason, COUNTED_REASONS),
-        gte(creditLedger.createdAt, utcMidnightToday()),
+        gte(creditLedger.createdAt, since),
       ),
     );
   // A charge from just before midnight can be given back just after it.
   return Math.max(0, Number(row?.value ?? 0));
 }
+
+const getTodaysCreditSpend = (executor: Tx | typeof db, userId: string) =>
+  getCreditSpend(executor, userId, utcMidnightToday());
 
 export type CreditHold = {
   ledgerId: string;

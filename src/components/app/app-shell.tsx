@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter, type AnyRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { SidebarNav } from "@/components/app/app-sidebar";
 import { Topbar } from "@/components/app/topbar";
@@ -11,11 +11,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { getUserSettings } from "@/lib/server/settings";
 import { hasPreferencesConsent } from "@/lib/cookie-consent";
-import { markSpace } from "@/lib/space-morph";
 import { launcherItems, panelFooter, panelGroups } from "@/lib/navigation";
 import { useShownPath } from "@/lib/shown-path";
 import { cn } from "@/lib/utils";
-import { applyTheme, type ThemeSetting } from "@/lib/theme";
+import { useAccountTheme } from "@/lib/use-theme";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 const PANEL_STORAGE_KEY = "creatoros-panel";
@@ -56,13 +55,29 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   };
 
-  useEffect(
-    () =>
-      router.subscribe("onBeforeNavigate", ({ fromLocation, toLocation }) =>
-        markSpace(fromLocation?.pathname ?? "", toLocation.pathname),
-      ),
-    [router],
-  );
+  // A page's data is asked for as soon as its link is pointed at or opened, together with its code.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    const warm = (path: string) =>
+      void import("@/lib/warm-page").then(
+        (m) => m.warmPage(queryClient, path),
+        () => undefined,
+      );
+    const onPoint = (event: Event) => {
+      const link = (event.target as Element).closest?.("a[href^='/']");
+      if (link) warm(new URL((link as HTMLAnchorElement).href).pathname);
+    };
+    document.addEventListener("pointerover", onPoint, { passive: true });
+    document.addEventListener("focusin", onPoint);
+    const stop = router.subscribe("onBeforeNavigate", ({ toLocation }) =>
+      warm(toLocation.pathname),
+    );
+    return () => {
+      document.removeEventListener("pointerover", onPoint);
+      document.removeEventListener("focusin", onPoint);
+      stop();
+    };
+  }, [router, queryClient]);
 
   // Once the first page is quiet, fetch the code of the others, so a typed command opens at once.
   useEffect(() => {
@@ -84,16 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryFn: () => getUserSettingsFn(),
   });
 
-  const theme = settings?.theme;
-  useEffect(() => {
-    if (!theme) return;
-    applyTheme(theme as ThemeSetting);
-    if (theme !== "system") return;
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const onChange = () => applyTheme("system");
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, [theme]);
+  useAccountTheme(settings?.theme);
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -119,14 +125,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Sheet>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar
-            theme={theme as ThemeSetting | undefined}
-            onOpenMobileNav={() => setMobileNav(true)}
-          />
+          <Topbar onOpenMobileNav={() => setMobileNav(true)} />
           <main
             className={cn(
               "flex min-w-0 flex-1 flex-col px-2 pb-2 text-foreground sm:px-3 lg:pb-3 lg:pl-4",
-              isHome && "px-4 pb-24 sm:px-6 lg:pb-[104px] lg:pr-6",
+              isHome && "px-4 sm:px-6 lg:pr-6",
             )}
           >
             <div
@@ -148,6 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         panelSpace={collapsed ? 80 : 292}
         compact={PANEL_PAGES.has(pathname)}
         cornered={!isChat}
+        home={isHome}
         shortcutEnabled={settings?.keyboardFirstMode ?? true}
       />
       <Toaster position="top-right" offset={{ top: 76 }} />

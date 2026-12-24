@@ -17,7 +17,10 @@ export function PersonalizationSection() {
   const queryClient = useQueryClient();
   const getFn = useServerFn(getPersonalization);
   const updateFn = useServerFn(updatePersonalization);
-  const { data, isLoading, isError } = useQuery({ queryKey: KEY, queryFn: () => getFn() });
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
+    queryKey: KEY,
+    queryFn: () => getFn(),
+  });
   const [form, setForm] = useState<Personalization>(NO_PERSONALIZATION);
   const loaded = data !== undefined;
   // Once: a background refetch must not overwrite what is being typed.
@@ -30,7 +33,8 @@ export function PersonalizationSection() {
       queryClient.setQueryData(KEY, saved);
       toast.success("Personalisation saved");
     },
-    onError: () => toast.error("Couldn't save your personalisation. Try again."),
+    onError: (failure: Error) =>
+      toast.error("Couldn't save your personalisation.", { description: failure.message }),
   });
 
   if (isLoading) {
@@ -44,9 +48,14 @@ export function PersonalizationSection() {
   }
   if (isError) {
     return (
-      <p role="alert" className="p-5 text-[14px] text-text-muted">
-        Couldn't load your personalisation. Refresh the page to try again.
-      </p>
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+        <p className="max-w-[52ch] text-[14px] text-text-muted">
+          {error instanceof Error ? error.message : "Couldn't load your personalisation."}
+        </p>
+        <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+          {isFetching ? "Trying…" : "Try again"}
+        </Button>
+      </div>
     );
   }
 

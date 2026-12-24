@@ -51,7 +51,8 @@ const plans = [
     ...PLANS.free,
     tagline: "Everything you need to start.",
     features: [
-      "AI Chat, Agents and all studios",
+      "AI Chat with file attachments",
+      "Agents and all studios",
       "Projects, planner, files and knowledge base",
       "Quick drafts and full-size pictures",
     ],
@@ -61,7 +62,6 @@ const plans = [
     tagline: "For creators who publish every week.",
     features: [
       "Everything in Free",
-      "Attach files in chat",
       "Start pictures from your own photo",
       "Three script versions at once",
       "AI upscale and background removal",
@@ -116,7 +116,7 @@ const comparisonRows = [
     pro: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}`,
     scale: `$${EXTRA_CREDITS.priceUsd} for ${EXTRA_CREDITS.credits.toLocaleString("en-US")}, past fair use`,
   },
-  { feature: "Files in chat", ...PAID_ONLY },
+  { feature: "Files in chat", free: "Yes", pro: "Yes", scale: "Yes" },
   { feature: "Your photo as a starting point", ...PAID_ONLY },
   { feature: "Three script versions at once", ...PAID_ONLY },
   { feature: "Upscale and background removal", ...PAID_ONLY },
@@ -318,13 +318,15 @@ function BillingPage() {
                     </Button>
                   ) : (
                     <FeedbackDialog
-                      title={`Early access to ${p.name}`}
-                      description="Payments aren't open yet and nothing is charged. Send a message and you'll get a reply at your account email."
-                      startWith={`I'm interested in the ${p.name} plan.`}
+                      title={`Pre-order ${p.name}`}
+                      description="Payments aren't open yet, so you pay nothing now. Tell our team you want in and we'll write to your account email when the plan opens."
+                      startWith={`I'd like to pre-order the ${p.name} plan.`}
+                      send="Send pre-order"
+                      sent="Pre-order sent. We'll write to your account email."
                     >
                       {(open) => (
                         <Button variant="outline" className="w-full" onClick={open}>
-                          Contact me about {p.name}
+                          Pre-order {p.name}
                         </Button>
                       )}
                     </FeedbackDialog>

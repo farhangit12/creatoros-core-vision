@@ -131,11 +131,11 @@ function PrivacyPage() {
             <ul className="list-disc space-y-1 pl-5">
               <li>
                 <strong className="text-foreground">Necessary</strong> — a session cookie that keeps
-                you signed in. This can't be turned off; it's required for the account features
-                you're using.
+                you signed in, and your light or dark choice until you close the tab. These can't be
+                turned off; they're required for what you're using.
               </li>
               <li>
-                <strong className="text-foreground">Preferences</strong> — local storage caching
+                <strong className="text-foreground">Preferences</strong> — local storage keeping
                 your theme choice, and whether the side panel is open, so both apply instantly on
                 your next visit. This is optional: you can accept or reject it from the cookie
                 banner shown on your first visit, or change your mind at any time by clearing your

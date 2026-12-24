@@ -9,7 +9,18 @@ const getNonce = createIsomorphicFn().server(() => cspNonceStorage.getStore());
 
 export const getRouter = () => {
   initSentryClient();
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Lists stay in memory and show at once on return, then refresh. Two seconds so data asked for
+        // while a page opens is not asked for again when it appears.
+        gcTime: 30 * 60_000,
+        staleTime: 2_000,
+        // The default of three tries keeps a broken section on its skeleton for seven seconds.
+        retry: 1,
+      },
+    },
+  });
 
   const nonce = getNonce();
 

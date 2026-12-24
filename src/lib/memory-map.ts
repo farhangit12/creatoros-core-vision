@@ -1,6 +1,6 @@
 import type { Branch } from "@/lib/memory-tree";
 
-/** Lays real notes and files out as a turning disc, and links notes that share uncommon words. */
+/** Lays real notes and files out as a web in space, and links notes that share uncommon words. */
 
 export type Dot = {
   /** Id of the note or file; a part carries its file's id. */
@@ -10,20 +10,19 @@ export type Dot = {
   kind: "memory" | "document" | "part";
   x: number;
   y: number;
-  /** Height: the more links, the higher. */
   z: number;
   links: number;
 };
-export type Hub = { name: string; count: number; x: number; y: number; r: number };
+export type Hub = { name: string; count: number; x: number; y: number; z: number };
 export type MemoryMap = { dots: Dot[]; hubs: Hub[]; links: [number, number][] };
-export type View = { yaw: number; tilt: number; zoom: number; x: number; y: number };
+export type View = { yaw: number; tilt: number; zoom: number; x: number; y: number; z: number };
 
 const COMMON = new Set(
   "about after again also always because been before being both could does doing don't down each even every from have into just know like make makes many more most much must need never only other over please really should some such than that their them then there these they thing things this those through very want wants were what when where which while with would your yours mine".split(
     " ",
   ),
 );
-const LINKS_PER_NOTE = 4;
+const LINKS_PER_NOTE = 6;
 const PARTS_PER_FILE = 40;
 const MAX_PARTS = 1200;
 
@@ -68,91 +67,103 @@ export function linkTexts(texts: string[]): [number, number][] {
 }
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+/** The web is a ball, a little flatter than it is wide. */
+const FLAT = 0.62;
+
+/** Repeatable random numbers from a text, so a note keeps its place between visits. */
+function randomFrom(text: string) {
+  let seed = 2166136261;
+  for (let i = 0; i < text.length; i++) seed = Math.imul(seed ^ text.charCodeAt(i), 16777619);
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+type Point = { x: number; y: number; z: number };
+
+function scatter(around: Point, near: number, far: number, random: () => number): Point {
+  const up = random() * 2 - 1;
+  const turn = random() * Math.PI * 2;
+  const flat = Math.sqrt(1 - up * up);
+  const out = near + (far - near) * random();
+  const p = {
+    x: around.x + Math.cos(turn) * flat * out,
+    y: around.y + Math.sin(turn) * flat * out,
+    z: around.z + up * out * FLAT,
+  };
+  const size = Math.hypot(p.x, p.y, p.z / FLAT);
+  return size > 1 ? { x: p.x / size, y: p.y / size, z: p.z / size } : p;
+}
 
 export function buildMap(branches: Branch[], partsOf: ReadonlyMap<string, number>): MemoryMap {
   const items = branches.flatMap((b, topic) => b.leaves.map((leaf) => ({ ...leaf, topic })));
-  const pairs = linkTexts(items.map((i) => i.label));
+  const links = linkTexts(items.map((i) => i.label));
   const degree = items.map(() => 0);
-  for (const [a, b] of pairs) {
+  for (const [a, b] of links) {
     degree[a]!++;
     degree[b]!++;
   }
 
-  let partsLeft = MAX_PARTS;
-  const groups = branches.map((_, topic) => {
-    // The most linked notes sit in the middle, so each topic rises to a peak.
-    const members = items
-      .map((item, index) => ({ item, index }))
-      .filter((m) => m.item.topic === topic)
-      .sort((a, b) => degree[b.index]! - degree[a.index]!);
-    const parts = members.flatMap(({ item }) => {
-      if (item.kind !== "document") return [];
-      const n = Math.min(partsOf.get(item.id) ?? 0, PARTS_PER_FILE, partsLeft);
-      partsLeft -= n;
-      return Array.from({ length: n }, () => item);
-    });
-    return { members, parts, size: Math.sqrt(members.length + parts.length + 2) };
+  const hubs = branches.map((branch, i): Hub => {
+    const turn = i * GOLDEN;
+    return {
+      name: branch.name,
+      count: branch.leaves.length,
+      x: Math.cos(turn) * 0.58,
+      y: Math.sin(turn) * 0.58,
+      z: (1 - (2 * (i + 0.5)) / branches.length) * 0.44,
+    };
   });
 
-  // Each topic gets a share of the circle that fits its size, so topics never overlap.
-  const total = groups.reduce((sum, g) => sum + g.size, 0);
-  const ring = 0.64;
-  const unit = Math.min(0.055, groups.length === 1 ? 0.3 / total : (Math.PI * ring * 0.86) / total);
-  const place: number[] = [];
+  // A dot has the same index as its item, so links need no translation.
   const dots: Dot[] = [];
-  let angle = 0;
-  const hubs = groups.map(({ members, parts, size }, topic): Hub => {
-    const share = (size / total) * Math.PI * 2;
-    const middle = angle + share / 2;
-    angle += share;
-    const r = Math.min(size * unit, 0.34);
-    const x = Math.cos(middle) * ring;
-    const y = Math.sin(middle) * ring;
-    const slots = members.length + parts.length;
-    const at = (n: number) => {
-      const far = Math.sqrt((n + 0.5) / slots) * r;
-      return { x: x + Math.cos(n * GOLDEN) * far, y: y + Math.sin(n * GOLDEN) * far };
-    };
-    members.forEach(({ item, index }, n) => {
-      place[index] = dots.length;
-      dots.push({
-        id: item.id,
-        label: item.label,
-        topic,
-        kind: item.kind,
-        ...at(n),
-        z: 0.02 + Math.min(degree[index]!, 8) * 0.03,
-        links: degree[index]!,
-      });
-    });
-    parts.forEach((file, n) =>
-      dots.push({
-        id: file.id,
-        label: file.label,
-        topic,
-        kind: "part",
-        ...at(members.length + n),
-        z: 0,
-        links: 0,
-      }),
-    );
-    return { name: branches[topic]!.name, count: members.length, x, y, r };
+  const taken: Point[] = [...hubs];
+  items.forEach((item, i) => {
+    const random = randomFrom(item.id);
+    let best: Point | undefined;
+    let most = -1;
+    // Of a few places, the emptiest: spread out, but not in rows.
+    for (let n = 0; n < 6; n++) {
+      const p = scatter(hubs[item.topic]!, 0.16, 0.62, random);
+      let room = Infinity;
+      for (const t of taken) room = Math.min(room, Math.hypot(p.x - t.x, p.y - t.y, p.z - t.z));
+      if (room > most) {
+        most = room;
+        best = p;
+      }
+    }
+    taken.push(best!);
+    dots.push({ ...item, ...best!, links: degree[i]! });
   });
-  return { dots, hubs, links: pairs.map(([a, b]) => [place[a]!, place[b]!]) };
+
+  let partsLeft = MAX_PARTS;
+  items.forEach((item, i) => {
+    if (item.kind !== "document") return;
+    const count = Math.min(partsOf.get(item.id) ?? 0, PARTS_PER_FILE, partsLeft);
+    partsLeft -= count;
+    const random = randomFrom(`${item.id} parts`);
+    for (let n = 0; n < count; n++)
+      dots.push({ ...item, ...scatter(dots[i]!, 0.06, 0.34, random), kind: "part", links: 0 });
+  });
+  return { dots, hubs, links };
 }
 
-/** A point on the disc as seen from the current view, before scaling to pixels. */
+/** A point of the web as seen from the current view, before scaling to pixels. */
 export function project(x: number, y: number, z: number, view: View) {
   const cos = Math.cos(view.yaw);
   const sin = Math.sin(view.yaw);
   const dx = x - view.x;
   const dy = y - view.y;
+  const dz = z - view.z;
   const across = dx * cos - dy * sin;
   const away = dx * sin + dy * cos;
-  const near = 1 / (1 - away * Math.cos(view.tilt) * 0.28);
+  const near = 1 / (1 - (away * Math.cos(view.tilt) + dz * Math.sin(view.tilt)) * 0.36);
   return {
     x: across * near * view.zoom,
-    y: (away * Math.sin(view.tilt) - z * Math.cos(view.tilt)) * near * view.zoom,
+    y: (away * Math.sin(view.tilt) - dz * Math.cos(view.tilt)) * near * view.zoom,
     near,
   };
 }

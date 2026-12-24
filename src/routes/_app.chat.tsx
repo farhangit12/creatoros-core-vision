@@ -80,9 +80,7 @@ import {
 } from "@/lib/server/ai/chat";
 import { getUserSettings } from "@/lib/server/settings";
 import { getCreditBalance } from "@/lib/server/credits";
-import { CREDIT_ESTIMATES, type PlanId } from "@/lib/credits";
-import { hasFeature } from "@/lib/plan-features";
-import { PaidFeature } from "@/components/app/paid-feature-gate";
+import { CREDIT_ESTIMATES } from "@/lib/credits";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
@@ -237,8 +235,6 @@ function ChatPageImpl() {
     queryKey: ["credit-balance"],
     queryFn: () => getCreditBalanceFn(),
   });
-  const planId = (creditAccount?.planId as PlanId | undefined) ?? "free";
-  const canAttach = hasFeature(planId, "chat.attachments");
   const insufficientCredits =
     creditAccount !== undefined && creditAccount.available < CREDIT_ESTIMATES.chat.typical;
   useEffect(() => {
@@ -530,15 +526,17 @@ function ChatPageImpl() {
       ]);
 
       try {
-        const signature = await getAttachmentSignatureFn();
+        const signature = await getAttachmentSignatureFn({ data: { mimeType: file.type } });
         const result = await uploadFileToCloudinary(file, signature, () => {});
         setPendingAttachments((prev) =>
           prev.map((a) =>
             a.localId === localId ? { ...a, url: result.url, uploading: false } : a,
           ),
         );
-      } catch {
-        toast.error(`Couldn't upload ${file.name}.`);
+      } catch (error) {
+        toast.error(`Couldn't upload "${file.name}"`, {
+          description: error instanceof Error ? error.message : undefined,
+        });
         setPendingAttachments((prev) => prev.filter((a) => a.localId !== localId));
       }
     }
@@ -881,17 +879,15 @@ function ChatPageImpl() {
               }}
             />
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <PaidFeature enabled={canAttach}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-text-muted hover:text-foreground"
-                  onClick={() => fileInputRef.current?.click()}
-                  aria-label="Attach files"
-                >
-                  <Paperclip className="size-4" />
-                </Button>
-              </PaidFeature>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-text-muted hover:text-foreground"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Attach files"
+              >
+                <Paperclip className="size-4" />
+              </Button>
               <Select value={toneValue} onValueChange={setToneValue}>
                 <SelectTrigger aria-label="Tone" className="w-[150px]">
                   <SelectValue />

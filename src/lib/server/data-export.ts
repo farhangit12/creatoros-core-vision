@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { isMissingTable } from "@/lib/server/personalization";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -80,7 +81,12 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
       .select()
       .from(userPersonalization)
       .where(eq(userPersonalization.userId, userId))
-      .limit(ROW_LIMIT),
+      .limit(ROW_LIMIT)
+      // No table means nothing was saved; the rest of the export must still arrive.
+      .catch((error: unknown) => {
+        if (isMissingTable(error)) return [];
+        throw error;
+      }),
     creditHistory: db
       .select()
       .from(creditLedger)

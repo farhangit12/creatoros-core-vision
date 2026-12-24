@@ -31,7 +31,7 @@ TanStack Start (React) + Vite · Nitro preset `vercel` (Node runtime) · better-
 
 ## Locked scope (carried over from the previous CLAUDE.md)
 
-The nav (`src/lib/navigation.ts`) intentionally excludes Video Studio, Repurpose, Templates, Brand Kit, Automation, Analytics, a standalone Notifications page and a standalone Upcoming page; their routes show "Not available yet". README/AGENTS-style module lists are stale — do not re-add these from them. AI Memory, Knowledge Base and Agents are in scope (owner-approved 2026-12-13). Billing is an Account-group destination (Free/Pro/Scale). Notifications live as a topbar dropdown. The dashboard has no "Upcoming content" section. The redesign may *surface* unbuilt modules as muted "Soon" items but must not fake them.
+The nav (`src/lib/navigation.ts`) intentionally excludes Video Studio, Repurpose, Templates, Brand Kit, Automation, a standalone Notifications page and a standalone Upcoming page; their routes show "Not available yet". README/AGENTS-style module lists are stale — do not re-add these from them. AI Memory, Knowledge Base and Agents are in scope (owner-approved 2026-12-13). Billing is an Account-group destination (Free/Pro/Scale). Notifications live as a topbar dropdown. Home (`/dashboard`) is only a greeting, the command bar and shortcuts; numbers and recent work are in Analytics (owner, 2026-12-24). The redesign may *surface* unbuilt modules as muted "Soon" items but must not fake them.
 
 ## Commands
 
@@ -47,8 +47,8 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 
 ## Current state (as of 2026-12-23; from `docs/BUILD-HISTORY.md`, not re-verified end to end)
 
-- **Working:** landing, auth (email/password, Google, email verification, TOTP 2FA), dashboard, Chat (streaming, real Stop), Script / Image / Thumbnail Studio, Library, Files, Content Planner, Projects, AI Memory, Knowledge Base, Agents, AI Usage, Billing (credit ledger, Polar), Settings (incl. data export), Profile, feedback + `/help`, CSP/security headers, audit log, structured logger + Sentry, DB-backed rate limits, `/api/health`.
-- **"Not available yet" placeholders:** Analytics, Video Studio, Templates, Repurpose, Brand Kit, Automation, Upcoming, Notifications page.
+- **Working:** landing, auth (email/password, Google, email verification, TOTP 2FA), Home, Analytics, Chat (streaming, real Stop), Script / Image / Thumbnail Studio, Library, Files, Content Planner, Projects, AI Memory, Knowledge Base, Agents, AI Usage, Billing (credit ledger, Polar), Settings (incl. data export), Profile, feedback + `/help`, CSP/security headers, audit log, structured logger + Sentry, DB-backed rate limits, `/api/health`.
+- **"Not available yet" placeholders:** Video Studio, Templates, Repurpose, Brand Kit, Automation, Upcoming, Notifications page.
 - **Tests:** unit tests (`npm test`), database tests (`npm run test:db`), page-size and accessibility checks. All run in CI.
 - **Not confirmed live:** real embeddings, streaming on Vercel, data export, shared rate limit, agent runs, Google login on better-auth 1.7.30.
 - **Frontend redesign ("Glass Peak"):** step 1 is built on `claude/frontend-phase1`, not merged: colours, left panel, page icons, command bar, dashboard, landing hero. Per-studio panels, the AI Memory tree and the other pages are not built. Rules: `docs/DESIGN-RULES.md`; placement: `docs/FRONTEND-HANDOFF.md`.

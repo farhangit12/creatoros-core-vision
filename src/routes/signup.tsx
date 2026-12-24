@@ -236,7 +236,7 @@ function SignupPage() {
             id="terms"
             aria-label="I agree to the Terms of Service and Privacy Policy."
             checked={agreed}
-            onCheckedChange={(v) => setAgreed(v === true)}
+            onChange={(e) => setAgreed(e.target.checked)}
             className="mt-0.5"
           />
           <p className="text-[13px] leading-relaxed text-text-muted">

@@ -51,9 +51,12 @@ type Row = {
 export function CommandBar({
   compact,
   cornered = false,
+  home,
   shortcutEnabled,
   panelSpace,
 }: {
+  /** On Home the bar is the centre of the page; everywhere else it waits at the bottom. */
+  home: boolean;
   compact: boolean;
   /** Small button in the corner, clear of long content. */
   cornered?: boolean;
@@ -117,16 +120,15 @@ export function CommandBar({
     const { command, brief } = readBrief(typed);
     const { targets, sure } = typed
       ? matchCommand(command)
-      : { targets: TARGETS.slice(), sure: true };
+      : { targets: TARGETS.filter((t) => t.to !== pathname), sure: true };
     const list: Row[] = targets.map((t) => {
-      const place = t.hint === "Soon" ? "Analytics" : t.hint;
       const filled = brief && t.to.endsWith("-studio") ? brief : null;
       return {
         key: t.id,
         icon: ArrowRight,
         label: filled ? `${t.label}: ${filled.topic}` : t.label,
         hint: (filled && briefSummary(filled)) || t.hint,
-        place,
+        place: t.hint,
         go: () =>
           void navigate({
             to: t.to,
@@ -167,7 +169,7 @@ export function CommandBar({
       });
     }
     return list;
-  }, [query, projects, files, navigate]);
+  }, [query, projects, files, navigate, pathname]);
 
   const close = () => {
     setOpen(false);
@@ -204,7 +206,7 @@ export function CommandBar({
           "pointer-events-none fixed inset-x-3 z-40 mx-auto flex max-w-[640px] flex-col items-center gap-2 lg:left-[var(--panel-space)]",
           // On phones the open box moves to the top, clear of the keyboard.
           open ? "bottom-3 max-md:bottom-auto max-md:top-3 max-md:flex-col-reverse" : "bottom-3",
-          "lg:bottom-5",
+          home ? "home-bar" : "lg:bottom-5",
         )}
       >
         {showUndo ? (
@@ -271,7 +273,15 @@ export function CommandBar({
             <Search className="size-[18px]" />
           </button>
         ) : (
-          <div className="command-box pointer-events-auto flex h-[60px] w-full items-center gap-3 rounded-full bg-popover pl-5 pr-2.5">
+          <div className="command-box pointer-events-auto relative flex h-[60px] w-full items-center gap-3 rounded-full bg-popover pl-5 pr-2.5">
+            {home ? (
+              // The workspace grows out of the bar, and shrinks back into it.
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 rounded-full"
+                style={{ viewTransitionName: "workspace" }}
+              />
+            ) : null}
             <Search className="size-[18px] shrink-0 text-text-muted" aria-hidden="true" />
             <input
               ref={inputRef}

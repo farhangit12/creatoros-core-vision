@@ -32,8 +32,10 @@ export function useReferenceImage() {
     try {
       const result = await uploadFileToCloudinary(file, await getSignatureFn(), () => {});
       setUrl(result.url);
-    } catch {
-      toast.error("Couldn't upload that reference image. Try again.");
+    } catch (error) {
+      toast.error("Couldn't upload that reference image.", {
+        description: error instanceof Error ? error.message : undefined,
+      });
       setPreview(null);
     } finally {
       setUploading(false);

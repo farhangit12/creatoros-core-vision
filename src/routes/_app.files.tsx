@@ -267,7 +267,9 @@ function FilesPage() {
     ]);
 
     try {
-      const signature = await getUploadSignatureFn({ data: { size: file.size } });
+      const signature = await getUploadSignatureFn({
+        data: { size: file.size, mimeType: file.type },
+      });
       const result = await uploadFileToCloudinary(file, signature, (percent) => {
         setUploads((prev) =>
           prev.map((u) => (u.id === uploadId ? { ...u, progress: percent } : u)),
@@ -875,11 +877,7 @@ function FileCard({
         </button>
       </div>
       <label className="absolute left-2 top-2 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-popover pointer-coarse:size-11">
-        <Checkbox
-          aria-label={`Select ${file.name}`}
-          checked={selected}
-          onCheckedChange={onToggleSelect}
-        />
+        <Checkbox aria-label={`Select ${file.name}`} checked={selected} onChange={onToggleSelect} />
       </label>
       <div className="absolute right-2 top-2 z-20 rounded-full bg-popover">
         <FileMenu
@@ -925,11 +923,7 @@ function FileRow({
       )}
     >
       <label className="relative z-20 -ml-2 grid size-9 shrink-0 cursor-pointer place-items-center pointer-coarse:size-11">
-        <Checkbox
-          aria-label={`Select ${file.name}`}
-          checked={selected}
-          onCheckedChange={onToggleSelect}
-        />
+        <Checkbox aria-label={`Select ${file.name}`} checked={selected} onChange={onToggleSelect} />
       </label>
       <Icon className="size-4 shrink-0 text-text-muted" />
       <button

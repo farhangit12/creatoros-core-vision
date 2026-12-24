@@ -568,7 +568,9 @@ function ProjectDetailPage() {
     }
     setUploading(true);
     try {
-      const signature = await getUploadSignatureFn({ data: { size: file.size } });
+      const signature = await getUploadSignatureFn({
+        data: { size: file.size, mimeType: file.type },
+      });
       const result = await uploadFileToCloudinary(file, signature, () => {});
       await createFileRecordFn({
         data: {

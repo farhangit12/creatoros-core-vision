@@ -820,3 +820,13 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 
 - The tree drawing became a map you can turn, tilt and zoom, from the owner's two reference pictures. No new package, no AI call, no database change.
 - The browser's own slider and progress bar replaced two Radix packages, and the unused `command.tsx` (with `cmdk`) is gone. That paid for the map: total JavaScript is still under 435 KB.
+
+## Home, Analytics and fixes on the owner's 10 points (branch `claude/home-and-fixes`)
+
+- **Uploads failed everywhere:** the check for who owns an upload (added 2026-12-23) reads the folder in the file's address, and Cloudinary accounts with "dynamic folders" leave a plain `folder` out of it. The app now signs the full name (`public_id`). Reproduced and fixed against a stand-in for Cloudinary, not the real account.
+- **Chat attachments** are on every plan again.
+- **Theme:** one place changes it (`src/lib/use-theme.ts`). Before, Settings, the app frame and the cookie notice could each put an older theme back.
+- **Personalisation:** when its table is missing, the page says so with a "Try again" button, and the data export still works.
+- **Speed:** a page's data is asked for when its link is pointed at (`src/lib/warm-page.ts`), and kept for 30 minutes.
+- **Home and Analytics:** see `docs/DESIGN-RULES.md`, section 5. Library is one list (`src/lib/library.ts`).
+- **AI Memory** is a web in space instead of a flat disc. No new package.

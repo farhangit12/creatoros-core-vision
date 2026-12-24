@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { applyTheme, THEME_STORAGE_KEY } from "@/lib/theme";
+import { applyTheme, THEME_STORAGE_KEY, themeNow } from "@/lib/theme";
 import { getCookieConsent, setCookieConsent, type CookieConsentChoice } from "@/lib/cookie-consent";
 
 /**
@@ -33,9 +33,9 @@ export function CookieNotice() {
         // Best-effort.
       }
     } else {
-      // Re-cache whatever theme is currently applied now that it's allowed to persist.
-      const isLight = document.documentElement.classList.contains("light");
-      applyTheme(isLight ? "light" : "dark");
+      // Keep the theme already chosen, now that it may outlast this tab.
+      const theme = themeNow();
+      if (theme) applyTheme(theme);
     }
     setDecided(true);
   }
