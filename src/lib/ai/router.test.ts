@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProviderHttpError } from "./providers/types";
 
 const h = vi.hoisted(() => ({
@@ -66,7 +66,7 @@ describe("generateText routing", () => {
     });
 
     h.last.generate.mockRejectedValueOnce(new FreshError("none free", 404));
-    await expect(generate("chat", { prompt: "hi" })).rejects.toThrow(
+    await expect(generate("chat", { prompt: "hi" }, undefined, undefined, false)).rejects.toThrow(
       /limited.*also limited.*none free/,
     );
   });
@@ -97,6 +97,66 @@ describe("generateText routing", () => {
     h.primary.generate.mockRejectedValue(new ProviderHttpError("bad", 400));
     await expect(generateText("chat", { prompt: "hi" })).rejects.toThrow("bad");
     expect(h.fallback.generate).not.toHaveBeenCalled();
+  });
+});
+
+describe("generateText waiting in line", () => {
+  beforeEach(() => {
+    for (const provider of [h.primary, h.fallback, h.last]) provider.generate.mockReset();
+    vi.resetModules();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const setup = async () => {
+    const { ProviderHttpError: FreshError } = await import("./providers/types");
+    const { generateText: generate } = await import("./router");
+    const busy = (seconds: string) =>
+      new FreshError("limited", 429, new Headers({ "retry-after": seconds }));
+    for (const provider of [h.fallback, h.last]) provider.generate.mockRejectedValue(busy("20"));
+    return { generate, busy, FreshError };
+  };
+
+  it("waits as long as the AI asks, says so, and then answers", async () => {
+    const { generate, busy } = await setup();
+    h.primary.generate.mockRejectedValueOnce(busy("7")).mockResolvedValue(ok("a"));
+    const onBusy = vi.fn();
+    const reply = generate("chat", { prompt: "hi" }, undefined, undefined, onBusy);
+    await vi.advanceTimersByTimeAsync(6_900);
+    expect(onBusy).toHaveBeenCalledTimes(1);
+    expect(h.primary.generate).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await reply).toMatchObject({ provider: "primary", fellBack: false });
+  });
+
+  it("gives up after three tries", async () => {
+    const { generate, busy } = await setup();
+    h.primary.generate.mockRejectedValue(busy("2"));
+    const reply = expect(generate("chat", { prompt: "hi" })).rejects.toThrow("limited");
+    await vi.advanceTimersByTimeAsync(10_000);
+    await reply;
+    expect(h.primary.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it("doesn't wait when the wait would be long", async () => {
+    const { generate, busy } = await setup();
+    for (const provider of [h.primary, h.fallback, h.last])
+      provider.generate.mockRejectedValue(busy("50"));
+    await expect(generate("chat", { prompt: "hi" })).rejects.toThrow("limited");
+    expect(h.primary.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops waiting when the person presses Stop", async () => {
+    const { generate, busy } = await setup();
+    h.primary.generate.mockRejectedValue(busy("7"));
+    const stop = new AbortController();
+    const reply = expect(generate("chat", { prompt: "hi", signal: stop.signal })).rejects.toThrow(
+      "Generation stopped.",
+    );
+    await vi.advanceTimersByTimeAsync(1_000);
+    stop.abort();
+    await reply;
+    expect(h.primary.generate).toHaveBeenCalledTimes(1);
   });
 });
 

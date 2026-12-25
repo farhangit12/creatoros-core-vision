@@ -6,7 +6,9 @@ import {
   type ImageProviderResult,
 } from "../types";
 import { imageDimensions } from "../../image-size";
-import { UserError } from "@/lib/errors";
+import { DAILY_AI_LIMIT_MESSAGE, UserError } from "@/lib/errors";
+import { isDailyLimitMessage } from "@/lib/server/free-limits";
+import { busyPause, waitInLine } from "../../busy";
 import { isOwnCloudinaryUrl, uploadImageToCloudinary } from "@/lib/server/files-storage";
 
 /**
@@ -153,12 +155,27 @@ async function runFluxKlein(params: {
         ? "Image generation is temporarily unavailable (a provider credentials issue on our side, not something you did). Try again shortly, or let support know if it persists."
         : (json.errors?.[0]?.message ??
           `Cloudflare Workers AI request failed with status ${response.status}.`);
-    throw new ProviderHttpError(message, response.status);
+    if (isDailyLimitMessage(message)) throw new UserError(DAILY_AI_LIMIT_MESSAGE);
+    throw new ProviderHttpError(message, response.status, response.headers);
   }
   if (!json.result?.image) {
     throw new Error("Cloudflare Workers AI returned no image data.");
   }
   return Buffer.from(json.result.image, "base64");
+}
+
+/** Waits and tries again when the image service is busy. */
+async function runWhenFree(params: Parameters<typeof runFluxKlein>[0]): Promise<Buffer> {
+  const startedAt = Date.now();
+  for (let round = 1; ; round++) {
+    try {
+      return await runFluxKlein(params);
+    } catch (error) {
+      const pause = busyPause([error], round, startedAt);
+      if (pause === null) throw error;
+      await waitInLine(pause);
+    }
+  }
 }
 
 async function generateOne(
@@ -168,7 +185,7 @@ async function generateOne(
   variantIndex: number,
   sourceImage: SourceImage | undefined,
 ): Promise<ImageProviderAsset> {
-  const imageBytes = await runFluxKlein({ prompt, ...dimensions, sourceImage });
+  const imageBytes = await runWhenFree({ prompt, ...dimensions, sourceImage });
   // Klein returns JPEG bytes regardless of the base64 field being named
   // "image" -- verified live via magic-byte inspection (ffd8ff... = JPEG).
   const uploaded = await uploadImageToCloudinary(imageBytes, "image/jpeg", CLOUDINARY_FOLDER);

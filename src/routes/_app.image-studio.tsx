@@ -128,7 +128,7 @@ function ImageStudioPage() {
   // downgrade.
   const [count, setCount] = useState<(typeof counts)[number]>(1);
 
-  const [quality, setQuality] = useState<ImageQuality>("full");
+  const [quality, setQuality] = useState<ImageQuality>("draft");
   // Whether the pictures on screen are drafts, whatever the option says now.
   const [showingDrafts, setShowingDrafts] = useState(false);
 
@@ -462,7 +462,7 @@ function ImageStudioPage() {
             }
           >
             <ChipGroup
-              options={["Full size", "Draft"]}
+              options={["Draft", "Full size"]}
               value={quality === "draft" ? "Draft" : "Full size"}
               onChange={(v) => setQuality(v === "Draft" ? "draft" : "full")}
             />

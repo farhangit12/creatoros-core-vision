@@ -7,6 +7,13 @@ vi.mock("@/lib/server/files-storage", () => ({
 }));
 import { cloudflareImageProvider } from "./cloudflare";
 
+const request = {
+  operation: "image.generate",
+  model: "m",
+  prompt: "a desk",
+  count: 1,
+  aspectRatio: "1:1",
+} as const;
 const fetched: string[] = [];
 const forms: FormData[] = [];
 beforeEach(() => {
@@ -55,4 +62,34 @@ it("makes drafts at 512 px", async () => {
   });
   expect(forms).toHaveLength(2);
   expect([forms[0]?.get("width"), forms[0]?.get("height")]).toEqual(["512", "288"]);
+});
+
+it("waits and tries again when the image service is busy", async () => {
+  vi.useFakeTimers();
+  let calls = 0;
+  vi.stubGlobal("fetch", async () =>
+    ++calls === 1
+      ? Response.json(
+          { success: false, errors: [{ message: "Capacity exceeded" }] },
+          { status: 429 },
+        )
+      : Response.json({ success: true, result: { image: "aGk=" } }),
+  );
+  const made = cloudflareImageProvider.generate(request);
+  await vi.advanceTimersByTimeAsync(5_000);
+  expect((await made).assets).toHaveLength(1);
+  expect(calls).toBe(2);
+  vi.useRealTimers();
+});
+
+it("says so, without waiting, when today's allowance is used up", async () => {
+  const fetchMock = vi.fn(async () =>
+    Response.json(
+      { success: false, errors: [{ message: "you have used up your daily free allocation" }] },
+      { status: 429 },
+    ),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  await expect(cloudflareImageProvider.generate(request)).rejects.toThrow("Try again tomorrow");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

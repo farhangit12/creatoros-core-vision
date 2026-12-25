@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
   assertOwnedConversation,
+  loadOwnedAsset,
   recordFailedGeneration,
   toDbGeneration,
   toSerializableGeneration,
@@ -50,6 +51,9 @@ const generateThumbnailSchema = z
     platform: z.string().trim().max(60).optional(),
     conversationId: z.string().min(1).optional(),
     referenceImageUrl: z.string().url().optional(),
+    quality: z.enum(["draft", "full"]).default("full"),
+    /** Makes this earlier thumbnail (a draft) in full size. Works on every plan. */
+    fromAssetId: z.string().min(1).max(100).optional(),
   })
   .strict();
 
@@ -71,10 +75,12 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
     if (requestedCount > batchLimit) {
       throw new BatchLimitExceededError(batchLimit, requestedCount);
     }
+    const draftUrl = data.fromAssetId && (await loadOwnedAsset(userId, data.fromAssetId)).url;
     const cost = imageCost({
       kind: "thumbnail",
       aspectRatio: data.aspectRatio,
-      hasReference: Boolean(data.referenceImageUrl),
+      quality: data.quality,
+      hasReference: Boolean(draftUrl || data.referenceImageUrl),
       count: requestedCount,
     });
     await assertImageCapacity(planId);
@@ -102,6 +108,7 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
           const result = await generateThumbnails({
             userId,
             ...input,
+            ...(draftUrl ? { referenceImageUrl: draftUrl } : {}),
             ...(conversationId !== undefined ? { conversationId } : {}),
           });
           await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));

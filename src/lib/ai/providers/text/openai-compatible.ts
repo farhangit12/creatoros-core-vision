@@ -124,6 +124,7 @@ export function createOpenAiCompatibleProvider(config: {
         throw new ProviderHttpError(
           errorMessage || `${label} request failed with status ${response.status}.`,
           response.status,
+          response.headers,
         );
       }
       const choice = json.choices?.[0];

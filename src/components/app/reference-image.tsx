@@ -5,6 +5,7 @@ import { Loader2, UploadCloud, X } from "lucide-react";
 import { Field } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { getReferenceImageUploadSignature } from "@/lib/server/ai/image-studio";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,8 @@ export function useReferenceImage() {
   const [uploading, setUploading] = useState(false);
   const getSignatureFn = useServerFn(getReferenceImageUploadSignature);
 
-  async function upload(file: File) {
+  async function upload(picked: File) {
+    const file = await shrinkPhoto(picked, 1536);
     if (!ALLOWED_REFERENCE_MIME_TYPES.has(file.type)) {
       toast.error("Reference image must be JPEG, PNG, or WebP.");
       return;

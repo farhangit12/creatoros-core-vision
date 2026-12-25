@@ -16,6 +16,8 @@ export interface ChatParams {
   model?: string;
   /** When set, the reply is streamed chunk by chunk through this callback. */
   onDelta?: (text: string) => void;
+  /** Called when the AI is busy and the message waits its turn. */
+  onBusy?: () => void;
   /** Aborting it cancels the model call (see GenerationCancelledError). */
   signal?: AbortSignal;
 }
@@ -50,6 +52,7 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
       },
       params.model,
       params.onDelta,
+      params.onBusy,
     );
     const message: ChatMessage = { role: "assistant", content: routed.result.content };
     const completed = usageLogger.complete(generation.id, {

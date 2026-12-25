@@ -423,6 +423,12 @@ function ScriptStudioPage() {
     );
   }
 
+  const newScript = (
+    <Button variant="ghost" onClick={startNew}>
+      New script
+    </Button>
+  );
+
   return (
     <div className="space-y-8">
       <PagePanel title="Script options">
@@ -525,17 +531,10 @@ function ScriptStudioPage() {
 
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-[28px] font-medium tracking-[-0.03em] sm:text-[32px]">Script Studio</h1>
-        <div className="flex items-center gap-2">
-          {hasGenerated ? (
-            <Button variant="ghost" onClick={startNew} disabled={generateMutation.isPending}>
-              New script
-            </Button>
-          ) : null}
-          <PagePanelButton>
-            <SlidersHorizontal />
-            Options
-          </PagePanelButton>
-        </div>
+        <PagePanelButton>
+          <SlidersHorizontal />
+          Options
+        </PagePanelButton>
       </header>
 
       <Composer
@@ -580,7 +579,7 @@ function ScriptStudioPage() {
         <>
           {scriptOptions.length > 1 ? (
             <section>
-              <SectionLabel>Choose a version</SectionLabel>
+              <SectionLabel aside={newScript}>Choose a version</SectionLabel>
               <div className="grid gap-4 md:grid-cols-3">
                 {scriptOptions.map((option) => (
                   <OptionCard
@@ -605,6 +604,9 @@ function ScriptStudioPage() {
             </section>
           ) : null}
 
+          {scriptOptions.length === 1 ? (
+            <SectionLabel aside={newScript}>Your script</SectionLabel>
+          ) : null}
           {selected ? (
             <section aria-label="Editor" className="rounded-3xl bg-surface">
               <div className="flex items-center gap-3 px-4 pt-4 sm:px-6">

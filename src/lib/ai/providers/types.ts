@@ -56,11 +56,15 @@ export interface TextProvider {
  */
 export class ProviderHttpError extends Error {
   status: number;
+  /** How long the provider asked us to wait, when it said. */
+  retryAfterMs: number | undefined;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, headers?: Headers) {
     super(message);
     this.name = "ProviderHttpError";
     this.status = status;
+    const seconds = Number(headers?.get("retry-after"));
+    this.retryAfterMs = seconds > 0 ? seconds * 1_000 : undefined;
   }
 }
 

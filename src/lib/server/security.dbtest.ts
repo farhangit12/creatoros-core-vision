@@ -47,6 +47,7 @@ import { getChatAttachmentUploadSignature } from "./ai/chat";
 import { getAnalytics } from "./analytics";
 import { clearStudioCreations, listStudioCreations } from "./ai/history";
 import { createImageVariationAction } from "./ai/image-studio";
+import { generateThumbnailAction } from "./ai/thumbnail-studio";
 import { submitFeedback } from "./feedback";
 import {
   createFileRecord,
@@ -523,6 +524,24 @@ describe("credits and limits", () => {
     await expect(vary(3)).rejects.toThrow("up to 2 at a time");
     h.userId = attacker;
     await expect(vary(1)).rejects.toThrow("Source asset not found.");
+  });
+
+  it("makes only your own thumbnail draft in full size", async () => {
+    await account(200);
+    h.userId = owner;
+    const generationId = (await generation()).generation.id;
+    const assetId = id();
+    await db.insert(s.aiAssets).values({
+      id: assetId,
+      userId: owner,
+      generationId,
+      assetType: "thumbnail",
+      url: "https://x.test/a",
+    });
+    h.userId = attacker;
+    await expect(
+      generateThumbnailAction({ data: { topic: "t", aspectRatio: "16:9", fromAssetId: assetId } }),
+    ).rejects.toThrow("Source asset not found.");
   });
 
   it("limits feedback emails per user per day", async () => {

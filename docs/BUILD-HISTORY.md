@@ -847,3 +847,17 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 
 - The rolling clouds looked cut out against the sky, floated in mid-air on scroll and hid the mountain on wide screens. They are gone, with their four pictures (30 to 50 KB each).
 - The mountain sits higher on wide screens and rises until its slopes fill both sides of the page.
+
+## What a new user runs into (branch `claude/new-user-fixes`, 2026-12-25)
+
+Ten problems found by walking through the app as a new user on a phone. No database change, no paid service, no new package.
+
+- **Sign-up:** Google only, on the page and on the server, while the app can't email people (`src/lib/email-delivery.ts`). Existing email accounts still sign in. The reset page says what works instead, and changing the email address is off.
+- **Ended session:** one "Sign in again" window for every page (`src/start.ts`), and signing in returns to the same page. The return address only accepts pages of this app (`src/lib/return-path.ts`).
+- **Drafts:** text in Chat and the studios, and the open script with its edits, stay on the device per person for a week, and go on sign-out (`src/lib/drafts.ts`).
+- **Accounts without a password** can be deleted (type DELETE; the sign-in must be less than a day old) and no longer see a two-factor setup they can't finish.
+- **Settings > Notifications** is gone: nothing ever sent them. The four database columns stay.
+- **Times and lengths:** reset times are in the reader's own time, or "in about 5 hours" in messages from the server. Long-form starts at 8–12 minutes.
+- **Pictures and thumbnails start as drafts** (one tile, 2 credits). "Make full size" works on every plan. A draft made full size costs more in total than going straight to full size.
+- **Busy AI:** up to three tries within 30 seconds, waiting as long as the service asks (`src/lib/ai/busy.ts`). Chat says "You're in line". Credits are held once.
+- **Photos over 1 MB** are made smaller in the browser, to 2560 px (`src/lib/shrink-photo.ts`). This also removes the place they were taken.

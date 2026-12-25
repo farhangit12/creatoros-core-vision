@@ -36,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_FILE_SIZE_BYTES, formatFileSize } from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import {
   Select,
   SelectContent,
@@ -223,6 +224,7 @@ function ChatPageImpl() {
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [visuallyStopped, setVisuallyStopped] = useState(false);
+  const [inLine, setInLine] = useState(false);
   const stoppedRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const [toneValue, setToneValue] = useState<string>(tones[0]!);
@@ -344,6 +346,7 @@ function ChatPageImpl() {
       // Streams the reply into a live assistant bubble; falls back to the
       // plain server call only if the stream endpoint doesn't exist.
       stoppedRef.current = false;
+      setInLine(false);
       const controller = new AbortController();
       abortRef.current = controller;
       return streamChatMessage(
@@ -356,6 +359,7 @@ function ChatPageImpl() {
           ]);
         },
         controller.signal,
+        () => setInLine(true),
       ).catch((error) => {
         if (error instanceof ChatStreamUnavailableError) return sendMessageFn({ data: vars });
         throw error;
@@ -517,7 +521,8 @@ function ChatPageImpl() {
       return;
     }
 
-    for (const file of files) {
+    for (const picked of files) {
+      const file = await shrinkPhoto(picked);
       if (!CHAT_ATTACHMENT_MIME_TYPES.includes(file.type)) {
         toast.error(`${file.name}: unsupported file type.`);
         continue;
@@ -825,7 +830,13 @@ function ChatPageImpl() {
           )}
           {isGenerating && !messages.some((m) => m.id === STREAMING_ID) ? (
             <div className="max-w-[85%] space-y-2">
-              <GeneratingState label="CreatorOS is thinking" />
+              <GeneratingState
+                label={
+                  inLine
+                    ? "Busy right now. You're in line and it starts by itself"
+                    : "CreatorOS is thinking"
+                }
+              />
               <div className="space-y-1.5">
                 <WireLineLocal className="h-2.5 w-full" />
                 <WireLineLocal className="h-2.5 w-4/5" />

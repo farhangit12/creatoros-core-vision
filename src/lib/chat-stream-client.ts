@@ -13,6 +13,7 @@ export interface ChatStreamInput {
 
 type StreamEvent =
   | { type: "delta"; text: string }
+  | { type: "waiting" }
   | { type: "done"; conversationId: string; usedBackup?: boolean }
   | { type: "error"; message: string };
 
@@ -23,6 +24,7 @@ export async function streamChatMessage(
   input: ChatStreamInput,
   onText: (fullTextSoFar: string) => void,
   signal?: AbortSignal,
+  onWaiting?: () => void,
 ): Promise<{ conversationId: string; usedBackup: boolean }> {
   const response = await fetch("/api/chat/stream", {
     method: "POST",
@@ -64,6 +66,8 @@ export async function streamChatMessage(
       if (event.type === "delta") {
         text += event.text;
         onText(text);
+      } else if (event.type === "waiting") {
+        onWaiting?.();
       } else if (event.type === "error") {
         throw new Error(event.message);
       } else {

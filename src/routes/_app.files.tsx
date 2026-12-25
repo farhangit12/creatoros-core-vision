@@ -73,6 +73,7 @@ import {
   type FileKind,
 } from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import {
   createFileRecord,
   deleteFile,
@@ -247,7 +248,8 @@ function FilesPage() {
     setSelected((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
   }
 
-  async function uploadOne(file: File) {
+  async function uploadOne(picked: File) {
+    const file = await shrinkPhoto(picked);
     const classification = classifyMimeType(file.type);
     if (!classification) {
       toast.error(`"${file.name}" isn't a supported file type.`);
@@ -359,7 +361,8 @@ function FilesPage() {
               : "Drop files here to upload"}
         </p>
         <p className="text-[13px] text-text-muted">
-          Images, video, audio, PDF/docs · up to {formatFileSize(MAX_FILE_SIZE_BYTES)}
+          Images, video, audio, PDF/docs · up to {formatFileSize(MAX_FILE_SIZE_BYTES)}. Large photos
+          are made smaller to save your space.
         </p>
       </div>
 

@@ -10,6 +10,7 @@ import { runChatTurn, sendMessageSchema } from "./chat";
  * the reply is streamed as server-sent events (text/event-stream, which Vercel
  * does not compress or buffer), one JSON payload per `data:` line:
  *   {"type":"delta","text":"..."} ... then {"type":"done","conversationId":"...","usedBackup":false}
+ *   {"type":"waiting"} may come first: the AI is busy and the message waits its turn.
  *   or {"type":"error","message":"..."} (also if it fails before any text).
  * Deny by default: signed-in user required; the user is derived from the
  * session, never from the body.
@@ -67,6 +68,7 @@ export async function handleChatStream(request: Request, requestId: string): Pro
           parsed.data,
           (text) => send({ type: "delta", text }),
           abort.signal,
+          () => send({ type: "waiting" }),
         );
         send({
           type: "done",

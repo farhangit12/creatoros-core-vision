@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -427,10 +427,21 @@ export function AiNotice({ className }: { className?: string }) {
 }
 
 export function GeneratingState({ label = "Generating" }: { label?: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 15_000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
-    <div className="flex items-center gap-2.5 rounded-2xl bg-surface px-4 py-3 text-[14px] text-text-muted">
-      <Loader2 className="size-4 animate-spin text-accent-brand" />
-      <span>{label}…</span>
+    <div
+      role="status"
+      className="flex items-center gap-2.5 rounded-2xl bg-surface px-4 py-3 text-[14px] text-text-muted"
+    >
+      <Loader2 className="size-4 shrink-0 animate-spin text-accent-brand" />
+      <span>
+        {label}…
+        {slow ? " This takes longer when many people use it. It keeps trying by itself." : null}
+      </span>
     </div>
   );
 }

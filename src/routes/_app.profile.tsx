@@ -31,6 +31,7 @@ import {
   updateUserProfile,
 } from "@/lib/server/settings";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { toAvatarUrl } from "@/lib/files";
 
 const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -207,7 +208,8 @@ function ProfilePage() {
   const [removingAvatar, setRemovingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAvatarFile = async (file: File) => {
+  const handleAvatarFile = async (picked: File) => {
+    const file = await shrinkPhoto(picked, 1024);
     if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
       toast.error("Avatar must be a JPEG, PNG or WebP image.");
       return;
