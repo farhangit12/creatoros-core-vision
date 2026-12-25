@@ -16,6 +16,7 @@ import {
 import { allPages } from "@/lib/all-pages";
 import { listFiles } from "@/lib/server/files";
 import { listProjects } from "@/lib/server/projects";
+import { ModelsButton } from "@/components/app/models-button";
 import { briefSummary, readBrief, type Brief } from "@/lib/brief";
 import { matchCommand, matchNames, OPEN_EVENT, openCommandBar, TARGETS } from "@/lib/intent";
 import { cn } from "@/lib/utils";
@@ -209,6 +210,7 @@ export function CommandBar({
           home ? "home-bar" : "lg:bottom-5",
         )}
       >
+        {home && !open ? <ModelsButton /> : null}
         {showUndo ? (
           <div
             role="status"
@@ -266,19 +268,19 @@ export function CommandBar({
             onClick={openCommandBar}
             aria-label="Open command bar"
             className={cn(
-              "pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-xl bg-popover text-foreground shadow-floating ring-1 ring-border transition-colors hover:bg-surface-2",
+              "pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-full bg-popover text-foreground shadow-floating ring-1 ring-border transition-colors hover:bg-surface-2",
               cornered && "fixed bottom-4 right-4 lg:bottom-5",
             )}
           >
             <Search className="size-[18px]" />
           </button>
         ) : (
-          <div className="command-box pointer-events-auto relative flex h-[60px] w-full items-center gap-3 rounded-2xl bg-popover pl-5 pr-2.5">
+          <div className="command-box pointer-events-auto relative flex h-[60px] w-full items-center gap-3 rounded-full bg-popover pl-6 pr-2.5">
             {home ? (
               // The workspace grows out of the bar, and shrinks back into it.
               <span
                 aria-hidden="true"
-                className="absolute inset-0 -z-10 rounded-2xl"
+                className="absolute inset-0 -z-10 rounded-full"
                 style={{ viewTransitionName: "workspace" }}
               />
             ) : null}
@@ -329,7 +331,7 @@ export function CommandBar({
                   inputRef.current?.blur();
                   close();
                 }}
-                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
               >
                 <X className="size-4" />
               </button>

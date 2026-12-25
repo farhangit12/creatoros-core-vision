@@ -65,9 +65,9 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 - Content width: 1120 px marketing, 1280 px app. Side gutter at least 16 px.
 - Density limits: at most 1 primary and 2 secondary actions in a view header; at most 7 items in a toolbar or nav group; at most 3 stat tiles in a row; lists group items under headings.
 - Mobile first: design the phone layout first. No horizontal scrolling. Touch targets at least 44 px with 8 px between.
-- **Corners** (owner, 2026-12-25): gently rounded, from one token (`--radius` in `src/styles.css`): 12 px on fields and buttons, 16 px on bars, 20 px on cards in the app. The home page, sign-in and Settings are softer (`soft` class). No pill shapes inside the app. Sharp corners were tried and rejected.
+- **Corners** (owner, 2026-12-25): gently rounded, from one token (`--radius` in `src/styles.css`): 12 px on fields and buttons, 16 px on bars, 20 px on cards in the app. The home page, sign-in and Settings are softer (`soft` class). No pill shapes inside the app, except the command bar and the model button under it. Sharp corners were tried and rejected.
 - **No sparkle or magic-wand icons.** A create button says what it does in words.
-- The four buttons at the top right have no panel. The top bar shows the sky (`sky-strip`), so they stay readable while the page scrolls.
+- The page icons on the left of the top bar and the four buttons on the right have no panel: plain white, 20 px, 2 px lines. The top bar shows the sky (`sky-strip`), so they stay readable while the page scrolls.
 - Three shadow levels. Elevation is tonal first, shadow second.
 
 ## 6. Motion (minimal and meaningful)

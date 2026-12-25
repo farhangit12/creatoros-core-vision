@@ -840,3 +840,5 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - Corners in the app are a little less round; no pill shapes there. The top-right buttons lost their panel, and sparkle icons are gone.
 - **Settings:** the open section now lives in the address. Before, choosing "Personalise the AI" in the command bar did nothing when that address was already open.
 - Settings > Personalisation shows "isn't set up" until `drizzle/0012_personalization.sql` has been run on the database the live site uses.
+- **Command bar:** a pill again, with a rainbow ring and glow while it is touched, pointed at or typed in (CSS only; still on weak devices and with reduced motion).
+- **Free models:** a small button under the bar on Home lists the models that really run (`src/lib/ai/models.ts`, which the registry uses too) and says premium models are coming soon. It is a list, not a switch, until there is a second model to choose.

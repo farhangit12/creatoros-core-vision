@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const iconButton =
-  "relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground";
+  "relative grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-foreground transition-colors hover:bg-surface-2";
 
 export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const pathname = useShownPath();
@@ -37,7 +37,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
 
   return (
     <header className="sky-strip pointer-events-none sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 px-2 *:pointer-events-auto sm:px-3 lg:h-[72px] lg:pl-4">
-      <div className="paper glass flex min-w-0 items-center rounded-2xl p-0.5 pr-5 lg:hidden">
+      <div className="flex min-w-0 items-center pr-5 lg:hidden">
         <button
           type="button"
           onClick={onOpenMobileNav}
@@ -54,14 +54,14 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
 
       <div className="flex items-center gap-0.5">
         <button type="button" onClick={openCommandBar} aria-label="Search" className={iconButton}>
-          <Search className="size-[19px]" strokeWidth={1.7} />
+          <Search className="size-5" strokeWidth={2} />
         </button>
 
         <FeedbackDialog />
 
         <DropdownMenu>
           <DropdownMenuTrigger aria-label="Notifications" className={iconButton}>
-            <Bell className="size-[19px]" strokeWidth={1.7} />
+            <Bell className="size-5" strokeWidth={2} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80 p-0 shadow-popover">
             <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">

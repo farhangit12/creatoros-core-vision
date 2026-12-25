@@ -34,7 +34,7 @@ export function Dock() {
   const pathname = useShownPath();
   return (
     <nav aria-label="Create" className="hidden lg:block">
-      <ul className="paper glass flex items-center gap-0.5 rounded-2xl p-1">
+      <ul className="flex items-center gap-0.5">
         {launcherItems.map((item) => {
           const active = pathname === item.to;
           return (
@@ -46,9 +46,9 @@ export function Dock() {
                     aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     style={active ? { viewTransitionName: "dock-active" } : undefined}
-                    className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl px-2.5 text-[13px] font-medium text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground aria-[current=page]:bg-accent-tint aria-[current=page]:text-accent-brand"
+                    className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl px-3 text-[14px] font-medium text-foreground transition-colors hover:bg-surface-2 aria-[current=page]:bg-surface-3"
                   >
-                    <item.icon className="size-[18px]" strokeWidth={1.7} aria-hidden="true" />
+                    <item.icon className="size-5" strokeWidth={2} aria-hidden="true" />
                     {active ? <span className="max-xl:hidden">{item.label}</span> : null}
                   </Link>
                 </TooltipTrigger>

@@ -370,3 +370,4 @@ Total items: 546.
 - **Library:** four sections with their own "View all" sheets became one list with type buttons, search and sorting. Open, edit again, delete and delete all are kept.
 - **Billing:** "Contact me about ..." became "Pre-order ...".
 - **Settings:** the theme changes and saves at once, without "Save changes".
+- **Added:** "Free models" under the command bar on Home.
