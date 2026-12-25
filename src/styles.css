@@ -712,33 +712,34 @@ p button.text-accent-brand {
 }
 
 /*
- * Home: the greeting ends above the command bar and the shortcuts start below
- * it, with the bar in the middle of the screen. A short screen has no room for
- * that, so there the bar stays at the bottom.
+ * Home: greeting, command bar and shortcuts, one under the other on every
+ * screen. The bar is part of the page, so all three scroll together.
  */
-.home-top {
-  min-height: 9rem;
-  margin-bottom: 1.5rem;
+:root {
+  --bar-top: max(46svh, 14rem);
 }
-@media (min-height: 560px) {
-  .home-top {
-    height: calc(46dvh - 7.5rem);
-    margin-bottom: 10.75rem;
-  }
-  .home-bar:not(.max-md\:top-3) {
-    top: 46dvh;
+.home-top {
+  height: calc(var(--bar-top) - 7.5rem);
+  margin-bottom: 11.25rem;
+}
+.home-bar {
+  flex-direction: column-reverse;
+}
+/* On phones the open box is held at the top of the screen instead. */
+.home-bar:not(.max-md\:top-3) {
+  position: absolute;
+  top: var(--bar-top);
+  bottom: auto;
+}
+@media (min-width: 768px) {
+  .home-bar.home-bar {
+    position: absolute;
+    top: var(--bar-top);
     bottom: auto;
-    flex-direction: column-reverse;
   }
-  @media (min-width: 768px) {
-    .home-bar.home-bar {
-      top: 46dvh;
-      bottom: auto;
-      flex-direction: column-reverse;
-    }
-    .home-bar .command-list {
-      transform-origin: 50% 0;
-    }
+  .home-bar .command-list {
+    transform-origin: 50% 0;
+    max-height: clamp(11rem, 54svh - 6rem, 420px);
   }
 }
 

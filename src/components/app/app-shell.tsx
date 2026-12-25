@@ -106,7 +106,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="horizon flex min-h-screen w-full">
+      <div className="horizon flex min-h-dvh w-full">
         <aside
           className={cn(
             "paper sticky top-0 hidden h-screen shrink-0 py-3 pl-3 transition-[width] duration-300 ease-os lg:block",
