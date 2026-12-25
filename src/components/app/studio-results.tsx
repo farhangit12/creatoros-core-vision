@@ -88,7 +88,7 @@ export function Frame({
           type="button"
           onClick={onExpand}
           aria-label="View full size"
-          className="absolute right-2 top-2 z-30 grid size-11 cursor-pointer place-items-center rounded-full bg-black/50 text-white transition-opacity duration-150 hover:bg-black/70 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+          className="absolute right-2 top-2 z-30 grid size-11 cursor-pointer place-items-center rounded-xl bg-black/50 text-white transition-opacity duration-150 hover:bg-black/70 focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
         >
           <Expand className="size-4" />
         </button>

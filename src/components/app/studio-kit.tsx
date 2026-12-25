@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
 import type { LucideIcon } from "lucide-react";
-import { Check, Sparkles, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { formatEstimate, type CreditEstimate } from "@/lib/credits";
 import { cn } from "@/lib/utils";
 import { SectionLabel } from "@/components/app/primitives";
@@ -165,7 +165,7 @@ export function Composer({
               title={formatEstimate(cost)}
               disabled={busy || disabled || (available ?? cost.typical) < cost.typical}
             >
-              {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              {busy ? <Loader2 className="animate-spin" /> : null}
               {busy ? "Generating…" : action}
             </Button>
           </div>
@@ -273,11 +273,10 @@ export function RecommendedBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-accent-brand/30 bg-accent-tint px-2 py-0.5 text-[12px] text-accent-brand",
+        "inline-flex items-center gap-1.5 rounded-lg border border-accent-brand/30 bg-accent-tint px-2 py-0.5 text-[12px] text-accent-brand",
         className,
       )}
     >
-      <Sparkles className="size-3" />
       AI recommended
     </span>
   );
@@ -389,7 +388,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px]",
+        "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[12px]",
         toneClass[tone],
         className,
       )}

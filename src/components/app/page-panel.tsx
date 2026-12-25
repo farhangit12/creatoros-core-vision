@@ -83,7 +83,7 @@ export function PagePanelButton({ children }: { children: ReactNode }) {
     <Button
       variant="outline"
       onClick={() => setOpen(true)}
-      className={cn("h-11 shrink-0 rounded-full px-4", !collapsed && "lg:hidden")}
+      className={cn("h-11 shrink-0 rounded-xl px-4", !collapsed && "lg:hidden")}
     >
       {children}
     </Button>

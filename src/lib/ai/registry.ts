@@ -1,3 +1,4 @@
+import { IMAGE_MODEL, TEXT_MODEL } from "./models";
 import { cloudflareImageProvider } from "./providers/image/cloudflare";
 import { openrouterTextProvider } from "./providers/text/openrouter";
 import { groqTextProvider } from "./providers/text/groq";
@@ -35,7 +36,7 @@ export interface OperationConfig {
 // 8K TPM ceiling on this account, so busy periods return 429 and the router
 // falls back (TEXT_FALLBACKS). Not yet verified live against this
 // project's key -- check GET /openai/v1/models if this 404s.
-const GROQ_TEXT_MODEL = "openai/gpt-oss-120b";
+const GROQ_TEXT_MODEL = TEXT_MODEL.id;
 // Backups must not keep prompts (owner decision, 2026-12-23), which rules out the earlier free Nemotron
 // model: NVIDIA logs prompts there. Groq limits each model separately, so more Groq models cover a
 // busy primary. OpenRouter's free router covers a Groq outage, limited to providers that do not collect
@@ -52,7 +53,7 @@ const TEXT_FALLBACKS = [
 // SDXL/flux-1-schnell/flux-2-klein-9b). Covers all three image operations,
 // including image.variation, since it's the one free-plan model verified to
 // support real image-to-image editing.
-const CLOUDFLARE_IMAGE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const CLOUDFLARE_IMAGE_MODEL = IMAGE_MODEL.id;
 
 /**
  * Operation -> provider/model mapping. Picking a different provider or model

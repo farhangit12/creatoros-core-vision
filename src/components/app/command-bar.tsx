@@ -16,6 +16,7 @@ import {
 import { allPages } from "@/lib/all-pages";
 import { listFiles } from "@/lib/server/files";
 import { listProjects } from "@/lib/server/projects";
+import { ModelsButton } from "@/components/app/models-button";
 import { briefSummary, readBrief, type Brief } from "@/lib/brief";
 import { matchCommand, matchNames, OPEN_EVENT, openCommandBar, TARGETS } from "@/lib/intent";
 import { cn } from "@/lib/utils";
@@ -209,10 +210,11 @@ export function CommandBar({
           home ? "home-bar" : "lg:bottom-5",
         )}
       >
+        {home && !open ? <ModelsButton /> : null}
         {showUndo ? (
           <div
             role="status"
-            className="pointer-events-auto flex items-center gap-1 rounded-full bg-popover py-1 pl-4 pr-1 text-[13px] text-text-muted shadow-floating ring-1 ring-border"
+            className="pointer-events-auto flex items-center gap-1 rounded-xl bg-popover py-1 pl-4 pr-1 text-[13px] text-text-muted shadow-floating ring-1 ring-border"
           >
             <span className="max-w-[50vw] truncate">Opened {moved.place}</span>
             <button
@@ -221,7 +223,7 @@ export function CommandBar({
                 setMoved(null);
                 router.history.back();
               }}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 font-medium text-foreground transition-colors hover:bg-surface-2"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 font-medium text-foreground transition-colors hover:bg-surface-2"
             >
               <Undo2 className="size-3.5" aria-hidden="true" /> Undo
             </button>
@@ -273,7 +275,7 @@ export function CommandBar({
             <Search className="size-[18px]" />
           </button>
         ) : (
-          <div className="command-box pointer-events-auto relative flex h-[60px] w-full items-center gap-3 rounded-full bg-popover pl-5 pr-2.5">
+          <div className="command-box pointer-events-auto relative flex h-[60px] w-full items-center gap-3 rounded-full bg-popover pl-6 pr-2.5">
             {home ? (
               // The workspace grows out of the bar, and shrinks back into it.
               <span

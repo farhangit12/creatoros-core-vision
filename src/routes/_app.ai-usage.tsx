@@ -6,7 +6,7 @@ import {
   MessagesSquare,
   FileText,
   Image as ImageIcon,
-  Sparkles,
+  GalleryThumbnails,
   Bot,
   X,
   type LucideIcon,
@@ -56,8 +56,8 @@ const FEATURE_ORDER = [
 const FEATURE_META: Record<(typeof FEATURE_ORDER)[number], { label: string; icon: LucideIcon }> = {
   chat: { label: "Chat & ideation", icon: MessagesSquare },
   "script-studio": { label: "Script generation", icon: FileText },
-  "image-studio": { label: "Image generation", icon: Sparkles },
-  "thumbnail-studio": { label: "Thumbnail generation", icon: ImageIcon },
+  "image-studio": { label: "Image generation", icon: ImageIcon },
+  "thumbnail-studio": { label: "Thumbnail generation", icon: GalleryThumbnails },
   agents: { label: "Agent runs", icon: Bot },
 };
 

@@ -170,7 +170,7 @@ function AiMemoryPage() {
             if (hit) setPicked({ branch: hit.branch, leafId: hit.leafId });
           }}
           placeholder="Find a note"
-          className="h-11 w-full rounded-full border border-border bg-surface pl-10 pr-4 text-[14px] text-foreground placeholder:text-text-muted"
+          className="h-11 w-full rounded-xl border border-border bg-surface pl-10 pr-4 text-[14px] text-foreground placeholder:text-text-muted"
         />
       </label>
       <Segmented
@@ -227,7 +227,7 @@ function AiMemoryPage() {
       </PagePanel>
 
       {view === "map" ? (
-        <div className="night peak -mx-4 -mb-20 -mt-6 h-[calc(100dvh-4.5rem)] min-h-[520px] overflow-hidden rounded-[24px] p-4 sm:-mx-7 sm:p-5 lg:-mx-9 lg:-mt-8 lg:h-[calc(100dvh-5.25rem)] lg:rounded-[28px]">
+        <div className="night peak -mx-4 -mb-20 -mt-6 h-[calc(100dvh-4.5rem)] min-h-[520px] overflow-hidden rounded-3xl p-4 sm:-mx-7 sm:p-5 lg:-mx-9 lg:-mt-8 lg:h-[calc(100dvh-5.25rem)] lg:rounded-3xl">
           {memories.isSuccess ? (
             <MemoryMap
               map={map}

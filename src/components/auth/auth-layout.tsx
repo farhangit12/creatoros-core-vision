@@ -15,7 +15,7 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="horizon min-h-screen overflow-hidden">
+    <div className="soft horizon min-h-screen overflow-hidden">
       <div className="relative z-10 grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
         <aside className="hidden flex-col bg-linear-to-r from-[#0a1122]/80 via-[#0a1122]/60 to-transparent justify-between px-12 py-12 lg:flex xl:px-20">
           <Link to="/" className="w-fit">

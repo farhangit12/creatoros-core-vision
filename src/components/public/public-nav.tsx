@@ -5,18 +5,13 @@ import { BrandLockup } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { applyTheme } from "@/lib/theme";
 
-/**
- * On the landing page both hero pictures must be ready before the theme
- * changes, or the mountain would blink out instead of turning day to night.
- */
-async function loadBothPeaks() {
-  const root = document.documentElement;
-  if (!document.querySelector(".peak") || "peakBoth" in root.dataset) return;
-  root.dataset["peakBoth"] = "";
-  const layers = [...document.querySelectorAll(".peak-sky i")];
-  const ready = layers.map((el) => {
+/** Fetches the other theme's sky, mountain and clouds first, or they would blink out during the change. */
+async function loadOtherScene() {
+  const style = getComputedStyle(document.documentElement);
+  const ready = ["--sky", "--ground", "--cloud-a", "--cloud-b"].map((name) => {
+    const url = /\/hero\/[\w-]+\.avif/.exec(style.getPropertyValue(name))?.[0] ?? "";
     const image = new Image();
-    image.src = /url\("([^"]+)"\)/.exec(getComputedStyle(el).backgroundImage)?.[1] ?? "";
+    image.src = url.replace(/night|day/, (time) => (time === "day" ? "night" : "day"));
     return image.decode().catch(() => undefined);
   });
   await Promise.race([Promise.all(ready), new Promise((done) => setTimeout(done, 1500))]);
@@ -31,11 +26,14 @@ function ThemeToggle() {
     <button
       type="button"
       aria-label={light ? "Switch to dark theme" : "Switch to light theme"}
-      onPointerEnter={() => void loadBothPeaks()}
+      onPointerEnter={() => void loadOtherScene()}
       onClick={async () => {
         const next = !light;
-        await loadBothPeaks();
-        applyTheme(next ? "light" : "dark");
+        await loadOtherScene();
+        const change = () => applyTheme(next ? "light" : "dark");
+        // Day fades into night where the browser can do it.
+        if ("startViewTransition" in document) document.startViewTransition(change);
+        else change();
         setLight(next);
       }}
       className="grid size-11 cursor-pointer place-items-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
