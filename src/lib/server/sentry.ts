@@ -27,6 +27,8 @@ function start(Sentry: NodeSentry): boolean {
       httpBodies: [],
       urlQueryParams: false,
     },
+    // No trail of clicks, pages or log lines before the error: button labels can hold what someone wrote.
+    maxBreadcrumbs: 0,
   });
   started = true;
   return true;

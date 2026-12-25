@@ -34,7 +34,6 @@ export interface PictureExport {
   format: "png" | "jpg" | "webp";
   size?: { width: number; height: number } | null;
   /** Makes the browser save the picture instead of opening it. */
-  download: boolean;
 }
 
 /** The Cloudinary steps for these edits, "" when there are none. */
@@ -42,7 +41,7 @@ export function editSteps(edits: ImageEditOptions, out?: PictureExport): string 
   const steps: string[] = [];
   if (out) {
     const size = out.size ? `,w_${out.size.width},h_${out.size.height},c_fill` : "";
-    steps.push(`f_${out.format}${size}${out.download ? ",fl_attachment" : ""}`);
+    steps.push(`f_${out.format}${size}`);
   }
   if (edits.upscale) steps.push("e_upscale");
   if (edits.shadows > 0) steps.push(`e_fill_light:${Math.round(edits.shadows)}:-100`);
@@ -71,7 +70,6 @@ export function editedPictureUrl(
   });
   if (out) {
     query.set("format", out.format);
-    query.set("download", String(out.download));
     if (out.size) {
       query.set("width", String(out.size.width));
       query.set("height", String(out.size.height));

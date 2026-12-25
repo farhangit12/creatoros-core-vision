@@ -37,6 +37,7 @@ import {
   updateUserProfile,
   updateUserSettings,
 } from "@/lib/server/settings";
+import { openCookieChoices } from "@/lib/cookie-consent";
 import { exportMyData } from "@/lib/server/data-export";
 import { authClient, useSession } from "@/lib/auth-client";
 import { clearDrafts } from "@/lib/drafts";
@@ -145,7 +146,7 @@ function DataExportRow() {
   return (
     <Row
       title="Export your data"
-      description="Download your projects, chats, scripts, files, memories and settings as a JSON file."
+      description="Download your projects, chats, scripts, files, memories, settings and sign-in history as a JSON file."
       control={
         <Button size="sm" variant="outline" onClick={download} disabled={busy}>
           {busy ? "Preparing…" : "Download"}
@@ -859,6 +860,15 @@ function SettingsPage() {
                     }
                   />
                   <DataExportRow />
+                  <Row
+                    title="Cookie choices"
+                    description="Choose whether this device remembers your theme and side panel."
+                    control={
+                      <Button size="sm" variant="outline" onClick={openCookieChoices}>
+                        Change
+                      </Button>
+                    }
+                  />
                   <Row
                     title="Delete account"
                     description="Permanently remove your account and all data."

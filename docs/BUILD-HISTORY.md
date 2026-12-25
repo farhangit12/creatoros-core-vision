@@ -886,3 +886,16 @@ Two new names were tried on this branch and dropped. The product stays **Creator
 **Not merged from Dependabot:** pull request 50 fails to install (TypeScript 7 against typescript-eslint 8) and mixes in several major versions.
 
 **Removed with the owner's yes:** the empty Notifications and Upcoming pages, and the old buyer handover notes (`docs/HANDOVER.md`).
+
+## Laws and protections (branch `claude/privacy-laws`, 2026-12-25)
+
+The full table is in `docs/LEGAL.md`.
+
+- **Before an account is made**, sign-up and sign-in name the Terms, the Privacy Policy and the age (16, or 18 in India). Google can open an account from the sign-in page too, and that page said nothing before.
+- **Cookies:** yes and no look the same, the choice can be opened again, and no removes everything that was optional. Before, it left the side panel choice behind.
+- **AI:** every prompt box says that what you send goes to our AI providers.
+- **Pictures:** every export is marked as made by AI, and "AI-generated" is printed on it unless switched off. All exports now go through the browser, so none skips the mark. Sexual pictures are refused.
+- **Export your data** also holds sign-ins, the security log and the plan, without anything that could be used to sign in.
+- **Leaks closed:** the values of a failed database query could reach the server log through one path; browser error reports carried a trail of clicked buttons; Google's tokens were stored unencrypted.
+- **Privacy and Terms** rewritten to match. `/.well-known/security.txt` added.
+- JavaScript is now 434.4 of 435 KB: the next feature has to make room first.

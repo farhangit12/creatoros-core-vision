@@ -161,6 +161,16 @@ function HelpPage() {
                 for what's collected and how it's used.
               </p>
             </Question>
+            <Question q="How do I report a problem with someone's content, or with my data?">
+              <p>
+                Write to the address on this page. The{" "}
+                <a href="/terms" className="text-accent-brand hover:underline">
+                  Terms of Service
+                </a>{" "}
+                say what to include when you report content, and the Privacy Policy lists your
+                rights over your data.
+              </p>
+            </Question>
           </Section>
         </div>
       </main>

@@ -229,7 +229,8 @@ Entries in `audit_log` older than 90 days are deleted permanently after each sig
    usually nothing to do but wait — the text router already has an
    automatic fallback (a second Groq model, then OpenRouter); images/storage/email/payments do
    not have a fallback provider.
-4. **Record**: write down what happened, when, root cause, and what fixed
+4. **Personal data involved?** Follow "If personal data leaks" in `docs/LEGAL.md`: the first deadline is 6 hours.
+5. **Record**: write down what happened, when, root cause, and what fixed
    it — even a few lines in a running log (this file, or a dedicated one)
    beats nothing. No formal postmortem template exists yet; add one here
    once a real incident happens and this is actually exercised.

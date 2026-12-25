@@ -8,6 +8,8 @@ import {
 import { imageDimensions } from "../../image-size";
 import { DAILY_AI_LIMIT_MESSAGE, UserError } from "@/lib/errors";
 import { isDailyLimitMessage } from "@/lib/server/free-limits";
+import { markAsAi } from "@/lib/ai-mark";
+import { isUnsafePicture, UNSAFE_PICTURE_MESSAGE } from "../../guardrails";
 import { busyPause, waitInLine } from "../../busy";
 import { isOwnCloudinaryUrl, uploadImageToCloudinary } from "@/lib/server/files-storage";
 
@@ -195,7 +197,8 @@ async function generateOne(
   const imageBytes = await runWhenFree({ prompt, ...dimensions, sourceImage }, request.onBusy);
   // Klein returns JPEG bytes regardless of the base64 field being named
   // "image" -- verified live via magic-byte inspection (ffd8ff... = JPEG).
-  const uploaded = await uploadImageToCloudinary(imageBytes, "image/jpeg", CLOUDINARY_FOLDER);
+  const marked = Buffer.from(markAsAi(Uint8Array.from(imageBytes)));
+  const uploaded = await uploadImageToCloudinary(marked, "image/jpeg", CLOUDINARY_FOLDER);
   const overlayText = request.overlayText?.trim();
   // The text printed on a source picture is left out of what the model sees and put back on the result.
   const keptOverlay = TEXT_OVERLAY.exec(request.sourceAssetUrl ?? "")?.[1];
@@ -217,6 +220,8 @@ export const cloudflareImageProvider: ImageProvider = {
   label: "Cloudflare Workers AI (FLUX.2 Klein)",
 
   async generate(request: ImageProviderRequest): Promise<ImageProviderResult> {
+    if (isUnsafePicture(`${request.prompt} ${request.overlayText ?? ""}`))
+      throw new UserError(UNSAFE_PICTURE_MESSAGE);
     const count = Math.max(1, request.count);
     const prompt = buildPrompt(request);
     const dimensions = imageDimensions({

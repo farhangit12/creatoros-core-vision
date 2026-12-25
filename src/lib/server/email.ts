@@ -33,6 +33,7 @@ function buildPasswordResetEmailHtml(params: { name: string; url: string }): str
       </p>
       <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0 0 8px;">
         This link expires in 1 hour and can only be used once. If you didn't request this, you can safely ignore this email.
+        You got it because this address was entered at CreatorOS AI. We don't send marketing email.
       </p>
       <p style="font-size: 12px; line-height: 1.6; color: #9ca3af; margin: 24px 0 0; word-break: break-all;">
         If the button doesn't work, copy and paste this link into your browser:<br />${safeUrl}
@@ -99,6 +100,7 @@ function buildEmailVerificationHtml(params: { name: string; url: string }): stri
       </p>
       <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0 0 8px;">
         This link expires in 1 hour and can only be used once. If you didn't request this, you can safely ignore this email.
+        You got it because this address was entered at CreatorOS AI. We don't send marketing email.
       </p>
       <p style="font-size: 12px; line-height: 1.6; color: #9ca3af; margin: 24px 0 0; word-break: break-all;">
         If the button doesn't work, copy and paste this link into your browser:<br />${safeUrl}

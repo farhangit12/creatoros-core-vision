@@ -21,6 +21,10 @@ export function initSentryClient(): void {
       httpBodies: [],
       urlQueryParams: false,
     },
+    // No trail of clicks, pages or log lines before the error: button labels can hold what someone wrote.
+    maxBreadcrumbs: 0,
+    // Reports errors only. This one would also announce every visit.
+    integrations: (all) => all.filter((one) => one.name !== "BrowserSession"),
   });
 }
 

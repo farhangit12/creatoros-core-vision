@@ -20,7 +20,6 @@ const querySchema = z
     upscale: flag,
     removeBackground: flag,
     format: z.enum(["png", "jpg", "webp"]).optional(),
-    download: flag.optional(),
     width: side.optional(),
     height: side.optional(),
   })
@@ -37,7 +36,7 @@ export async function handlePicture(request: Request): Promise<Response> {
   if (!session) return refuse(401, "Not authenticated.");
   const query = querySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
   if (!query.success) return refuse(400, "Invalid request.");
-  const { id, format, download, width, height, ...edits } = query.data;
+  const { id, format, width, height, ...edits } = query.data;
 
   const userId = session.user.id;
   const [picture] = await db
@@ -56,7 +55,7 @@ export async function handlePicture(request: Request): Promise<Response> {
   }
 
   const size = width && height ? { width, height } : null;
-  const steps = editSteps(edits, format && { format, size, download: download ?? false });
+  const steps = editSteps(edits, format && { format, size });
   return new Response(null, {
     status: 302,
     headers: {

@@ -1,8 +1,8 @@
-import { hasPreferencesConsent } from "@/lib/cookie-consent";
+import { hasPreferencesConsent, PREFERENCE_KEYS } from "@/lib/cookie-consent";
 
 export type ThemeSetting = "dark" | "light" | "system";
 
-export const THEME_STORAGE_KEY = "creatoros-theme";
+export const THEME_STORAGE_KEY = PREFERENCE_KEYS.theme;
 
 export function resolveTheme(setting: ThemeSetting): "dark" | "light" {
   if (setting === "system") {
@@ -72,7 +72,7 @@ export const themeNow = () => (current ??= rememberedTheme());
 /**
  * Runs synchronously in <head>, before the stylesheet and before hydration,
  * so the correct theme class is already present at first paint (no flash).
- * Keep THEME_STORAGE_KEY above and the consent key in sync with the literals
+ * Keep PREFERENCE_KEYS.theme and the consent key in sync with the literals
  * used here -- this string has to stand alone since it runs before any app
  * code loads. It reads the same places as rememberedTheme. It tags weak devices (data-lite) so
  * slow background motion stays off there. On the landing page it also asks for

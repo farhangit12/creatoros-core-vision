@@ -66,6 +66,7 @@ function TermsPage() {
           </Section>
 
           <Section title="Your account">
+            <p>You must be at least 16 to use CreatorOS, or at least 18 if you live in India.</p>
             <p>
               You're responsible for the accuracy of the information you provide and for keeping
               your login credentials secure. Notify us if you suspect unauthorised access to your
@@ -81,6 +82,14 @@ function TermsPage() {
                 Attempt to disrupt, reverse-engineer or gain unauthorised access to the service.
               </li>
               <li>Violate another person's intellectual property or privacy rights.</li>
+              <li>
+                Make sexual or nude pictures of anyone, or any sexual content about people under 18.
+              </li>
+              <li>
+                Make a real person appear to say or do something they didn't, in a way that could
+                mislead or harm, or pretend to be someone else.
+              </li>
+              <li>Send spam, spread malware, or trick people into giving away money or data.</li>
             </ul>
           </Section>
 
@@ -98,16 +107,41 @@ function TermsPage() {
               inaccurate, unoriginal or unsuitable for your purpose. You're responsible for
               reviewing AI-generated content before publishing or relying on it.
             </p>
+            <p>
+              Pictures you export carry a hidden mark saying AI made them. Don't remove it. Where
+              the law asks for a visible label, for example on pictures that look real, keep the
+              label on, or add your own when you publish.
+            </p>
+          </Section>
+
+          <Section title="Reporting content or a copyright problem">
+            <p>
+              Work saved here is private to the account that made it. If you find something made or
+              stored with CreatorOS that breaks the law, uses your work without permission, or shows
+              you in a private or intimate way, write to the address under "Contact" below. Tell us
+              what it is, where you saw it (a link helps), why it should go, and how to reach you.
+              For copyright, also name the original work and confirm that you own it or act for the
+              owner, and that what you say is true.
+            </p>
+            <p>
+              Md Farhan Akhter handles these reports. We confirm yours within 24 hours and answer
+              within 7 days. Intimate pictures shared without consent and anything harming children
+              come first, and are removed within 48 hours at the latest. We tell the person whose
+              content is removed, and they can answer. Accounts that keep breaking these rules are
+              closed.
+            </p>
           </Section>
 
           <Section title="Plans and billing">
             <p>
               CreatorOS offers a free plan. Paid Pro and Scale plans are not on sale yet. When they
-              are, they are billed monthly through Polar.sh, our Merchant of Record, who processes
-              your payment and handles applicable tax. Pricing and billing terms are always shown
-              before you're charged. You can upgrade, downgrade, or cancel a paid plan at any time
-              from Billing — cancellation stops future charges but doesn't retroactively refund the
-              current billing period unless required by law.
+              are, they renew every month until you cancel, and are billed through Polar.sh, our
+              Merchant of Record, who processes your payment and handles applicable tax. Pricing and
+              billing terms are always shown before you're charged. You can upgrade, downgrade, or
+              cancel a paid plan at any time from Billing — cancellation stops future charges but
+              doesn't retroactively refund the current billing period unless required by law.
+              Nothing here takes away rights the law where you live gives you as a consumer, such as
+              a period to change your mind.
             </p>
           </Section>
 
@@ -128,7 +162,8 @@ function TermsPage() {
           <Section title="Termination">
             <p>
               You may stop using CreatorOS and delete your account in Settings at any time. We may
-              suspend or terminate accounts that violate these terms.
+              suspend or close accounts that break these terms. We tell you why, unless the law
+              stops us, and you can ask us to look again.
             </p>
           </Section>
 
@@ -136,7 +171,7 @@ function TermsPage() {
             <p>
               CreatorOS is provided "as is," without warranties of any kind. To the extent permitted
               by law, we aren't liable for indirect or consequential damages arising from your use
-              of the service.
+              of the service. This doesn't limit liability that the law doesn't allow us to limit.
             </p>
           </Section>
 

@@ -148,7 +148,11 @@ export const auth = betterAuth({
   },
   // Google confirms the address, so it may open an account whose own confirmation email was never used. The
   // account hook below first removes the password someone else may have set on it.
-  account: { accountLinking: { requireLocalEmailVerified: false } },
+  account: {
+    accountLinking: { requireLocalEmailVerified: false },
+    // Google's tokens are stored encrypted. Ones saved before this stay readable.
+    encryptOAuthTokens: true,
+  },
   databaseHooks: {
     user: {
       create: {
