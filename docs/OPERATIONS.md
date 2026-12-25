@@ -24,7 +24,8 @@ and "backup restore procedure documented" items.
 **Rollback**: in the Vercel dashboard, open Deployments, pick the previous
 good deployment and choose "Instant Rollback" (or revert the merge commit on
 `main`). It only reverts _code_ -- it does not undo a database migration (see
-Migrations below).
+Migrations below). The free plan goes back one production deployment only, and
+new merges stop going live until you undo the rollback or promote a newer deployment.
 
 ## Production smoke test
 
