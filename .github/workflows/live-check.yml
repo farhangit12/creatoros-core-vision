@@ -28,7 +28,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       TITLE: Live site check failed
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Smoke test (up to 3 tries)
         env:
