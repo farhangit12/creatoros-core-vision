@@ -120,10 +120,18 @@
   --color-danger: var(--danger);
 }
 
+/* Every corner follows this. Public pages, sign-in and Settings are a little softer. */
+:root {
+  --radius: 0.5rem;
+}
+.soft,
+body:has(.soft) :is([role="dialog"], [role="alertdialog"], [role="listbox"]) {
+  --radius: 0.75rem;
+}
+
 :root,
 .paper {
   color-scheme: dark;
-  --radius: 0.75rem;
 
   /* Environment */
   --background: oklch(0.145 0.02 262);
@@ -440,7 +448,8 @@
     --ground: url("/hero/ground-day-p.avif");
   }
 }
-.horizon::before {
+.horizon::before,
+.sky-strip::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -451,9 +460,10 @@
     var(--sky) center bottom / cover,
     #0a111d;
 }
-.light .horizon::before {
+.light .horizon::before,
+.light .sky-strip::before {
   background:
-    linear-gradient(rgb(40 53 110 / 0.7), rgb(44 58 118 / 0.62) 45%, transparent 85%),
+    linear-gradient(rgb(40 53 110 / 0.7), rgb(44 58 118 / 0.68) 50%, transparent 90%),
     var(--ground) center bottom / cover,
     var(--sky) center bottom / cover,
     #5164a0;
@@ -510,6 +520,11 @@ p button.text-accent-brand {
   bottom: 6.5rem;
 }
 
+/* The top bar shows the same sky, so the page slides away under it and its icons need no panel. */
+.sky-strip {
+  clip-path: inset(0);
+}
+
 /*
  * Landing hero, "the glass peak". Sky, mountain and clouds are separate layers
  * behind the page. Scrolling moves them at different speeds, far ones least, so
@@ -546,8 +561,8 @@ p button.text-accent-brand {
 }
 .light .scene-shade {
   background:
-    radial-gradient(46% 40% at 50% 34%, rgb(44 58 120 / 0.42), transparent),
-    linear-gradient(rgb(44 58 118 / 0.45), rgb(48 63 126 / 0.55) 24rem, transparent 37rem);
+    radial-gradient(46% 40% at 50% 34%, rgb(44 58 120 / 0.5), transparent),
+    linear-gradient(rgb(44 58 118 / 0.45), rgb(48 63 126 / 0.6) 24rem, transparent 37rem);
 }
 .scene-cloud {
   bottom: -14svh;
@@ -604,7 +619,7 @@ p button.text-accent-brand {
 }
 ::view-transition-group(workspace) {
   overflow: clip;
-  border-radius: 28px;
+  border-radius: 20px;
   background: var(--sheet);
 }
 ::view-transition-image-pair(workspace) {

@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 "mx-auto w-full",
                 isHome
                   ? "flex max-w-[1180px] flex-1 flex-col"
-                  : "paper sheet flex-1 rounded-[24px] px-4 pt-6 sm:px-7 lg:rounded-[28px] lg:px-9 lg:pt-8",
+                  : "paper sheet flex-1 rounded-3xl px-4 pt-6 sm:px-7 lg:px-9 lg:pt-8",
                 !isHome && (isChat ? "pb-[60px]" : PANEL_PAGES.has(pathname) ? "pb-20" : "pb-28"),
               )}
             >

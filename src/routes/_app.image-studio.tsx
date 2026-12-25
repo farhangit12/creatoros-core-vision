@@ -10,7 +10,7 @@ import {
   Download,
   ChevronDown,
   FolderKanban,
-  Wand2,
+  GalleryThumbnails,
   Eraser,
   RotateCcw,
   SlidersHorizontal,
@@ -513,7 +513,6 @@ function ImageStudioPage() {
             }
             onClick={() => detailMutation.mutate(prompt.trim())}
           >
-            <Wand2 />
             {detailMutation.isPending ? "Adding detail…" : "Add detail"}
           </Button>
         </div>
@@ -757,7 +756,7 @@ function ImageStudioPage() {
                       actions={[
                         {
                           label: "Use as thumbnail",
-                          icon: Wand2,
+                          icon: GalleryThumbnails,
                           onClick: () =>
                             navigate({
                               to: "/thumbnail-studio",

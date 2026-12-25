@@ -212,7 +212,7 @@ export function CommandBar({
         {showUndo ? (
           <div
             role="status"
-            className="pointer-events-auto flex items-center gap-1 rounded-full bg-popover py-1 pl-4 pr-1 text-[13px] text-text-muted shadow-floating ring-1 ring-border"
+            className="pointer-events-auto flex items-center gap-1 rounded-xl bg-popover py-1 pl-4 pr-1 text-[13px] text-text-muted shadow-floating ring-1 ring-border"
           >
             <span className="max-w-[50vw] truncate">Opened {moved.place}</span>
             <button
@@ -221,7 +221,7 @@ export function CommandBar({
                 setMoved(null);
                 router.history.back();
               }}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 font-medium text-foreground transition-colors hover:bg-surface-2"
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 font-medium text-foreground transition-colors hover:bg-surface-2"
             >
               <Undo2 className="size-3.5" aria-hidden="true" /> Undo
             </button>
@@ -266,19 +266,19 @@ export function CommandBar({
             onClick={openCommandBar}
             aria-label="Open command bar"
             className={cn(
-              "pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-full bg-popover text-foreground shadow-floating ring-1 ring-border transition-colors hover:bg-surface-2",
+              "pointer-events-auto grid size-11 cursor-pointer place-items-center rounded-xl bg-popover text-foreground shadow-floating ring-1 ring-border transition-colors hover:bg-surface-2",
               cornered && "fixed bottom-4 right-4 lg:bottom-5",
             )}
           >
             <Search className="size-[18px]" />
           </button>
         ) : (
-          <div className="command-box pointer-events-auto relative flex h-[60px] w-full items-center gap-3 rounded-full bg-popover pl-5 pr-2.5">
+          <div className="command-box pointer-events-auto relative flex h-[60px] w-full items-center gap-3 rounded-2xl bg-popover pl-5 pr-2.5">
             {home ? (
               // The workspace grows out of the bar, and shrinks back into it.
               <span
                 aria-hidden="true"
-                className="absolute inset-0 -z-10 rounded-full"
+                className="absolute inset-0 -z-10 rounded-2xl"
                 style={{ viewTransitionName: "workspace" }}
               />
             ) : null}
@@ -329,7 +329,7 @@ export function CommandBar({
                   inputRef.current?.blur();
                   close();
                 }}
-                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
               >
                 <X className="size-4" />
               </button>

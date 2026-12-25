@@ -391,7 +391,7 @@ function FilesPage() {
                 variant="ghost"
                 size="icon"
                 aria-label={`Dismiss ${u.fileName}`}
-                className="size-9 rounded-full text-text-muted hover:text-foreground"
+                className="size-9 rounded-xl text-text-muted hover:text-foreground"
                 onClick={() => setUploads((prev) => prev.filter((x) => x.id !== u.id))}
               >
                 <X className="size-3.5" />
@@ -789,7 +789,7 @@ function FileMenu({
           variant="ghost"
           size="icon"
           aria-label="File options"
-          className="size-9 rounded-full text-text-muted hover:text-foreground"
+          className="size-9 rounded-xl text-text-muted hover:text-foreground"
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -876,10 +876,10 @@ function FileCard({
           <Star className={cn("size-4", file.favourite && "fill-warning text-warning")} />
         </button>
       </div>
-      <label className="absolute left-2 top-2 z-20 grid size-9 cursor-pointer place-items-center rounded-full bg-popover pointer-coarse:size-11">
+      <label className="absolute left-2 top-2 z-20 grid size-9 cursor-pointer place-items-center rounded-xl bg-popover pointer-coarse:size-11">
         <Checkbox aria-label={`Select ${file.name}`} checked={selected} onChange={onToggleSelect} />
       </label>
-      <div className="absolute right-2 top-2 z-20 rounded-full bg-popover">
+      <div className="absolute right-2 top-2 z-20 rounded-xl bg-popover">
         <FileMenu
           onOpen={onOpen}
           onRename={onRename}

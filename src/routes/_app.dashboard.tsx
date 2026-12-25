@@ -67,7 +67,7 @@ function Belt() {
                 <Link
                   to={s.to}
                   {...(s.brief ? { state: { brief: s.brief } } : {})}
-                  className="flex h-11 items-center gap-2 whitespace-nowrap rounded-full bg-surface px-4 text-[14px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-3"
+                  className="flex h-11 items-center gap-2 whitespace-nowrap rounded-xl bg-surface px-4 text-[14px] text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-surface-3"
                 >
                   <s.icon className="size-4 text-accent-brand" aria-hidden="true" />
                   {s.label}

@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -49,8 +49,6 @@ const sections = [
   "Security",
   "Preferences",
 ] as const;
-
-type Section = (typeof sections)[number];
 
 const searchSchema = z.object({
   section: z.enum(sections).optional(),
@@ -705,7 +703,8 @@ function DeleteAccountDialog() {
 }
 
 function SettingsPage() {
-  const { section: sectionParam } = Route.useSearch();
+  // The address holds the open section, so links and the command bar always land on it.
+  const { section = "Account" } = Route.useSearch();
   const queryClient = useQueryClient();
   const getUserProfileFn = useServerFn(getUserProfile);
   const updateUserProfileFn = useServerFn(updateUserProfile);
@@ -723,7 +722,6 @@ function SettingsPage() {
 
   const isLoading = profileLoading || settingsLoading;
 
-  const [section, setSection] = useState<Section>(sectionParam ?? "Account");
   const [displayName, setDisplayName] = useState("");
   const [notifyProductUpdates, setNotifyProductUpdates] = useState(true);
   const [notifyAiUpdates, setNotifyAiUpdates] = useState(true);
@@ -748,10 +746,6 @@ function SettingsPage() {
   // Only when the record changes: a background refetch must not overwrite unsaved edits.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(syncFromServer, [profile?.id, settings?.userId]);
-
-  useEffect(() => {
-    if (sectionParam) setSection(sectionParam);
-  }, [sectionParam]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -786,25 +780,28 @@ function SettingsPage() {
           <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
             {sections.map((s) => (
               <li key={s}>
-                <button
-                  type="button"
-                  onClick={() => setSection(s)}
+                <Link
+                  to="/settings"
+                  search={{ section: s }}
+                  replace
+                  resetScroll={false}
+                  viewTransition={false}
                   aria-current={section === s ? "true" : undefined}
                   className={cn(
-                    "h-9 w-full cursor-pointer whitespace-nowrap rounded-xl px-3 pointer-coarse:h-11 text-left text-[13px] transition-colors duration-150",
+                    "flex h-9 w-full items-center whitespace-nowrap rounded-xl px-3 pointer-coarse:h-11 text-left text-[13px] transition-colors duration-150",
                     section === s
                       ? "bg-accent-tint text-foreground"
                       : "text-text-muted hover:bg-surface-2 hover:text-foreground",
                   )}
                 >
                   {s}
-                </button>
+                </Link>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="min-w-0 rounded-3xl bg-surface">
+        <div className="soft min-w-0 rounded-3xl bg-surface">
           {isLoading ? (
             <div className="space-y-4 p-5">
               {Array.from({ length: 4 }, (_, i) => (

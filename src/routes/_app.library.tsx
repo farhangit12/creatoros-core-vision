@@ -211,7 +211,7 @@ function LibraryPage() {
               type="button"
               aria-pressed={tab === t}
               onClick={() => setTab(t)}
-              className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-[14px] text-text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground aria-pressed:bg-accent-tint aria-pressed:font-medium aria-pressed:text-foreground"
+              className="flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-4 text-[14px] text-text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-foreground aria-pressed:bg-accent-tint aria-pressed:font-medium aria-pressed:text-foreground"
             >
               {tabName(t)}
               <span className="text-[13px] font-normal tabular-nums text-text-muted">
@@ -231,11 +231,11 @@ function LibraryPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search"
-            className="h-11 w-full rounded-full border border-border bg-surface pl-10 pr-4 text-[14px] text-foreground placeholder:text-text-muted"
+            className="h-11 w-full rounded-xl border border-border bg-surface pl-10 pr-4 text-[14px] text-foreground placeholder:text-text-muted"
           />
         </label>
         <Select value={sort} onValueChange={(value) => setSort(value as LibrarySort)}>
-          <SelectTrigger aria-label="Sort" className="h-11 w-[116px] rounded-full">
+          <SelectTrigger aria-label="Sort" className="h-11 w-[116px] rounded-xl">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

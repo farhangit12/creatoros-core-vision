@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import {
   Download,
   RefreshCw,
-  Wand2,
+  PencilLine,
   ArrowRightLeft,
   Maximize2,
   Minimize2,
@@ -99,7 +99,7 @@ const aiActions = [
   { key: "rewrite", label: "Rewrite", icon: RefreshCw },
   { key: "expand", label: "Expand", icon: Maximize2 },
   { key: "shorten", label: "Shorten", icon: Minimize2 },
-  { key: "improve", label: "Improve", icon: Wand2 },
+  { key: "improve", label: "Improve", icon: PencilLine },
   {
     key: "continue",
     label: "Continue",

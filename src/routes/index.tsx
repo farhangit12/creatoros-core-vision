@@ -137,7 +137,7 @@ function followScroll(scene: HTMLElement | null) {
 
 function Landing() {
   return (
-    <div className="peak overflow-x-clip">
+    <div className="soft peak overflow-x-clip">
       <div className="scene" aria-hidden="true" ref={followScroll}>
         <i className="scene-sky" />
         <i className="scene-ground" />
@@ -153,7 +153,7 @@ function Landing() {
             <br />
             <em className="font-display text-[1.1em] tracking-[-0.015em]">One workspace.</em>
           </h1>
-          <p className="mt-5 max-w-[600px] text-[15px] leading-relaxed text-text-muted text-pretty sm:text-[17px]">
+          <p className="mt-5 max-w-[600px] text-[15px] leading-relaxed text-foreground text-pretty sm:text-[17px]">
             CreatorOS is where you plan your content, write scripts and chat with AI, generate
             images and thumbnails, and keep every file and project together — one workspace instead
             of five separate tools.

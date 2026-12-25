@@ -679,7 +679,7 @@ function ProjectCard({
             project.favourite ? `Unfavourite ${project.name}` : `Favourite ${project.name}`
           }
           aria-pressed={project.favourite}
-          className="absolute right-2 top-2 grid size-9 cursor-pointer place-items-center rounded-full bg-popover text-text-muted hover:text-warning pointer-coarse:size-11"
+          className="absolute right-2 top-2 grid size-9 cursor-pointer place-items-center rounded-xl bg-popover text-text-muted hover:text-warning pointer-coarse:size-11"
         >
           <Star className={cn("size-3.5", project.favourite && "fill-warning text-warning")} />
         </button>

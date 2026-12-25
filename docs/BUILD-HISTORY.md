@@ -836,4 +836,7 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - The old pictures were made from 1344 px originals and stretched. Both were upscaled four times (Real-ESRGAN) and cut into a sky and a mountain; the clouds are new (FLUX.2 klein 4B, Apache 2.0). All of it ran locally, at no cost.
 - Layers move at different speeds on scroll, and clouds roll in at 0.3 s. Firefox gets the same movement from a small scroll listener.
 - Phones and normal screens load the smaller files; only screens with 1.4 or more pixels per point load the large ones.
-- Waiting: the owner's choice of a new light-mode sky.
+- Light mode has a new sky, the owner's pick of three: a bright morning with tall, sunlit clouds.
+- Corners in the app are a little less round; no pill shapes there. The top-right buttons lost their panel, and sparkle icons are gone.
+- **Settings:** the open section now lives in the address. Before, choosing "Personalise the AI" in the command bar did nothing when that address was already open.
+- Settings > Personalisation shows "isn't set up" until `drizzle/0012_personalization.sql` has been run on the database the live site uses.

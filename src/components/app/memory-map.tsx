@@ -475,7 +475,7 @@ export function MemoryMap({
               type="button"
               aria-pressed={branch === hub.name}
               onClick={() => onPick({ branch: hub.name })}
-              className="absolute left-0 top-0 flex h-8 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-[#0a1124]/80 px-3 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#25315a] aria-pressed:bg-[#2c3a69] max-sm:h-7 max-sm:px-2.5 max-sm:text-[12px]"
+              className="absolute left-0 top-0 flex h-8 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl bg-[#0a1124]/80 px-3 text-[13px] font-medium text-white transition-colors duration-150 hover:bg-[#25315a] aria-pressed:bg-[#2c3a69] max-sm:h-7 max-sm:px-2.5 max-sm:text-[12px]"
             >
               <span
                 aria-hidden="true"
@@ -502,7 +502,7 @@ export function MemoryMap({
         role="group"
         aria-label="Map controls"
         className={cn(
-          "glass absolute bottom-3 left-3 flex items-center gap-1 rounded-full p-1 text-[13px] text-foreground lg:bottom-4 lg:left-4",
+          "glass absolute bottom-3 left-3 flex items-center gap-1 rounded-2xl p-1 text-[13px] text-foreground lg:bottom-4 lg:left-4",
           picked && "max-lg:hidden",
         )}
       >
@@ -564,7 +564,7 @@ function Control({
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="grid size-9 cursor-pointer place-items-center rounded-full transition-colors duration-150 hover:bg-surface-3 pointer-coarse:size-11 [&_svg]:size-4"
+      className="grid size-9 cursor-pointer place-items-center rounded-xl transition-colors duration-150 hover:bg-surface-3 pointer-coarse:size-11 [&_svg]:size-4"
     >
       {children}
     </button>

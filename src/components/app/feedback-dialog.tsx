@@ -57,7 +57,7 @@ export function FeedbackDialog({
           variant="ghost"
           size="icon"
           aria-label="Send feedback"
-          className="grid size-11 shrink-0 place-items-center rounded-full text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
+          className="grid size-11 shrink-0 place-items-center rounded-xl text-text-muted transition-colors hover:bg-surface-2 hover:text-foreground"
           onClick={() => setOpen(true)}
         >
           <MessageSquarePlus className="size-[19px]" strokeWidth={1.7} />
