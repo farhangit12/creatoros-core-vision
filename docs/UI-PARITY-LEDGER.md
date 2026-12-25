@@ -378,3 +378,9 @@ Total items: 546.
 - **Not shown until the app can send email:** the email sign-up form, the password reset form, changing the email address. The code is kept behind `EMAIL_DELIVERY_ENABLED`.
 - **Not shown to people who only use Google:** two-factor setup (it needs a password).
 - **Added:** "New script" in Script Studio, "Draft / Full size" and "Make full size" in Thumbnail Studio, the "You've been signed out" window.
+
+## Changed in the audit (2026-12-25)
+
+- **Agents:** steps show plain sentences instead of raw data; the answer is shown once.
+- **Studios:** "You're in line" appears only when the AI is really busy.
+- **Removed with the owner's yes:** the empty Notifications and Upcoming pages. Nothing linked to them.

@@ -12,7 +12,8 @@ const csp = (nonce: string) =>
     ...(TURNSTILE_SITE_KEY ? [`frame-src ${TURNSTILE_ORIGIN}`] : []),
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "img-src 'self' data: https://res.cloudinary.com",
+    // The second address is where Google keeps the profile picture of people who sign in with it.
+    "img-src 'self' data: https://res.cloudinary.com https://lh3.googleusercontent.com",
     // Uploads (files, avatar, image/thumbnail reference images) go straight
     // from the browser to Cloudinary's upload API via signed XHR/fetch (see
     // src/lib/files-upload-client.ts) -- connect-src must allow it or every

@@ -44,7 +44,7 @@ function AccessibilityPage() {
             Accessibility Statement
           </h1>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
-            Effective date: 5 September 2026.
+            Effective date: 25 December 2026.
           </p>
         </section>
 
@@ -53,18 +53,18 @@ function AccessibilityPage() {
             <p>
               CreatorOS AI is committed to making our product usable by as many people as possible,
               including people with disabilities. We aim to follow the Web Content Accessibility
-              Guidelines (WCAG) 2.1 Level AA as a general standard, and treat accessibility as an
+              Guidelines (WCAG) 2.2 Level AA as a general standard, and treat accessibility as an
               ongoing effort rather than a one-time checklist.
             </p>
           </Section>
 
           <Section title="Current state">
             <p>
-              CreatorOS has not yet completed a full, independent accessibility audit. We're sharing
-              this honestly rather than claiming full conformance we haven't verified. If you
-              encounter a barrier using CreatorOS with assistive technology (a screen reader,
-              keyboard-only navigation, voice control, or otherwise), please tell us — see
-              "Reporting an issue" below.
+              Automatic checks run on our main pages before every release, in the light and the dark
+              theme. They can't find every problem, and no independent accessibility audit has been
+              done, so we don't claim full conformance. If you encounter a barrier using CreatorOS
+              with assistive technology (a screen reader, keyboard-only navigation, voice control,
+              or otherwise), please tell us — see "Reporting an issue" below.
             </p>
           </Section>
 

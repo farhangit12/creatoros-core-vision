@@ -109,12 +109,6 @@ export const tones = [
 
 export const languages = ["English (US)", "English (UK)", "Spanish", "German", "Hindi"];
 
-export const models = [
-  { id: "balanced", label: "CreatorOS Balanced", note: "~4 credits / reply" },
-  { id: "precise", label: "CreatorOS Precise", note: "~9 credits / reply" },
-  { id: "fast", label: "CreatorOS Fast", note: "~1 credit / reply" },
-];
-
 export const pipelineStages = [
   "Idea",
   "Draft",

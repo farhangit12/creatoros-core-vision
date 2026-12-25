@@ -82,12 +82,7 @@ import {
   unlinkScriptFromProject,
 } from "@/lib/server/project-content";
 import { createFileRecord, getUploadSignature } from "@/lib/server/files";
-import {
-  ALLOWED_MIME_TYPES,
-  MAX_FILE_SIZE_BYTES,
-  classifyMimeType,
-  formatFileSize,
-} from "@/lib/files";
+import { ALLOWED_MIME_TYPES, maxFileSize, classifyMimeType, formatFileSize } from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import type { ScriptOption } from "@/lib/ai/types";
@@ -562,10 +557,9 @@ function ProjectDetailPage() {
       toast.error(`"${file.name}" isn't a supported file type.`);
       return;
     }
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      toast.error(
-        `"${file.name}" is larger than the ${formatFileSize(MAX_FILE_SIZE_BYTES)} limit.`,
-      );
+    const max = maxFileSize(file.type);
+    if (file.size > max) {
+      toast.error(`"${file.name}" is larger than the ${formatFileSize(max)} limit.`);
       return;
     }
     setUploading(true);
@@ -1064,7 +1058,7 @@ function ProjectDetailPage() {
             )}
             <span className="text-[13px] text-foreground">Drag a file here or click to browse</span>
             <span className="text-[12px] text-text-muted">
-              up to {formatFileSize(MAX_FILE_SIZE_BYTES)}
+              Images and documents up to 10 MB, video and audio up to 25 MB
             </span>
           </button>
           {filesQuery.isLoading ? (

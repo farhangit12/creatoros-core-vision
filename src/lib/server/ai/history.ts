@@ -9,7 +9,7 @@ import { CREATIONS_PAGE } from "@/lib/server/list-limit";
 import { offsetSchema } from "@/lib/server/page-input";
 import { db } from "@/db";
 import { aiFeatureValues, aiGenerations, aiAssets } from "@/db/schema";
-import { destroyImageFromCloudinary } from "@/lib/server/files-storage";
+import { deleteStoredFiles } from "@/lib/server/files-storage";
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -117,7 +117,7 @@ export const clearStudioCreations = createServerFn({ method: "POST" })
       .select({ url: aiAssets.url })
       .from(aiAssets)
       .where(and(eq(aiAssets.userId, userId), inArray(aiAssets.generationId, ids)));
-    await Promise.all(assetRows.map((a) => destroyImageFromCloudinary(a.url)));
+    await deleteStoredFiles(assetRows.map((a) => a.url));
 
     // aiAssets rows cascade-delete with their parent generation (FK
     // onDelete: "cascade") -- no separate delete needed for them.

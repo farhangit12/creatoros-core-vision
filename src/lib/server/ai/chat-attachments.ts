@@ -9,6 +9,8 @@ import { isOwnCloudinaryUrl } from "@/lib/server/files-storage";
 // legacy .doc/.docx have no edge-safe extractor here) -- the context block
 // says so explicitly instead of silently pretending they were understood.
 const MAX_EXTRACTED_CHARS = 6000;
+/** The largest document our storage takes. */
+const MAX_BYTES = 10 * 1024 * 1024;
 
 export interface ChatAttachmentInput {
   url: string;
@@ -26,6 +28,8 @@ async function fetchBytes(url: string): Promise<Buffer> {
   if (!response.ok) {
     throw new Error(`Failed to fetch attachment (status ${response.status}).`);
   }
+  if (Number(response.headers.get("content-length")) > MAX_BYTES)
+    throw new UserError("That file is too large to read.");
   return Buffer.from(await response.arrayBuffer());
 }
 

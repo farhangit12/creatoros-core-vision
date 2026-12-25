@@ -1,5 +1,7 @@
 # Frontend redesign + production plan — handoff
 
+> Written before the redesign was built. It is built now; section 1 and the order of work are history. Section 3 (what goes where) still applies.
+
 Written 2026-12-23 so a new session (cloud or local) can continue without the chat history. Read `CLAUDE.md`, `docs/RULES.md`, `PRODUCT.md`, `docs/DESIGN-RULES.md` and `docs/UI-PARITY-LEDGER.md` first. The owner's three hand-drawn sketches are not in the repo; they are described below in words.
 
 ## 1. Where things stand

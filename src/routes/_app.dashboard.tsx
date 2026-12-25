@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_app/dashboard")({
       { property: "og:title", content: "Home — CreatorOS AI" },
       {
         property: "og:description",
-        content: "Your creative operating system, ready when you are.",
+        content: "Say what you want to make.",
       },
     ],
   }),

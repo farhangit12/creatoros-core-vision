@@ -1,10 +1,11 @@
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { aiAssets, aiConversations, aiGenerations, auditLog } from "@/db/schema";
 import type { ImageOperation, TextOperation } from "@/lib/ai/operations";
 import { resolveOperation } from "@/lib/ai/registry";
 import type { GenerationRecord } from "@/lib/ai/types";
 import { UserError } from "@/lib/errors";
+import { isUploadIn, publicIdFromUrl, uploadFolder } from "@/lib/server/files-storage";
 
 // Shared by chat and the three studios: how an AI call is stored and returned.
 
@@ -112,6 +113,26 @@ export async function deleteGenerations(userId: string, which: SQL | undefined):
     }
     return rows.length;
   });
+}
+
+/** A reference picture comes from the browser as an address, so it must be this person's own: uploaded as a
+ * reference, or made here (perhaps edited since, which only changes the middle of the address). */
+export async function assertOwnReference(userId: string, url: string | undefined): Promise<void> {
+  if (!url || isUploadIn(uploadFolder("references", userId), url)) return;
+  const publicId = publicIdFromUrl(url);
+  const [made] = publicId
+    ? await db
+        .select({ id: aiAssets.id })
+        .from(aiAssets)
+        .where(
+          and(
+            eq(aiAssets.userId, userId),
+            sql`position(${`/${publicId}.`} in ${aiAssets.url}) > 0`,
+          ),
+        )
+        .limit(1)
+    : [];
+  if (!made) throw new UserError("Upload the reference image again and retry.");
 }
 
 export async function loadOwnedAsset(

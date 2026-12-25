@@ -102,7 +102,8 @@ export interface ImageProviderRequest {
   overlayText?: string;
   /** "draft" makes a small, cheap picture to choose from. Full size by default. */
   quality?: ImageQuality;
-  metadata?: Record<string, unknown>;
+  /** Called when the service is busy and the picture waits its turn. */
+  onBusy?: (() => void) | undefined;
 }
 
 export interface ImageProviderAsset {

@@ -12,7 +12,6 @@ import {
   advance,
   resolveApproval,
 } from "./loop";
-import { mockPlanner } from "./mock-planner";
 
 // In-memory store with the same contract as the Prisma one.
 function memoryStore() {
@@ -58,6 +57,31 @@ const riskyTool = (run = vi.fn(async () => "saved")): Tool => ({
   run,
 });
 
+// Fixed rules instead of a model.
+const mockPlanner: Planner = {
+  async next({ goal, history }) {
+    const called = (name: string) =>
+      history.some((s: StepRecord) => s.kind === "tool_call" && s.tool === name);
+    if (!called("search_knowledge")) {
+      return { type: "tool", tool: "search_knowledge", input: { query: goal.slice(0, 500) } };
+    }
+    if (/\b(remember|save|note)\b/i.test(goal) && !called("save_memory")) {
+      return {
+        type: "tool",
+        tool: "save_memory",
+        input: { title: goal.slice(0, 100), content: goal.slice(0, 4000), category: "agent" },
+      };
+    }
+    const found =
+      history.filter((s) => s.kind === "tool_result" && s.tool === "search_knowledge").at(-1)
+        ?.output ?? "";
+    return {
+      type: "final",
+      text: `Looked through your knowledge base: ${found.slice(0, 300) || "nothing relevant"}`,
+    };
+  },
+};
+
 const deps = (over: Partial<AgentDeps> & { planner: Planner }, store: AgentStore): AgentDeps => ({
   store,
   tools: new Map([safeTool(), riskyTool()].map((t) => [t.name, t])),
@@ -71,7 +95,7 @@ describe("agent loop", () => {
     const run = await advance(deps({ planner: mockPlanner }, store), "u1", "r1");
     expect(run.status).toBe("succeeded");
     expect(run.steps.map((s) => s.kind)).toEqual(["tool_call", "tool_result", "final"]);
-    expect(run.result).toContain("MOCK AGENT");
+    expect(run.result).toContain("Looked through");
   });
 
   it("rejects unknown tools, invalid planner output, and invalid tool input", async () => {
@@ -94,8 +118,20 @@ describe("agent loop", () => {
     };
     const run = await advance(deps({ planner, maxToolCalls: 3 }, store), "u1", "r1");
     expect(run.status).toBe("failed");
-    expect(run.result).toBe("Step limit reached");
+    expect(run.result).toContain("used all its steps");
     expect(run.steps.filter((s) => s.kind === "tool_call")).toHaveLength(3);
+  });
+
+  it("lets the planner answer after its last tool call, without tools", async () => {
+    const { store } = memoryStore();
+    const planner: Planner = {
+      next: async ({ tools }) =>
+        tools.length > 0
+          ? { type: "tool", tool: "search_knowledge", input: { query: "again" } }
+          : { type: "final", text: "Here is what I found" },
+    };
+    const run = await advance(deps({ planner, maxToolCalls: 2 }, store), "u1", "r1");
+    expect(run).toMatchObject({ status: "succeeded", result: "Here is what I found" });
   });
 
   it("fails without calling the planner when out of credits", async () => {
@@ -118,7 +154,7 @@ describe("agent loop", () => {
       "u1",
       "r1",
     );
-    expect(run.result).toBe("Planner failed");
+    expect(run.result).toContain("Nothing was charged");
     expect(refund).toHaveBeenCalledTimes(1);
   });
 
@@ -135,7 +171,7 @@ describe("agent loop", () => {
       "r1",
     );
     const result = run.steps.find((s) => s.kind === "tool_result")!;
-    expect(result.output).toBe("ERROR: tool failed");
+    expect(result.output).toBe("This step didn't work.");
     expect(JSON.stringify(run)).not.toContain("hunter2");
   });
 

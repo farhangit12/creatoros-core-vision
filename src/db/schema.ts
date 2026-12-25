@@ -65,13 +65,7 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updatedAt").notNull(),
 });
 
-// better-auth's own DB-backed rate-limit storage (createDatabaseStorageWrapper
-// in node_modules/better-auth/node_modules/@better-auth/core/dist/context/...).
-// Exact field contract per @better-auth/core's rate-limit schema (key/count/
-// lastRequest, plus the same `id` primary key every other better-auth table
-// here has). This replaces the in-memory rate-limit storage, which doesn't
-// enforce correctly across Cloudflare Workers' distributed isolates -- see
-// src/lib/auth.ts's `rateLimit: { storage: "database" }`.
+// better-auth's sign-in limits, counted here because each server instance has its own memory.
 export const rateLimit = pgTable(
   "rateLimit",
   {

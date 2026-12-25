@@ -2,13 +2,14 @@ import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/db";
 import { aiMemory, documentChunk, files } from "@/db/schema";
 import { chunkText } from "@/lib/ai/chunker";
 import { getEmbedder } from "@/lib/ai/embeddings";
 import { renderPrompt } from "@/lib/ai/prompts";
-import { rankChunks, type Candidate } from "@/lib/rag/rank";
+import { bestHits } from "@/lib/rag/rank";
 import { extractPlainText } from "@/lib/server/ai/chat-attachments";
 import { assertStorageSpace } from "@/lib/server/free-limits";
 import { holdCredits, releaseCredits, settleCredits } from "@/lib/server/credits";
@@ -24,55 +25,70 @@ const MAX_CANDIDATE_MEMORIES = 500;
 const MAX_INDEX_CHARS = 100_000;
 const MAX_MEMORIES_PER_USER = 500;
 
+/** Cosine similarity, computed by Postgres: sending 2,000 vectors here instead is about 17 MB per message. */
+function similarityTo(query: number[], embedding: AnyPgColumn) {
+  const vector = sql`${`{${query.join(",")}}`}::float8[]`;
+  return sql<number>`(
+    select coalesce(sum(a * b) / nullif(sqrt(sum(a * a)) * sqrt(sum(b * b)), 0), 0)
+    from unnest(${embedding}, ${vector}) as pair(a, b)
+  )`;
+}
+
 /** Top-k relevant excerpts (file chunks + memories) for this user only. */
 export async function retrieveContext(userId: string, query: string, k = 4) {
-  const embedder = getEmbedder();
-  const qvec = (await embedder.embed([query]))[0]!;
+  const ownChunks = eq(documentChunk.userId, userId);
+  const ownMemories = and(
+    eq(aiMemory.userId, userId),
+    isNull(aiMemory.deletedAt),
+    isNotNull(aiMemory.embedding),
+  );
+  // Most people have nothing saved yet: then neither the embedding call nor the search is needed.
+  const [[chunk], [memory]] = await Promise.all([
+    db.select({ id: documentChunk.id }).from(documentChunk).where(ownChunks).limit(1),
+    db.select({ id: aiMemory.id }).from(aiMemory).where(ownMemories).limit(1),
+  ]);
+  if (!chunk && !memory) return [];
 
+  const queryVector = (await getEmbedder().embed([query]))[0]!;
+  const sameSize = (embedding: AnyPgColumn) =>
+    sql`cardinality(${embedding}) = ${queryVector.length}`;
+  const chunkSource = db
+    .select({ content: documentChunk.content, embedding: documentChunk.embedding })
+    .from(documentChunk)
+    .where(and(ownChunks, sameSize(documentChunk.embedding)))
+    .limit(MAX_CANDIDATE_CHUNKS)
+    .as("own_chunks");
+  const memorySource = db
+    .select({ content: aiMemory.content, embedding: aiMemory.embedding })
+    .from(aiMemory)
+    .where(and(ownMemories, sameSize(aiMemory.embedding)))
+    .limit(MAX_CANDIDATE_MEMORIES)
+    .as("own_memories");
   const [chunks, memories] = await Promise.all([
     db
       .select({
-        id: documentChunk.id,
-        fileId: documentChunk.fileId,
-        content: documentChunk.content,
-        embedding: documentChunk.embedding,
+        content: chunkSource.content,
+        score: similarityTo(queryVector, chunkSource.embedding).as("score"),
       })
-      .from(documentChunk)
-      .where(eq(documentChunk.userId, userId))
-      .limit(MAX_CANDIDATE_CHUNKS),
+      .from(chunkSource)
+      .orderBy(desc(sql`score`))
+      .limit(k),
     db
-      .select({ id: aiMemory.id, content: aiMemory.content, embedding: aiMemory.embedding })
-      .from(aiMemory)
-      .where(
-        and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt), isNotNull(aiMemory.embedding)),
-      )
-      .limit(MAX_CANDIDATE_MEMORIES),
+      .select({
+        content: memorySource.content,
+        score: similarityTo(queryVector, memorySource.embedding).as("score"),
+      })
+      .from(memorySource)
+      .orderBy(desc(sql`score`))
+      .limit(k),
   ]);
-
-  const candidates: Candidate[] = [
-    ...chunks.map((c) => ({
-      id: c.id,
-      sourceId: c.fileId,
-      sourceType: "document",
-      title: null,
-      content: c.content,
-      embedding: c.embedding,
-    })),
-    ...memories.map((m) => ({
-      id: m.id,
-      sourceId: m.id,
-      sourceType: "memory",
-      title: null,
-      content: m.content,
-      embedding: m.embedding ?? [],
-    })),
-  ].filter((c) => c.embedding.length === qvec.length);
-
-  return rankChunks(candidates, qvec, k).map((r) => ({
-    sourceType: r.chunk.sourceType,
-    content: r.chunk.content,
-    score: r.score,
-  }));
+  return bestHits(
+    [
+      ...chunks.map((c) => ({ ...c, sourceType: "document" })),
+      ...memories.map((m) => ({ ...m, sourceType: "memory" })),
+    ],
+    k,
+  );
 }
 
 /** System-prompt text for retrieved excerpts, or null when nothing relevant was found. */
@@ -202,7 +218,7 @@ export const deleteMemory = createServerFn({ method: "POST" })
     const userId = await requireUserId();
     const updated = await db
       .update(aiMemory)
-      .set({ deletedAt: new Date() }) // soft delete
+      .set({ deletedAt: new Date(), content: "", embedding: null }) // The text itself is gone at once.
       .where(and(eq(aiMemory.id, data.id), eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
       .returning({ id: aiMemory.id });
     if (updated.length === 0) throw new UserError("Memory not found.");

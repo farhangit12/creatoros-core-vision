@@ -9,7 +9,7 @@ import {
   buildChatMessages,
   buildImagePromptMessages,
   buildRewritePrompt,
-  buildScriptPrompt,
+  buildScriptMessages,
   type PromptMessage,
 } from "../../prompts";
 import { warnIfProviderNearLimit } from "@/lib/server/free-limits";
@@ -35,6 +35,13 @@ function reasoningOptions(request: TextProviderRequest): Record<string, unknown>
   if (request.metadata?.["quality"] === "best") return { reasoning_effort: "high" };
   if (request.operation === "image.prompt") return { reasoning_effort: "low" };
   return {};
+}
+
+/** Script Studio's Creativity slider, 0 to 1: careful wording at 0.4, freer at 1.2. */
+function temperatureOption({ metadata }: TextProviderRequest): { temperature?: number } {
+  const creativity = metadata?.["creativity"];
+  if (typeof creativity !== "number") return {};
+  return { temperature: Number((0.4 + 0.8 * creativity).toFixed(2)) };
 }
 
 function toResult(completion: StreamedCompletion, label: string): TextProviderResult {
@@ -66,7 +73,7 @@ function buildMessages(request: TextProviderRequest): PromptMessage[] {
     case "chat":
       return buildChatMessages(request);
     case "script.generate":
-      return [{ role: "user", content: buildScriptPrompt(request) }];
+      return buildScriptMessages(request);
     case "script.rewrite":
       return [{ role: "user", content: buildRewritePrompt(request) }];
     case "image.prompt":
@@ -98,6 +105,7 @@ export function createOpenAiCompatibleProvider(config: {
       request.metadata?.["quality"] === "best"
         ? BEST_SCRIPT_MAX_TOKENS
         : MAX_TOKENS[request.operation],
+    ...temperatureOption(request),
     ...reasoningOptions(request),
     ...config.extraBody,
   });

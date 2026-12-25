@@ -1,6 +1,8 @@
+import { withWaitingSignal } from "./waiting";
 import { createServerFn } from "@tanstack/react-start";
 import {
   assertOwnedConversation,
+  assertOwnReference,
   loadOwnedAsset,
   recordFailedGeneration,
   toDbGeneration,
@@ -57,7 +59,7 @@ const generateImageSchema = z
     useCase: z.string().trim().max(100).optional(),
     platform: z.string().trim().max(60).optional(),
     conversationId: z.string().min(1).optional(),
-    referenceImageUrl: z.string().url().optional(),
+    referenceImageUrl: z.string().url().max(1000).optional(),
     overlayText: z.string().trim().min(1).max(120).optional(),
     quality: z.enum(["draft", "full"]).default("full"),
   })
@@ -96,6 +98,7 @@ export const generateImageAction = createServerFn({ method: "POST" })
     if (data.referenceImageUrl && !hasFeature(planId, "image.referenceImage")) {
       throw new FeatureNotAvailableError("image.referenceImage");
     }
+    await assertOwnReference(userId, data.referenceImageUrl);
     const batchLimit = planOf(planId).imagesAtOnce;
     if (data.count > batchLimit) {
       throw new BatchLimitExceededError(batchLimit, data.count);
@@ -126,32 +129,35 @@ export const generateImageAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    return withCredits(
-      userId,
-      cost,
-      async () => {
-        try {
-          const result = await generateImages({
-            userId,
-            ...input,
-            ...(conversationId !== undefined ? { conversationId } : {}),
-          });
-          await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-          await persistImageAssets(userId, result.generation.id, result.assets);
-          return { ...result, generation: toSerializableGeneration(result.generation) };
-        } catch (error) {
-          await recordFailedGeneration({
-            userId,
-            operation: "image.generate",
-            ...(conversationId !== undefined ? { conversationId } : {}),
-            input,
-            error,
-            startedAt,
-          });
-          throw error;
-        }
-      },
-      "image_generation",
+    return withWaitingSignal((onBusy) =>
+      withCredits(
+        userId,
+        cost,
+        async () => {
+          try {
+            const result = await generateImages({
+              userId,
+              onBusy,
+              ...input,
+              ...(conversationId !== undefined ? { conversationId } : {}),
+            });
+            await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+            await persistImageAssets(userId, result.generation.id, result.assets);
+            return { ...result, generation: toSerializableGeneration(result.generation) };
+          } catch (error) {
+            await recordFailedGeneration({
+              userId,
+              operation: "image.generate",
+              ...(conversationId !== undefined ? { conversationId } : {}),
+              input,
+              error,
+              startedAt,
+            });
+            throw error;
+          }
+        },
+        "image_generation",
+      ),
     );
   });
 
@@ -189,35 +195,38 @@ export const createImageVariationAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    return withCredits(
-      userId,
-      cost,
-      async () => {
-        try {
-          const result = await createVariation({
-            userId,
-            ...input,
-            sourceAssetUrl: sourceAsset.url,
-            ...(conversationId !== undefined ? { conversationId } : {}),
-          });
-          await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-          await persistImageAssets(userId, result.generation.id, result.assets, {
-            sourceAssetId: data.sourceAssetId,
-          });
-          return { ...result, generation: toSerializableGeneration(result.generation) };
-        } catch (error) {
-          await recordFailedGeneration({
-            userId,
-            operation: "image.variation",
-            ...(conversationId !== undefined ? { conversationId } : {}),
-            input,
-            error,
-            startedAt,
-          });
-          throw error;
-        }
-      },
-      "image_generation",
+    return withWaitingSignal((onBusy) =>
+      withCredits(
+        userId,
+        cost,
+        async () => {
+          try {
+            const result = await createVariation({
+              userId,
+              onBusy,
+              ...input,
+              sourceAssetUrl: sourceAsset.url,
+              ...(conversationId !== undefined ? { conversationId } : {}),
+            });
+            await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+            await persistImageAssets(userId, result.generation.id, result.assets, {
+              sourceAssetId: data.sourceAssetId,
+            });
+            return { ...result, generation: toSerializableGeneration(result.generation) };
+          } catch (error) {
+            await recordFailedGeneration({
+              userId,
+              operation: "image.variation",
+              ...(conversationId !== undefined ? { conversationId } : {}),
+              input,
+              error,
+              startedAt,
+            });
+            throw error;
+          }
+        },
+        "image_generation",
+      ),
     );
   });
 

@@ -1,6 +1,8 @@
+import { withWaitingSignal } from "./waiting";
 import { createServerFn } from "@tanstack/react-start";
 import {
   assertOwnedConversation,
+  assertOwnReference,
   loadOwnedAsset,
   recordFailedGeneration,
   toDbGeneration,
@@ -50,7 +52,7 @@ const generateThumbnailSchema = z
     style: z.string().trim().max(100).optional(),
     platform: z.string().trim().max(60).optional(),
     conversationId: z.string().min(1).optional(),
-    referenceImageUrl: z.string().url().optional(),
+    referenceImageUrl: z.string().url().max(1000).optional(),
     quality: z.enum(["draft", "full"]).default("full"),
     /** Makes this earlier thumbnail (a draft) in full size. Works on every plan. */
     fromAssetId: z.string().min(1).max(100).optional(),
@@ -70,6 +72,7 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
     if (data.referenceImageUrl && !hasFeature(planId, "thumbnail.referenceImage")) {
       throw new FeatureNotAvailableError("thumbnail.referenceImage");
     }
+    await assertOwnReference(userId, data.referenceImageUrl);
     const requestedCount = data.count ?? 1;
     const batchLimit = planOf(planId).thumbnailsAtOnce;
     if (requestedCount > batchLimit) {
@@ -100,32 +103,35 @@ export const generateThumbnailAction = createServerFn({ method: "POST" })
       clientData: input,
     });
 
-    return withCredits(
-      userId,
-      cost,
-      async () => {
-        try {
-          const result = await generateThumbnails({
-            userId,
-            ...input,
-            ...(draftUrl ? { referenceImageUrl: draftUrl } : {}),
-            ...(conversationId !== undefined ? { conversationId } : {}),
-          });
-          await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-          await persistThumbnailAssets(userId, result.generation.id, result.variations);
-          return { ...result, generation: toSerializableGeneration(result.generation) };
-        } catch (error) {
-          await recordFailedGeneration({
-            userId,
-            operation: "thumbnail.generate",
-            ...(conversationId !== undefined ? { conversationId } : {}),
-            input,
-            error,
-            startedAt,
-          });
-          throw error;
-        }
-      },
-      "image_generation",
+    return withWaitingSignal((onBusy) =>
+      withCredits(
+        userId,
+        cost,
+        async () => {
+          try {
+            const result = await generateThumbnails({
+              userId,
+              onBusy,
+              ...input,
+              ...(draftUrl ? { referenceImageUrl: draftUrl } : {}),
+              ...(conversationId !== undefined ? { conversationId } : {}),
+            });
+            await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+            await persistThumbnailAssets(userId, result.generation.id, result.variations);
+            return { ...result, generation: toSerializableGeneration(result.generation) };
+          } catch (error) {
+            await recordFailedGeneration({
+              userId,
+              operation: "thumbnail.generate",
+              ...(conversationId !== undefined ? { conversationId } : {}),
+              input,
+              error,
+              startedAt,
+            });
+            throw error;
+          }
+        },
+        "image_generation",
+      ),
     );
   });

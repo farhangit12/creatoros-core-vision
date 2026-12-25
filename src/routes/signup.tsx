@@ -21,12 +21,12 @@ export const Route = createFileRoute("/signup")({
       { title: "Create your account — CreatorOS AI" },
       {
         name: "description",
-        content: "Create a CreatorOS AI account and set up your creative operating system.",
+        content: "Create a CreatorOS AI account with Google and start on the free plan.",
       },
       { property: "og:title", content: "Create your account — CreatorOS AI" },
       {
         property: "og:description",
-        content: "Set up your CreatorOS AI workspace in under a minute.",
+        content: "Create your free CreatorOS AI account.",
       },
       ...ogUrlMeta("/signup"),
     ],

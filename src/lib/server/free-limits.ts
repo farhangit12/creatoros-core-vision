@@ -144,13 +144,13 @@ export async function trackDatabaseHours(): Promise<void> {
   }
 }
 
-/** Call before accepting an upload, creating an image or indexing a file. */
+/** Call before accepting an upload or adding something that takes real room. */
 export async function assertStorageSpace(kind: keyof StorageUse): Promise<void> {
   if ((await checkStorageLimits())[kind] >= FULL_AT) {
     throw new UserError(
       kind === "files"
         ? "File storage is full right now, so new uploads and images are paused. Everything you've saved is safe."
-        : "Storage is full right now, so new files can't be added to the knowledge base. Everything you've saved is safe.",
+        : "Storage is full right now, so nothing new can be added. Everything you've saved is safe.",
     );
   }
 }

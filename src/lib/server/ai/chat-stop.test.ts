@@ -34,7 +34,7 @@ vi.mock("@/lib/server/knowledge", () => ({
   buildRetrievalContext: vi.fn().mockResolvedValue(null),
 }));
 vi.mock("@/lib/server/ai/chat-attachments", () => ({ buildAttachmentContext: vi.fn() }));
-vi.mock("@/lib/server/files-storage", () => ({ createUploadSignature: vi.fn() }));
+vi.mock("@/lib/server/files-storage", () => ({ uploadFolder: () => "mine" }));
 vi.mock("@/lib/server/rate-limit", () => ({
   enforceAiRateLimit: vi.fn().mockResolvedValue(undefined),
 }));

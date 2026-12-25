@@ -28,30 +28,11 @@ export interface RoutedTextResult {
   fellBack: boolean;
 }
 
-// Bounds how long this router waits on a single provider call. Well under a
-// Workers request's hard ceiling, generous for real generation latency. A
-// timeout rejects with a message containing "timeout", which
-// isRetryableProviderError already classifies as retryable -- so it
-// correctly triggers fallback instead of the request hanging indefinitely.
-//
-// Genuinely aborts the underlying fetch via the AbortSignal threaded into
-// TextProviderRequest (providers/types.ts) and each adapter's fetch() call
-// (groq.ts, openrouter.ts) -- this used to only bound the caller's wait
-// while the real request kept running server-side. That gap turned out not
-// to be theoretical: live-verified on the deployed Cloudflare Worker, a
-// stalled Groq call was killed by Cloudflare's own "your Worker's code had
-// hung" runtime protection before this router's own timeout ever got a
-// chance to fire and fall back, taking the whole request down instead of
-// degrading to OpenRouter. Wiring a real AbortSignal gives our own code
-// first right of cancellation instead of relying on that platform-level
-// killswitch.
+// Longest wait for one provider. Running out counts as retryable, so the next model gets a turn; the fetch is
+// really cancelled through its AbortSignal.
 const PROVIDER_TIMEOUT_MS = 55_000;
 
-/** Generic version, still used by image-service.ts (Cloudflare Workers AI's
- * ImageProvider interface doesn't carry an AbortSignal today) -- only bounds
- * the caller's wait, same documented limitation as before for that path.
- * generateWithTimeout below is the text-provider-specific version that
- * actually cancels the underlying fetch. */
+/** For pictures: limits our wait only, the request itself runs on. */
 export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
@@ -102,16 +83,8 @@ export async function generateWithTimeout(
   }
 }
 
-// Best-effort, per-isolate circuit breaker: after several consecutive
-// failures for a given provider+operation, skip straight to fallback
-// instead of paying the primary's latency/quota on a call likely to fail
-// again. Explicitly NOT a distributed breaker -- Cloudflare Workers run many
-// independent isolates with no shared memory, so this state only persists
-// for one warm isolate's lifetime. Still a real, honest improvement over no
-// breaker at all: a hot isolate serving repeated traffic stops hammering a
-// provider that's currently down. Same "best-effort, storage-dependent"
-// honesty pattern better-auth's own rate limiter uses for its in-memory
-// fallback.
+// Circuit breaker: after several failures in a row a model is skipped for a while, so nobody waits for one
+// that is down. Each server instance keeps its own count.
 const CIRCUIT_FAILURE_THRESHOLD = 3;
 const CIRCUIT_RESET_MS = 30_000;
 type Target = { provider: string; model: string };
@@ -167,6 +140,7 @@ function isRetryableProviderError(error: unknown): boolean {
       message.includes("econnreset") ||
       message.includes("econnrefused") ||
       message.includes("timeout") ||
+      message.includes("timed out") ||
       message.includes("temporarily rate-limited") ||
       message.includes("rate limit") ||
       message.includes("rate-limited") ||

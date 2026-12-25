@@ -848,7 +848,7 @@ function SettingsPage() {
                 <>
                   <Row
                     title="Display name"
-                    description="Shown on shared links and exports."
+                    description="The name on your profile and in your greeting."
                     control={
                       <Input
                         aria-label="Display name"
@@ -958,7 +958,7 @@ function SettingsPage() {
                   />
                   <Row
                     title="Keyboard-first mode"
-                    description="Prioritise shortcuts and the command palette."
+                    description="Turns the keyboard shortcut for search on or off."
                     control={
                       <Switch
                         aria-label="Keyboard-first mode"

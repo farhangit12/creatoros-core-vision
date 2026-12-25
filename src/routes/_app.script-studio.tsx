@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { finishStudioRequest } from "@/lib/studio-request";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -123,6 +124,7 @@ const aiActions = [
 function ScriptStudioPage() {
   const queryClient = useQueryClient();
   const { id: platformId, setId: setPlatformId, platform } = usePlatform("youtube");
+  const [waiting, setWaiting] = useState(false);
   const [title, setTitle] = useState("");
 
   const [topic, setTopic] = useState("");
@@ -281,20 +283,23 @@ function ScriptStudioPage() {
 
   const generateMutation = useMutation({
     mutationFn: () =>
-      generateScriptFn({
-        data: {
-          topic,
-          platform: platform.label,
-          contentType,
-          duration,
-          tone,
-          language,
-          creativity: creativity[0]! / 100,
-          multiOption: effectiveMultiOption,
-          quality,
-          ...(audience.trim() ? { audience: audience.trim() } : {}),
-        },
-      }),
+      finishStudioRequest(
+        generateScriptFn({
+          data: {
+            topic,
+            platform: platform.label,
+            contentType,
+            duration,
+            tone,
+            language,
+            creativity: creativity[0]! / 100,
+            multiOption: effectiveMultiOption,
+            quality,
+            ...(audience.trim() ? { audience: audience.trim() } : {}),
+          },
+        }),
+        setWaiting,
+      ),
     onSuccess: (result) => {
       noteBackupModel(result.usedBackup);
       setScriptOptions(result.options);
@@ -565,7 +570,7 @@ function ScriptStudioPage() {
       </Composer>
 
       {generateMutation.isPending ? (
-        <GeneratingState label="Writing hook, beats and CTA" />
+        <GeneratingState waiting={waiting} label="Writing hook, beats and CTA" />
       ) : !hasGenerated ? (
         <div className="grid items-start gap-8">
           <RecentWork

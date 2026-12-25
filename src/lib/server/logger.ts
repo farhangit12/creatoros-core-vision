@@ -1,15 +1,4 @@
-/**
- * A thin structured-logging wrapper. This doesn't ship logs anywhere new --
- * it still writes to console (still picked up by `wrangler tail`/the local
- * dev console) -- it just gives every log line a consistent, greppable JSON
- * shape (timestamp, level, message, requestId, context) instead of whatever
- * shape the thrown error happened to have, and applies a basic secret-
- * pattern redaction pass as defense-in-depth. This is the "structured logs"
- * half of the readiness checklist's observability item; shipping these
- * somewhere queryable (Sentry/Logtail/etc.) needs an external account this
- * session can't create on your behalf -- see the readiness follow-up list.
- */
-
+/** One JSON line per event, with obvious secrets removed. Vercel keeps the lines; errors also go to Sentry. */
 const SECRET_KEY_PATTERN = /(key|secret|token|password|authorization)/i;
 const BEARER_PATTERN = /Bearer\s+[A-Za-z0-9._-]+/gi;
 

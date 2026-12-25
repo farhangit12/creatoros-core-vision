@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { finishStudioRequest } from "@/lib/studio-request";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -51,7 +52,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { generateThumbnailAction } from "@/lib/server/ai/thumbnail-studio";
 import { downloadEdited } from "@/lib/image-export";
-import { editedPictureUrl, type PictureExport } from "@/lib/image-edit-transforms";
+import {
+  sharedPictureUrl,
+  editedPictureUrl,
+  type PictureExport,
+} from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
 import { getCreditBalance } from "@/lib/server/credits";
@@ -134,6 +139,7 @@ function ThumbnailStudioPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { id, setId, platform } = usePlatform("youtube");
+  const [waiting, setWaiting] = useState(false);
   const [topic, setTopic] = useState("");
   const [ratio, setRatio] = useState(platform.aspectRatios[0] ?? "16:9");
   const [style, setStyle] = useState(styles[0] ?? "Bold text");
@@ -237,21 +243,24 @@ function ThumbnailStudioPage() {
   const generateMutation = useMutation({
     // With the id of a draft, that one is made again in full size.
     mutationFn: (draftId: string | null) =>
-      generateThumbnailFn({
-        data: {
-          topic,
-          aspectRatio: ratio,
-          ...(style ? { style } : {}),
-          platform: platform.label,
-          ...(draftId
-            ? { count: 1, fromAssetId: draftId }
-            : {
-                count,
-                quality,
-                ...(reference.url ? { referenceImageUrl: reference.url } : {}),
-              }),
-        },
-      }),
+      finishStudioRequest(
+        generateThumbnailFn({
+          data: {
+            topic,
+            aspectRatio: ratio,
+            ...(style ? { style } : {}),
+            platform: platform.label,
+            ...(draftId
+              ? { count: 1, fromAssetId: draftId }
+              : {
+                  count,
+                  quality,
+                  ...(reference.url ? { referenceImageUrl: reference.url } : {}),
+                }),
+          },
+        }),
+        setWaiting,
+      ),
     onSuccess: (result, draftId) => {
       setShowingDrafts(!draftId && quality === "draft");
       setVariations(
@@ -487,7 +496,7 @@ function ThumbnailStudioPage() {
 
       {status === "generating" ? (
         <div className="space-y-4">
-          <GeneratingState label="Creating your thumbnails" />
+          <GeneratingState waiting={waiting} label="Creating your thumbnails" />
           <div className={gridClass(count, ratio)}>
             {Array.from({ length: count }, (_, i) => (
               <WireLine key={i} className={`w-full ${aspectClass(ratio)}`} />
@@ -725,7 +734,7 @@ function ThumbnailStudioPage() {
                               search: {
                                 title: topic.trim() || "Untitled thumbnail",
                                 platform: id,
-                                coverImage: editedVariationUrl ?? selectedVariation.url,
+                                coverImage: sharedPictureUrl(selectedVariation, edits),
                               },
                             }),
                         },

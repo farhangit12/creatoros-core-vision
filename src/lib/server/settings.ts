@@ -9,7 +9,7 @@ import { user, userSettings } from "@/db/schema";
 import { tones } from "@/lib/creator-data";
 import {
   createUploadSignature,
-  destroyImageFromCloudinary,
+  deleteStoredFiles,
   isUploadIn,
   uploadFolder,
   type UploadSignature,
@@ -119,7 +119,7 @@ export const updateUserAvatar = createServerFn({ method: "POST" })
       .where(eq(user.id, userId))
       .returning();
     if (current?.image && current.image !== data.url && isUploadIn(folder, current.image)) {
-      await destroyImageFromCloudinary(current.image);
+      await deleteStoredFiles([current.image]);
     }
     return assertRow(updated, "Failed to update avatar.");
   });
@@ -133,7 +133,7 @@ export const removeUserAvatar = createServerFn({ method: "POST" }).handler(async
   const userId = await requireUserId();
   const [current] = await db.select({ image: user.image }).from(user).where(eq(user.id, userId));
   if (current?.image && isUploadIn(uploadFolder("avatars", userId), current.image)) {
-    await destroyImageFromCloudinary(current.image);
+    await deleteStoredFiles([current.image]);
   }
   const [updated] = await db
     .update(user)

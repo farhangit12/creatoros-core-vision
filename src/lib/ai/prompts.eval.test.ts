@@ -5,7 +5,7 @@ import {
   buildChatMessages,
   buildImagePromptMessages,
   buildRewritePrompt,
-  buildScriptPrompt,
+  buildScriptMessages,
   buildThumbnailPrompt,
   renderPrompt,
 } from "./prompts";
@@ -66,7 +66,12 @@ describe("prompt text", () => {
       }),
     ).toMatchSnapshot();
   });
-  it("script", () => expect(buildScriptPrompt(script)).toMatchSnapshot());
+  it("script text from the user stays out of the instructions", () => {
+    const [system, user] = buildScriptMessages(script);
+    expect(system!.content).not.toContain("Pasta");
+    expect(user!.content).toBe("Topic: Pasta in 5 minutes\nAudience: Students");
+  });
+  it("script", () => expect(buildScriptMessages(script)).toMatchSnapshot());
   it("rewrite", () =>
     expect(
       ["expand", "shorten", "improve", "continue", "tone-Playful", "unknown"].map((action) =>
@@ -184,5 +189,15 @@ describe("whole script request with a fake model", () => {
     expect(result.options).toHaveLength(1);
     const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).model);
     expect(models).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+  });
+
+  it("sends the Creativity slider to the model", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply(good));
+    vi.stubGlobal("fetch", fetchMock);
+    await generateScript({ ...params, creativity: 0 });
+    await generateScript({ ...params, creativity: 1 });
+    const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).temperature);
+    expect(sent[0]).toBeCloseTo(0.4);
+    expect(sent[1]).toBeCloseTo(1.2);
   });
 });

@@ -861,3 +861,28 @@ Ten problems found by walking through the app as a new user on a phone. No datab
 - **Pictures and thumbnails start as drafts** (one tile, 2 credits). "Make full size" works on every plan. A draft made full size costs more in total than going straight to full size.
 - **Busy AI:** up to three tries within 30 seconds, waiting as long as the service asks (`src/lib/ai/busy.ts`). Chat says "You're in line". Credits are held once.
 - **Photos over 1 MB** are made smaller in the browser, to 2560 px (`src/lib/shrink-photo.ts`). This also removes the place they were taken.
+
+## Full audit (branch `claude/audit-and-rename`, 2026-12-25)
+
+Two new names were tried on this branch and dropped. The product stays **CreatorOS AI**.
+
+**Security**
+- Upload sizes come from our storage, not from the browser. Reference pictures, chat attachments and planner covers must be the person's own.
+- Google opens an account whose email was never confirmed, and first removes any password, session and second step set on it, so nobody can wait inside someone else's address.
+- Deleting a chat, a memory or an account also removes its text and files. Chat text is no longer copied into the usage records. Rows from before this change keep their copy until that chat is deleted.
+- Limits per person: 2,000 projects and 2,000 planner items, 10 MB pictures and documents, and a brake on very fast changes.
+
+**AI**
+- Script Studio's Creativity slider and Image Studio's Use case were never sent to the AI. They are now.
+- What a person types for a script is sent as their text, not as part of our instructions.
+- A model that takes too long now hands over to the next one. Studios say when a request is really waiting in line.
+- Agents answer with what they found when their steps run out, explain a stop in plain words, and a run that was cut off no longer shows as running forever.
+- Similarity is computed inside Postgres: about 0.2 to 0.3 s instead of 0.9 s for 2,000 saved pieces (measured locally), and nothing is computed when nothing is saved.
+
+**Claims corrected**
+- The privacy page said Google serves our fonts and Polar gets a name and email at sign-up. Neither is true. It now also lists what is stored and what deletion does.
+- The landing and Help pages promised publishing, research and brand-consistent pictures, which the app doesn't do.
+
+**Not merged from Dependabot:** pull request 50 fails to install (TypeScript 7 against typescript-eslint 8) and mixes in several major versions.
+
+**Removed with the owner's yes:** the empty Notifications and Upcoming pages, and the old buyer handover notes (`docs/HANDOVER.md`).

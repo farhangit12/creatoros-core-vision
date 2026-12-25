@@ -1,4 +1,5 @@
 import { loadPersonalNote } from "./personal-note";
+import { withWaitingSignal } from "./waiting";
 import { createServerFn } from "@tanstack/react-start";
 import {
   assertOwnedConversation,
@@ -66,28 +67,31 @@ export const generateScriptAction = createServerFn({ method: "POST" })
     });
 
     const personal = await loadPersonalNote(userId);
-    return withCredits(userId, cost, async () => {
-      try {
-        const result = await generateScript({
-          userId,
-          ...input,
-          personal,
-          ...(conversationId !== undefined ? { conversationId } : {}),
-        });
-        await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
-        return { ...result, generation: toSerializableGeneration(result.generation) };
-      } catch (error) {
-        await recordFailedGeneration({
-          userId,
-          operation: "script.generate",
-          ...(conversationId !== undefined ? { conversationId } : {}),
-          input,
-          error,
-          startedAt,
-        });
-        throw error;
-      }
-    });
+    return withWaitingSignal((onBusy) =>
+      withCredits(userId, cost, async () => {
+        try {
+          const result = await generateScript({
+            userId,
+            ...input,
+            personal,
+            onBusy,
+            ...(conversationId !== undefined ? { conversationId } : {}),
+          });
+          await db.insert(aiGenerations).values(toDbGeneration(userId, result.generation));
+          return { ...result, generation: toSerializableGeneration(result.generation) };
+        } catch (error) {
+          await recordFailedGeneration({
+            userId,
+            operation: "script.generate",
+            ...(conversationId !== undefined ? { conversationId } : {}),
+            input,
+            error,
+            startedAt,
+          });
+          throw error;
+        }
+      }),
+    );
   });
 
 export const rewriteScriptAction = createServerFn({ method: "POST" })

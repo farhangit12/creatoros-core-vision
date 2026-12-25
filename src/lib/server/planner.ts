@@ -3,6 +3,8 @@ import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { parsePage, type PageInput } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
+import { isOwnCloudinaryUrl } from "@/lib/server/files-storage";
+import { assertRoomFor } from "@/lib/server/row-limits";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -30,6 +32,11 @@ async function assertOwnedProject(userId: string, projectId: string): Promise<vo
   }
 }
 
+/** Pages only show pictures from our own storage, so another address would just look broken. */
+function assertOwnCover(url: string | null | undefined): void {
+  if (url && !isOwnCloudinaryUrl(url)) throw new UserError("That cover image can't be used.");
+}
+
 async function loadOwnedItem(userId: string, itemId: string): Promise<PlannerItemRecord> {
   const [item] = await db
     .select()
@@ -47,7 +54,7 @@ const createPlannerItemSchema = z
     platform: z.enum(PLATFORM_IDS),
     projectId: z.string().min(1).nullable().optional(),
     stage: z.enum(PLANNER_STAGES).optional(),
-    coverImage: z.string().trim().url().nullable().optional(),
+    coverImage: z.string().trim().url().max(1000).nullable().optional(),
     day: z.number().int().min(1).max(31),
     scheduledAt: z.coerce.date(),
   })
@@ -60,7 +67,7 @@ const updatePlannerItemSchema = z
     platform: z.enum(PLATFORM_IDS).optional(),
     projectId: z.string().min(1).nullable().optional(),
     stage: z.enum(PLANNER_STAGES).optional(),
-    coverImage: z.string().trim().url().nullable().optional(),
+    coverImage: z.string().trim().url().max(1000).nullable().optional(),
     day: z.number().int().min(1).max(31).optional(),
     scheduledAt: z.coerce.date().optional(),
   })
@@ -85,6 +92,8 @@ export const createPlannerItem = createServerFn({ method: "POST" })
   .validator((input: unknown) => createPlannerItemSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    assertOwnCover(data.coverImage);
+    await assertRoomFor(userId, plannerItems, "planner items");
     if (data.projectId) {
       await assertOwnedProject(userId, data.projectId);
     }
@@ -109,7 +118,8 @@ export const updatePlannerItem = createServerFn({ method: "POST" })
   .validator((input: unknown) => updatePlannerItemSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
-    await loadOwnedItem(userId, data.id);
+    const item = await loadOwnedItem(userId, data.id);
+    if (data.coverImage !== item.coverImage) assertOwnCover(data.coverImage);
     if (data.projectId) {
       await assertOwnedProject(userId, data.projectId);
     }

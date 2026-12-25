@@ -3,6 +3,7 @@ import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { parsePage, type PageInput } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
+import { assertRoomFor } from "@/lib/server/row-limits";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -96,6 +97,7 @@ export const createProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => createProjectSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    await assertRoomFor(userId, projects, "projects");
     const [created] = await db
       .insert(projects)
       .values({
@@ -170,6 +172,7 @@ export const duplicateProject = createServerFn({ method: "POST" })
   .validator((input: unknown) => projectIdSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    await assertRoomFor(userId, projects, "projects");
     const source = await loadOwnedProject(userId, data.id);
     const [created] = await db
       .insert(projects)

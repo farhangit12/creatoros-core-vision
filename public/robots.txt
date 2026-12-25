@@ -33,8 +33,6 @@ Disallow: /settings
 Disallow: /profile
 Disallow: /automation
 Disallow: /brand-kit
-Disallow: /notifications
-Disallow: /upcoming
 Disallow: /templates
 Disallow: /repurpose
 Disallow: /knowledge-base

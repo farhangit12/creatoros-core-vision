@@ -4,7 +4,7 @@ import { withTimeout } from "./router";
 import { calculateCloudflareBatchCostMicros } from "./cost";
 import type { GenerationRecord, ImageAsset, ThumbnailVariation } from "./types";
 import type { ImageQuality } from "./image-size";
-import { buildThumbnailPrompt } from "./prompts";
+import { buildImagePrompt, buildThumbnailPrompt } from "./prompts";
 import type { ImageProviderAsset } from "./providers/types";
 
 // Longer than the text router's timeout -- image/thumbnail generation
@@ -37,6 +37,7 @@ export interface GenerateImagesParams {
   /** Exact text to render as a real overlay -- see providers/types.ts. */
   overlayText?: string;
   quality?: ImageQuality;
+  onBusy?: () => void;
 }
 
 export interface GenerateImagesResult {
@@ -44,7 +45,10 @@ export interface GenerateImagesResult {
   generation: GenerationRecord;
 }
 
-export async function generateImages(params: GenerateImagesParams): Promise<GenerateImagesResult> {
+export async function generateImages({
+  onBusy,
+  ...params
+}: GenerateImagesParams): Promise<GenerateImagesResult> {
   const config = resolveOperation("image.generate");
   const model = params.model ?? config.model;
   const generation = usageLogger.start({
@@ -62,11 +66,11 @@ export async function generateImages(params: GenerateImagesParams): Promise<Gene
       getImageProvider("image.generate").generate({
         operation: "image.generate",
         model,
-        prompt: params.prompt,
+        prompt: buildImagePrompt(params.prompt, params.useCase),
         count: params.count,
         aspectRatio: params.aspectRatio,
+        onBusy,
         style: params.style,
-        metadata: { useCase: params.useCase, platform: params.platform },
         ...(params.referenceImageUrl !== undefined
           ? { sourceAssetUrl: params.referenceImageUrl }
           : {}),
@@ -105,6 +109,7 @@ export interface GenerateThumbnailsParams {
   /** Publicly fetchable URL of a user-uploaded reference image, for img2img. */
   referenceImageUrl?: string;
   quality?: ImageQuality;
+  onBusy?: () => void;
 }
 
 export interface GenerateThumbnailsResult {
@@ -112,9 +117,10 @@ export interface GenerateThumbnailsResult {
   generation: GenerationRecord;
 }
 
-export async function generateThumbnails(
-  params: GenerateThumbnailsParams,
-): Promise<GenerateThumbnailsResult> {
+export async function generateThumbnails({
+  onBusy,
+  ...params
+}: GenerateThumbnailsParams): Promise<GenerateThumbnailsResult> {
   const config = resolveOperation("thumbnail.generate");
   const model = params.model ?? config.model;
   const generation = usageLogger.start({
@@ -135,7 +141,7 @@ export async function generateThumbnails(
         prompt: buildThumbnailPrompt(params.topic, params.style),
         count: params.count,
         aspectRatio: params.aspectRatio,
-        metadata: { platform: params.platform },
+        onBusy,
         ...(params.quality !== undefined ? { quality: params.quality } : {}),
         ...(params.referenceImageUrl !== undefined
           ? { sourceAssetUrl: params.referenceImageUrl }
@@ -178,6 +184,7 @@ export interface CreateVariationParams {
   count?: number;
   conversationId?: string;
   model?: string;
+  onBusy?: () => void;
 }
 
 export interface CreateVariationResult {
@@ -185,9 +192,10 @@ export interface CreateVariationResult {
   generation: GenerationRecord;
 }
 
-export async function createVariation(
-  params: CreateVariationParams,
-): Promise<CreateVariationResult> {
+export async function createVariation({
+  onBusy,
+  ...params
+}: CreateVariationParams): Promise<CreateVariationResult> {
   const config = resolveOperation("image.variation");
   const model = params.model ?? config.model;
   const generation = usageLogger.start({
@@ -208,6 +216,7 @@ export async function createVariation(
         prompt: params.prompt ?? "",
         count: params.count ?? 1,
         aspectRatio: params.aspectRatio,
+        onBusy,
         sourceAssetId: params.sourceAssetId,
         ...(params.sourceAssetUrl !== undefined ? { sourceAssetUrl: params.sourceAssetUrl } : {}),
       }),

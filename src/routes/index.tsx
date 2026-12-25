@@ -37,7 +37,7 @@ function structuredData() {
       operatingSystem: "Web",
       url: siteUrl,
       description:
-        "AI-powered workspace for content creators: script writing, AI chat, image and thumbnail generation, content planning and file organisation in one place.",
+        "AI workspace for content creators: script writing, AI chat, image and thumbnail generation, content planning and file organisation in one place.",
       offers: Object.values(PLANS)
         // Paid plans can't be bought yet, so search engines must not advertise them.
         .filter((plan) => CHECKOUT_ENABLED || plan.monthlyPriceUsd === 0)
@@ -71,12 +71,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "CreatorOS is an AI-powered workspace for content creators: write scripts, chat with AI, generate images and thumbnails, plan your content calendar and keep every file organised in one place.",
-      },
-      {
-        name: "keywords",
-        content:
-          "AI content creation, AI script writer, AI thumbnail generator, content planner, creator workspace, AI image generator for creators",
+          "CreatorOS is an AI workspace for content creators: write scripts, chat with AI, generate images and thumbnails, plan your content calendar and keep every file organised in one place.",
       },
       { property: "og:title", content: "CreatorOS AI" },
       {
@@ -95,25 +90,25 @@ const tools = [
     label: "AI Chat",
     to: "/chat",
     icon: MessagesSquare,
-    body: "A conversational workspace for ideation, rewriting and research.",
+    body: "Ask for ideas, rewrite a draft, or search your own notes.",
   },
   {
     label: "Script Studio",
     to: "/script-studio",
     icon: FileText,
-    body: "Draft, structure and refine long-form scripts with AI assistance.",
+    body: "Turn a topic into a script with a hook, sections and an ending.",
   },
   {
     label: "Image Studio",
     to: "/image-studio",
     icon: ImageIcon,
-    body: "Generate and iterate on brand-consistent imagery and assets.",
+    body: "Describe a picture, compare versions and adjust the one you like.",
   },
   {
     label: "Thumbnail Studio",
     to: "/thumbnail-studio",
     icon: GalleryThumbnails,
-    body: "Compose click-worthy thumbnails from layout presets and prompts.",
+    body: "Make thumbnails in the right size, with your title on top.",
   },
 ] as const;
 
@@ -193,7 +188,7 @@ function Landing() {
         <section id="about" className="paper sheet rounded-[28px] p-6 sm:p-10">
           <Reveal>
             <h2 className="max-w-xl text-[clamp(1.75rem,3.6vw,2.6rem)] font-medium leading-[1.08] tracking-[-0.032em] text-foreground text-balance">
-              From idea to published, without switching tools
+              From first idea to finished piece, in one place
             </h2>
             <ol className="mt-8 grid gap-5 sm:grid-cols-3 sm:gap-8">
               {steps.map((step, i) => (
