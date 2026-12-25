@@ -39,7 +39,7 @@ export function topicOf(content: string): string {
   return best;
 }
 
-export type Leaf = { id: string; label: string; kind: "memory" | "document" };
+type Leaf = { id: string; label: string; kind: "memory" | "document" };
 export type Branch = { name: string; leaves: Leaf[] };
 
 /** Branches in a fixed order; a topic with nothing in it does not appear. */

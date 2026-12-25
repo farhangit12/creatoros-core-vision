@@ -4,7 +4,7 @@ export type ThemeSetting = "dark" | "light" | "system";
 
 export const THEME_STORAGE_KEY = PREFERENCE_KEYS.theme;
 
-export function resolveTheme(setting: ThemeSetting): "dark" | "light" {
+function resolveTheme(setting: ThemeSetting): "dark" | "light" {
   if (setting === "system") {
     if (typeof window === "undefined") return "dark";
     return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
@@ -20,7 +20,7 @@ const isTheme = (value: string | null): value is ThemeSetting =>
   value === "dark" || value === "light" || value === "system";
 
 /** This tab's choice, or the one kept for later visits (only with "Preferences" consent). */
-export function rememberedTheme(): ThemeSetting | null {
+function rememberedTheme(): ThemeSetting | null {
   try {
     const value =
       window.sessionStorage.getItem(THEME_STORAGE_KEY) ??

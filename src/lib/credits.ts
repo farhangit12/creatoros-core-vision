@@ -7,7 +7,7 @@
  */
 import { imageCredits, type ImageJob } from "@/lib/ai/image-size";
 
-export const PLAN_IDS = ["free", "pro", "scale"] as const;
+const PLAN_IDS = ["free", "pro", "scale"] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export interface PlanDefinition {

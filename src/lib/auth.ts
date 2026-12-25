@@ -34,7 +34,7 @@ async function deleteStoredData(userId: string): Promise<void> {
 
 /** Someone may have signed up with an address that isn't theirs and never confirmed it. When the real owner
  * arrives through Google, everything that person could sign in with goes before Google is connected. */
-export async function dropUnconfirmedSignIn(userId: string): Promise<void> {
+async function dropUnconfirmedSignIn(userId: string): Promise<void> {
   const [found] = await db
     .select({ confirmed: schema.user.emailVerified })
     .from(schema.user)

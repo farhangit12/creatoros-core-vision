@@ -41,9 +41,7 @@ import {
 import { openCookieChoices } from "@/lib/cookie-consent";
 import { exportMyData } from "@/lib/server/data-export";
 import { authClient, useSession } from "@/lib/auth-client";
-import { clearDrafts } from "@/lib/drafts";
 import { useHasPassword } from "@/lib/use-has-password";
-import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { useTheme } from "@/lib/use-theme";
 
 const sections = ["Account", "Personalisation", "Appearance", "Security", "Preferences"] as const;

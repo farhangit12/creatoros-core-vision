@@ -1,7 +1,7 @@
 export type FileKind = "image" | "video" | "audio" | "document" | "other";
 
 /** Cloudinary resource_type for upload/destroy calls -- audio is uploaded as "video" per Cloudinary's own model. */
-export type CloudinaryResourceType = "image" | "video" | "raw";
+type CloudinaryResourceType = "image" | "video" | "raw";
 
 const IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"];
 const VIDEO_MIME_TYPES = ["video/mp4", "video/webm", "video/quicktime"];

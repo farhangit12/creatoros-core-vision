@@ -10,14 +10,8 @@ import { logger } from "@/lib/server/logger";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { files, fileTypeValues, projectActivity, projects } from "@/db/schema";
-import {
-  ALLOWED_MIME_TYPES,
-  MAX_FILE_SIZE_BYTES,
-  classifyMimeType,
-  formatFileSize,
-  maxFileSize,
-} from "@/lib/files";
+import { files, projectActivity, projects } from "@/db/schema";
+import { MAX_FILE_SIZE_BYTES, classifyMimeType, formatFileSize, maxFileSize } from "@/lib/files";
 import {
   createUploadSignature,
   isUploadIn,
@@ -262,5 +256,3 @@ export const deleteFile = createServerFn({ method: "POST" })
     await db.delete(files).where(and(eq(files.id, data.id), eq(files.userId, userId)));
     return { id: data.id };
   });
-
-export { ALLOWED_MIME_TYPES, MAX_FILE_SIZE_BYTES, fileTypeValues };

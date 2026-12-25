@@ -2,7 +2,7 @@ import type { Branch } from "@/lib/memory-tree";
 
 /** Lays real notes and files out as a web in space, and links notes that share uncommon words. */
 
-export type Dot = {
+type Dot = {
   /** Id of the note or file; a part carries its file's id. */
   id: string;
   label: string;
@@ -13,7 +13,7 @@ export type Dot = {
   z: number;
   links: number;
 };
-export type Hub = { name: string; count: number; x: number; y: number; z: number };
+type Hub = { name: string; count: number; x: number; y: number; z: number };
 export type MemoryMap = { dots: Dot[]; hubs: Hub[]; links: [number, number][] };
 export type View = { yaw: number; tilt: number; zoom: number; x: number; y: number; z: number };
 

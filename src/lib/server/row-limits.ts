@@ -5,7 +5,7 @@ import { UserError } from "@/lib/errors";
 import { assertStorageSpace } from "@/lib/server/free-limits";
 
 /** Far above real use: it only stops one account from filling the shared free database. */
-export const MAX_ROWS_PER_PERSON = 2_000;
+const MAX_ROWS_PER_PERSON = 2_000;
 
 export async function assertRoomFor(
   userId: string,

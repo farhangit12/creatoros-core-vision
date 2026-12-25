@@ -5,7 +5,7 @@ import { auth } from "@/lib/auth";
 import { readAgeAnswer } from "@/lib/server/age-answer";
 import { returnPath } from "@/lib/return-path";
 
-export const getCurrentSession = createServerFn({ method: "GET" }).handler(async () => {
+const getCurrentSession = createServerFn({ method: "GET" }).handler(async () => {
   const session = await auth.api.getSession({ headers: getRequest().headers });
   if (!session) return null;
   // Without an answer, the app shows the age question instead of its pages (_app.tsx).

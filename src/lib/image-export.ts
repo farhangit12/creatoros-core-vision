@@ -185,7 +185,7 @@ function drawAiLabel(ctx: CanvasRenderingContext2D, atTop: boolean) {
   ctx.fillText(AI_LABEL, box.x + size * 0.7, box.y + size * 0.92);
 }
 
-export const AI_LABEL = "AI-generated";
+const AI_LABEL = "AI-generated";
 
 const MIME: Record<string, string> = { jpg: "image/jpeg", webp: "image/webp", png: "image/png" };
 

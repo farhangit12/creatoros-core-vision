@@ -23,7 +23,7 @@ function fnv1a(s: string): number {
   return h;
 }
 
-export const tokenize = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+const tokenize = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) ?? [];
 
 export function embedOne(text: string): number[] {
   const v = new Array<number>(DIMS).fill(0);
@@ -35,7 +35,7 @@ export function embedOne(text: string): number[] {
   return norm === 0 ? v : v.map((x) => x / norm);
 }
 
-export const fakeEmbedder: Embedder = {
+const fakeEmbedder: Embedder = {
   isMock: true,
   dims: DIMS,
   async embed(texts) {
