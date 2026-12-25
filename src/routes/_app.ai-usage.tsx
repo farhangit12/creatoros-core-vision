@@ -31,12 +31,12 @@ import { formatCostMicros } from "@/lib/ai/cost";
 export const Route = createFileRoute("/_app/ai-usage")({
   head: () => ({
     meta: [
-      { title: "AI Usage & Credits — Cognition AI" },
+      { title: "AI Usage & Credits — CraftWise" },
       {
         name: "description",
-        content: "Track AI generation activity in Cognition AI.",
+        content: "Track AI generation activity in CraftWise.",
       },
-      { property: "og:title", content: "AI Usage & Credits — Cognition AI" },
+      { property: "og:title", content: "AI Usage & Credits — CraftWise" },
       {
         property: "og:description",
         content: "Generation history and usage by feature.",

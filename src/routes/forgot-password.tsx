@@ -14,15 +14,15 @@ import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
-      { title: "Reset your password — Cognition AI" },
+      { title: "Reset your password — CraftWise" },
       {
         name: "description",
-        content: "Request a password reset link for your Cognition AI account.",
+        content: "Request a password reset link for your CraftWise account.",
       },
-      { property: "og:title", content: "Reset your password — Cognition AI" },
+      { property: "og:title", content: "Reset your password — CraftWise" },
       {
         property: "og:description",
-        content: "Request a password reset link for Cognition AI.",
+        content: "Request a password reset link for CraftWise.",
       },
     ],
     links: canonicalLinks("/forgot-password"),

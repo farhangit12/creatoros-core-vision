@@ -8,15 +8,15 @@ import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — Cognition AI" },
+      { title: "Privacy Policy — CraftWise" },
       {
         name: "description",
-        content: "How Cognition AI collects, uses and protects your data.",
+        content: "How CraftWise collects, uses and protects your data.",
       },
-      { property: "og:title", content: "Privacy Policy — Cognition AI" },
+      { property: "og:title", content: "Privacy Policy — CraftWise" },
       {
         property: "og:description",
-        content: "How Cognition AI collects, uses and protects your data.",
+        content: "How CraftWise collects, uses and protects your data.",
       },
       ...ogUrlMeta("/privacy"),
     ],
@@ -52,8 +52,8 @@ function PrivacyPage() {
         <div className="mx-auto mb-20 max-w-[860px] space-y-10 paper sheet rounded-[28px] p-6 sm:p-10">
           <Section title="Who we are">
             <p>
-              Cognition AI ("we", "us") is a workspace for planning, creating and organising
-              content. It is operated by Md Farhan Akhter.
+              CraftWise ("we", "us") is a workspace for planning, creating and organising content.
+              It is operated by Md Farhan Akhter.
             </p>
           </Section>
 
@@ -84,16 +84,16 @@ function PrivacyPage() {
 
           <Section title="How we use it">
             <p>
-              We use your data to operate Cognition AI: to save and display your projects, planner
-              and files; to process your prompts through our AI providers and return results to you;
-              to authenticate your sessions; and to send account-related email (for example,
-              password resets).
+              We use your data to operate CraftWise: to save and display your projects, planner and
+              files; to process your prompts through our AI providers and return results to you; to
+              authenticate your sessions; and to send account-related email (for example, password
+              resets).
             </p>
           </Section>
 
           <Section title="Third-party processors">
             <p>
-              Cognition AI relies on a small number of infrastructure providers to operate. Data is
+              CraftWise relies on a small number of infrastructure providers to operate. Data is
               shared with them only as needed to provide the service:
             </p>
             <ul className="list-disc space-y-1 pl-5">
@@ -161,7 +161,7 @@ function PrivacyPage() {
             <p>
               We do not sell or share your personal information to third parties for money or for
               their own advertising purposes. Data is shared only with the infrastructure processors
-              listed above, solely to operate Cognition AI on your behalf.
+              listed above, solely to operate CraftWise on your behalf.
             </p>
           </Section>
 
@@ -221,15 +221,14 @@ function PrivacyPage() {
 
           <Section title="Children's privacy">
             <p>
-              Cognition AI is not directed at children and is not intended for use by anyone under
-              16.
+              CraftWise is not directed at children and is not intended for use by anyone under 16.
             </p>
           </Section>
 
           <Section title="Changes to this policy">
             <p>
-              We may update this policy as Cognition AI evolves. Material changes will be reflected
-              by updating the effective date above.
+              We may update this policy as CraftWise evolves. Material changes will be reflected by
+              updating the effective date above.
             </p>
           </Section>
 

@@ -20,9 +20,9 @@ import {
 export const Route = createFileRoute("/_app/agents")({
   head: () => ({
     meta: [
-      { title: "Agents — Cognition AI" },
+      { title: "Agents — CraftWise" },
       { name: "description", content: "Give the AI a goal and watch every step it takes." },
-      { property: "og:title", content: "Agents — Cognition AI" },
+      { property: "og:title", content: "Agents — CraftWise" },
       { property: "og:description", content: "Give the AI a goal and watch every step it takes." },
     ],
   }),

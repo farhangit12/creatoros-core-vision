@@ -94,13 +94,13 @@ export const Route = createFileRoute("/_app/chat")({
   }),
   head: () => ({
     meta: [
-      { title: "AI Chat — Cognition AI" },
+      { title: "AI Chat — CraftWise" },
       {
         name: "description",
         content:
           "A conversational workspace for ideation, rewriting and research — with your brand voice in context.",
       },
-      { property: "og:title", content: "AI Chat — Cognition AI" },
+      { property: "og:title", content: "AI Chat — CraftWise" },
       {
         property: "og:description",
         content:
@@ -446,9 +446,7 @@ function ChatPageImpl() {
 
   function exportConversation() {
     if (!active || messages.length === 0) return;
-    const lines = messages.map(
-      (m) => `${m.role === "user" ? "You" : "Cognition AI"}: ${m.content}`,
-    );
+    const lines = messages.map((m) => `${m.role === "user" ? "You" : "CraftWise"}: ${m.content}`);
     const blob = new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -831,7 +829,7 @@ function ChatPageImpl() {
           )}
           {isGenerating && !messages.some((m) => m.id === STREAMING_ID) ? (
             <div className="max-w-[85%] space-y-2">
-              <GeneratingState waiting={inLine} label="Cognition AI is thinking" />
+              <GeneratingState waiting={inLine} label="CraftWise is thinking" />
               <div className="space-y-1.5">
                 <WireLineLocal className="h-2.5 w-full" />
                 <WireLineLocal className="h-2.5 w-4/5" />
@@ -872,7 +870,7 @@ function ChatPageImpl() {
             <Textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Ask Cognition AI anything…"
+              placeholder="Ask CraftWise anything…"
               rows={2}
               aria-label="Message"
               className="resize-none border-none bg-transparent px-1 text-[16px] focus-visible:ring-0 md:text-[16px]"

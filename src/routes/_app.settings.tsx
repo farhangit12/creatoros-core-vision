@@ -54,16 +54,16 @@ export const Route = createFileRoute("/_app/settings")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "Settings — Cognition AI" },
+      { title: "Settings — CraftWise" },
       {
         name: "description",
         content:
           "Workspace settings for account, appearance, notifications, security and preferences.",
       },
-      { property: "og:title", content: "Settings — Cognition AI" },
+      { property: "og:title", content: "Settings — CraftWise" },
       {
         property: "og:description",
-        content: "Configure your Cognition AI workspace.",
+        content: "Configure your CraftWise workspace.",
       },
     ],
   }),
@@ -878,7 +878,7 @@ function SettingsPage() {
                         {
                           value: "dark",
                           label: "Dark",
-                          description: "The Cognition AI default environment.",
+                          description: "The CraftWise default environment.",
                           Icon: Moon,
                         },
                         {

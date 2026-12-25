@@ -85,8 +85,8 @@ Total items: 546.
 
 - **Buttons** (10): [x] New chat; [x] (Close chat list); [x] (More options for …); [x] (Open chat list); [x] (Chat options); [x] (Attach files); [x] Stop; [x] Send; [x] Cancel; [x] Save
 - **aria-labels** (6): [x] Close chat list; [x] More options for …; [x] Open chat list; [x] Chat options; [x] Remove …; [x] Attach files
-- **Inputs** (3): [x] (Search chats); [x] (Ask Cognition AI anything…); [x] (Input)
-- **Placeholders** (2): [x] Search chats; [x] Ask Cognition AI anything…
+- **Inputs** (3): [x] (Search chats); [x] (Ask CraftWise anything…); [x] (Input)
+- **Placeholders** (2): [x] Search chats; [x] Ask CraftWise anything…
 - **Menu items** (6): [x] Rename; [x] Unpin Pin; [x] Delete; [x] Export conversation; [x] Clear messages; [x] Delete chat
 - **Empty states** (1): [x] Start a new conversation
 - **Links** (1): [x] (a)
@@ -316,8 +316,8 @@ Total items: 546.
 
 ## `src/components/app/app-sidebar.tsx`
 
-- **Links** (3): [x] (Cognition AI — Dashboard); [x] (Link); [x] Sign out
-- **aria-labels** (4): [x] Cognition AI — Dashboard; [x] Primary; [x] Expand sidebar; [x] Collapse sidebar
+- **Links** (3): [x] (CraftWise — Dashboard); [x] (Link); [x] Sign out
+- **aria-labels** (4): [x] CraftWise — Dashboard; [x] Primary; [x] Expand sidebar; [x] Collapse sidebar
 
 ## `src/components/app/command-palette.tsx`
 
@@ -335,8 +335,8 @@ Total items: 546.
 
 ## `src/components/app/home-command-bar.tsx`
 
-- **aria-labels** (2): [ ] Tell Cognition AI what you want to do; [ ] Suggestions
-- **Placeholders** (1): [ ] Tell Cognition AI what to do…
+- **aria-labels** (2): [ ] Tell CraftWise what you want to do; [ ] Suggestions
+- **Placeholders** (1): [ ] Tell CraftWise what to do…
 
 ## `src/components/app/image-lightbox.tsx`
 
@@ -381,7 +381,7 @@ Total items: 546.
 
 ## Changed in the audit (2026-12-25)
 
-- **Name:** every "CreatorOS" on screen became "Cognition AI". The mark is the same.
+- **Name:** every "CreatorOS" on screen became "CraftWise". The mark is the same.
 - **Agents:** steps show plain sentences instead of raw data; the answer is shown once.
 - **Studios:** "You're in line" appears only when the AI is really busy.
 - **Removed with the owner's yes:** the empty Notifications and Upcoming pages. Nothing linked to them.

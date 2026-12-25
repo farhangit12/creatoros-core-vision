@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/app/primitives";
 export const Route = createFileRoute("/_app/video-studio")({
   head: () => ({
     meta: [
-      { title: "Video Studio — Cognition AI" },
+      { title: "Video Studio — CraftWise" },
       { name: "description", content: "Video generation isn't available yet." },
     ],
   }),

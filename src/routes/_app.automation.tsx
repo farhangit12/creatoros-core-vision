@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/app/primitives";
 export const Route = createFileRoute("/_app/automation")({
   head: () => ({
     meta: [
-      { title: "Automation — Cognition AI" },
+      { title: "Automation — CraftWise" },
       { name: "description", content: "Automated workflows aren't available yet." },
     ],
   }),

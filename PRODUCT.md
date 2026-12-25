@@ -12,7 +12,7 @@ Solo creators who make videos, posts and thumbnails for a living. They work fast
 
 ## Product Purpose
 
-Cognition AI is one workspace for planning content, writing scripts, chatting with AI, generating images and thumbnails, and keeping projects and files together, instead of five separate tools. Success is a creator going from idea to a finished piece without leaving the workspace.
+CraftWise is one workspace for planning content, writing scripts, chatting with AI, generating images and thumbnails, and keeping projects and files together, instead of five separate tools. Success is a creator going from idea to a finished piece without leaving the workspace.
 
 ## Positioning
 

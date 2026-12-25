@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Cognition AI monogram — a geometric aperture mark: an offset square frame
+ * CraftWise monogram — a geometric aperture mark: an offset square frame
  * with a rotated inner blade, reading as both a lens and a cursor.
  */
 export function Monogram({ className }: { className?: string }) {
@@ -35,10 +35,7 @@ export function Monogram({ className }: { className?: string }) {
 export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn("text-[15px] font-medium tracking-[-0.02em] text-foreground", className)}>
-      Cognition
-      <span className="ml-1 font-mono text-[10px] tracking-[0.14em] text-accent-brand align-[2px]">
-        AI
-      </span>
+      CraftWise
     </span>
   );
 }

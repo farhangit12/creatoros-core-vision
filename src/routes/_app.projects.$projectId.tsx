@@ -90,12 +90,12 @@ import type { ScriptOption } from "@/lib/ai/types";
 export const Route = createFileRoute("/_app/projects/$projectId")({
   head: ({ params }) => ({
     meta: [
-      { title: `${projectTitle(params.projectId)} — Cognition AI` },
+      { title: `${projectTitle(params.projectId)} — CraftWise` },
       {
         name: "description",
         content: "Project workspace: assets, scripts, files, chats and activity in one place.",
       },
-      { property: "og:title", content: `${projectTitle(params.projectId)} — Cognition AI` },
+      { property: "og:title", content: `${projectTitle(params.projectId)} — CraftWise` },
       {
         property: "og:description",
         content: "Project workspace: assets, scripts, files, chats and activity in one place.",

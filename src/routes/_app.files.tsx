@@ -89,12 +89,12 @@ import { linkFileToProject, unlinkFileFromProject } from "@/lib/server/project-c
 export const Route = createFileRoute("/_app/files")({
   head: () => ({
     meta: [
-      { title: "Files — Cognition AI" },
+      { title: "Files — CraftWise" },
       {
         name: "description",
         content: "Your footage, drafts, exports and reference pictures.",
       },
-      { property: "og:title", content: "Files — Cognition AI" },
+      { property: "og:title", content: "Files — CraftWise" },
       {
         property: "og:description",
         content: "Your footage, drafts, exports and reference pictures.",

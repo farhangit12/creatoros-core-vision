@@ -7,15 +7,15 @@ import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
 export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
-      { title: "Terms of Service — Cognition AI" },
+      { title: "Terms of Service — CraftWise" },
       {
         name: "description",
-        content: "The terms that govern your use of Cognition AI.",
+        content: "The terms that govern your use of CraftWise.",
       },
-      { property: "og:title", content: "Terms of Service — Cognition AI" },
+      { property: "og:title", content: "Terms of Service — CraftWise" },
       {
         property: "og:description",
-        content: "The terms that govern your use of Cognition AI.",
+        content: "The terms that govern your use of CraftWise.",
       },
       ...ogUrlMeta("/terms"),
     ],
@@ -51,15 +51,14 @@ function TermsPage() {
         <div className="mx-auto mb-20 max-w-[860px] space-y-10 paper sheet rounded-[28px] p-6 sm:p-10">
           <Section title="Acceptance of terms">
             <p>
-              By creating an account or using Cognition AI ("we", "us"), operated by Md Farhan
-              Akhter, you agree to these Terms of Service. If you don't agree, don't use Cognition
-              AI.
+              By creating an account or using CraftWise ("we", "us"), operated by Md Farhan Akhter,
+              you agree to these Terms of Service. If you don't agree, don't use CraftWise.
             </p>
           </Section>
 
-          <Section title="What Cognition AI is">
+          <Section title="What CraftWise is">
             <p>
-              Cognition AI is a workspace for planning, creating and organising content, including
+              CraftWise is a workspace for planning, creating and organising content, including
               AI-assisted chat, script writing, image generation and thumbnail generation, alongside
               project and file management.
             </p>
@@ -74,7 +73,7 @@ function TermsPage() {
           </Section>
 
           <Section title="Acceptable use">
-            <p>You agree not to use Cognition AI to:</p>
+            <p>You agree not to use CraftWise to:</p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Generate or distribute illegal, infringing or abusive content.</li>
               <li>
@@ -86,7 +85,7 @@ function TermsPage() {
 
           <Section title="Your content">
             <p>
-              You retain ownership of the content you create in Cognition AI — scripts, images,
+              You retain ownership of the content you create in CraftWise — scripts, images,
               thumbnails, files and projects. You grant us a limited license to store and process
               that content solely to provide the service to you.
             </p>
@@ -94,20 +93,20 @@ function TermsPage() {
 
           <Section title="AI-generated content">
             <p>
-              Cognition AI uses third-party AI providers to generate text and images. AI output can
-              be inaccurate, unoriginal or unsuitable for your purpose. You're responsible for
+              CraftWise uses third-party AI providers to generate text and images. AI output can be
+              inaccurate, unoriginal or unsuitable for your purpose. You're responsible for
               reviewing AI-generated content before publishing or relying on it.
             </p>
           </Section>
 
           <Section title="Plans and billing">
             <p>
-              Cognition AI offers a free plan. Paid Pro and Scale plans are not on sale yet. When
-              they are, they are billed monthly through Polar.sh, our Merchant of Record, who
-              processes your payment and handles applicable tax. Pricing and billing terms are
-              always shown before you're charged. You can upgrade, downgrade, or cancel a paid plan
-              at any time from Billing — cancellation stops future charges but doesn't retroactively
-              refund the current billing period unless required by law.
+              CraftWise offers a free plan. Paid Pro and Scale plans are not on sale yet. When they
+              are, they are billed monthly through Polar.sh, our Merchant of Record, who processes
+              your payment and handles applicable tax. Pricing and billing terms are always shown
+              before you're charged. You can upgrade, downgrade, or cancel a paid plan at any time
+              from Billing — cancellation stops future charges but doesn't retroactively refund the
+              current billing period unless required by law.
             </p>
           </Section>
 
@@ -127,23 +126,23 @@ function TermsPage() {
 
           <Section title="Termination">
             <p>
-              You may stop using Cognition AI and delete your account in Settings at any time. We
-              may suspend or terminate accounts that violate these terms.
+              You may stop using CraftWise and delete your account in Settings at any time. We may
+              suspend or terminate accounts that violate these terms.
             </p>
           </Section>
 
           <Section title="Disclaimer and liability">
             <p>
-              Cognition AI is provided "as is," without warranties of any kind. To the extent
-              permitted by law, we aren't liable for indirect or consequential damages arising from
-              your use of the service.
+              CraftWise is provided "as is," without warranties of any kind. To the extent permitted
+              by law, we aren't liable for indirect or consequential damages arising from your use
+              of the service.
             </p>
           </Section>
 
           <Section title="Changes to these terms">
             <p>
-              We may update these terms as Cognition AI evolves. Material changes will be reflected
-              by updating the effective date above.
+              We may update these terms as CraftWise evolves. Material changes will be reflected by
+              updating the effective date above.
             </p>
           </Section>
 

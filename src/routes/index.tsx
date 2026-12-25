@@ -17,7 +17,7 @@ import { CHECKOUT_ENABLED, PLANS } from "@/lib/credits";
  * JSON-LD structured data for the homepage -- rendered via TanStack Router's
  * built-in "script:ld+json" meta key (see headContentUtils.js: any meta
  * entry with this key is emitted as a real <script type="application/ld+json">
- * tag, HTML-escaped). Helps search engines show Cognition AI as a real software
+ * tag, HTML-escaped). Helps search engines show CraftWise as a real software
  * product (name, category, pricing) rather than just an untyped page.
  */
 function structuredData() {
@@ -26,13 +26,13 @@ function structuredData() {
     {
       "@context": "https://schema.org",
       "@type": "Organization",
-      name: "Cognition AI",
+      name: "CraftWise",
       url: siteUrl,
     },
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
-      name: "Cognition AI",
+      name: "CraftWise",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       url: siteUrl,
@@ -66,14 +66,14 @@ export const Route = createFileRoute("/")({
         content: string;
       }>),
       {
-        title: "Cognition AI — AI Content Creation & Planning Workspace for Creators",
+        title: "CraftWise — AI Content Creation & Planning Workspace for Creators",
       },
       {
         name: "description",
         content:
-          "Cognition AI is an AI workspace for content creators: write scripts, chat with AI, generate images and thumbnails, plan your content calendar and keep every file organised in one place.",
+          "CraftWise is an AI workspace for content creators: write scripts, chat with AI, generate images and thumbnails, plan your content calendar and keep every file organised in one place.",
       },
-      { property: "og:title", content: "Cognition AI" },
+      { property: "og:title", content: "CraftWise" },
       {
         property: "og:description",
         content: "Everything you create. One workspace.",
@@ -147,7 +147,7 @@ function Landing() {
             <em className="font-display text-[1.1em] tracking-[-0.015em]">One workspace.</em>
           </h1>
           <p className="mt-5 max-w-[600px] text-[15px] leading-relaxed text-foreground text-pretty sm:text-[17px]">
-            Cognition AI is where you plan your content, write scripts and chat with AI, generate
+            CraftWise is where you plan your content, write scripts and chat with AI, generate
             images and thumbnails, and keep every file and project together — one workspace instead
             of five separate tools.
           </p>

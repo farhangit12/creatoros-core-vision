@@ -864,7 +864,7 @@ Ten problems found by walking through the app as a new user on a phone. No datab
 
 ## Full audit and the new name (branch `claude/audit-and-rename`, 2026-12-25)
 
-The product is now called **Cognition AI**. The mark, the live address, the repository and the names existing data depends on (browser storage keys, storage folders) are unchanged. Older notes keep the old name.
+The product is now called **CraftWise** (it was Cognition AI for a few hours on this branch, never live; that name belongs to another AI company). The mark, the live address, the repository and the names existing data depends on (browser storage keys, storage folders) are unchanged. Older notes keep the old name.
 
 **Security**
 - Upload sizes come from our storage, not from the browser. Reference pictures, chat attachments and planner covers must be the person's own.

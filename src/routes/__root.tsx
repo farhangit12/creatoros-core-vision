@@ -81,20 +81,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Cognition AI — One workspace for creators" },
+      { title: "CraftWise — One workspace for creators" },
       {
         name: "description",
         content:
-          "Cognition AI is one workspace for creators: plan content, write scripts, and make pictures and thumbnails with AI.",
+          "CraftWise is one workspace for creators: plan content, write scripts, and make pictures and thumbnails with AI.",
       },
-      { name: "author", content: "Cognition AI" },
-      { property: "og:title", content: "Cognition AI" },
+      { name: "author", content: "CraftWise" },
+      { property: "og:title", content: "CraftWise" },
       {
         property: "og:description",
         content: "Everything you create. One workspace.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "Cognition AI" },
+      { property: "og:site_name", content: "CraftWise" },
       { property: "og:image", content: absoluteAssetUrl("/favicon.png") },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: absoluteAssetUrl("/favicon.png") },
