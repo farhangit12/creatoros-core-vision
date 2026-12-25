@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { agentRun, agentStep, aiGenerations } from "@/db/schema";
@@ -38,7 +38,10 @@ import { enforceAiRateLimit } from "@/lib/server/rate-limit";
 // a job queue, which this project does not have yet.
 
 const MAX_TOOL_CALLS = 4;
-const STEP_TIMEOUT_MS = 25_000;
+// Longer than the 30 s a busy AI may keep a call waiting (ai/busy.ts).
+const STEP_TIMEOUT_MS = 50_000;
+// The server stops any request after 5 minutes, so an older "running" run was cut off.
+const CUT_OFF_AFTER_MS = 10 * 60_000;
 
 // The allow-list: the ONLY things an agent can do. Each goes through the same
 // userId-scoped helpers the UI uses, so the agent gets no extra privileges.
@@ -61,8 +64,8 @@ const saveMemory: Tool = {
   schema: z.object({ content: z.string().trim().min(1).max(2000) }).strict(),
   risky: true,
   async run(userId, input) {
-    const row = await createMemoryForUser(userId, (input as { content: string }).content);
-    return `Saved memory ${row.id}`;
+    await createMemoryForUser(userId, (input as { content: string }).content);
+    return "Saved to AI memory.";
   },
 };
 
@@ -249,6 +252,7 @@ export const resolveAgentApproval = createServerFn({ method: "POST" })
   .validator((input: unknown) => approvalSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
+    await enforceAiRateLimit(userId);
     try {
       const run = await resolveApproval(
         buildDeps(userId, data.runId),
@@ -276,6 +280,16 @@ export const getAgentRun = createServerFn({ method: "GET" })
 
 export const listAgentRuns = createServerFn({ method: "GET" }).handler(async () => {
   const userId = await requireUserId();
+  await db
+    .update(agentRun)
+    .set({ status: "failed", result: "The run was cut off before it finished. Start it again." })
+    .where(
+      and(
+        eq(agentRun.userId, userId),
+        eq(agentRun.status, "running"),
+        lt(agentRun.updatedAt, new Date(Date.now() - CUT_OFF_AFTER_MS)),
+      ),
+    );
   return db
     .select({
       id: agentRun.id,

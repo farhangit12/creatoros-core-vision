@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { finishStudioRequest } from "@/lib/studio-request";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -61,7 +62,11 @@ import {
   generateImageAction,
 } from "@/lib/server/ai/image-studio";
 import { colourFilter, downloadEdited, hasColours } from "@/lib/image-export";
-import { editedPictureUrl, type PictureExport } from "@/lib/image-edit-transforms";
+import {
+  sharedPictureUrl,
+  editedPictureUrl,
+  type PictureExport,
+} from "@/lib/image-edit-transforms";
 import { ImageLightbox } from "@/components/app/image-lightbox";
 import { listProjects } from "@/lib/server/projects";
 import { linkAssetToProject } from "@/lib/server/project-content";
@@ -116,6 +121,7 @@ function ImageStudioPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { id, setId, platform } = usePlatform("instagram");
+  const [waiting, setWaiting] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [overlayText, setOverlayText] = useState("");
   const [useCase, setUseCase] = useState(useCases[0] ?? "Post");
@@ -248,19 +254,22 @@ function ImageStudioPage() {
 
   const generateMutation = useMutation({
     mutationFn: () =>
-      generateImageFn({
-        data: {
-          prompt: prompt.trim(),
-          count,
-          aspectRatio: ratio,
-          quality,
-          ...(style ? { style } : {}),
-          ...(useCase ? { useCase } : {}),
-          platform: platform.label,
-          ...(reference.url ? { referenceImageUrl: reference.url } : {}),
-          ...(overlayText.trim() ? { overlayText: overlayText.trim() } : {}),
-        },
-      }),
+      finishStudioRequest(
+        generateImageFn({
+          data: {
+            prompt: prompt.trim(),
+            count,
+            aspectRatio: ratio,
+            quality,
+            ...(style ? { style } : {}),
+            ...(useCase ? { useCase } : {}),
+            platform: platform.label,
+            ...(reference.url ? { referenceImageUrl: reference.url } : {}),
+            ...(overlayText.trim() ? { overlayText: overlayText.trim() } : {}),
+          },
+        }),
+        setWaiting,
+      ),
     onSuccess: (result) => {
       setShowingDrafts(quality === "draft");
       setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
@@ -276,14 +285,17 @@ function ImageStudioPage() {
 
   const variationMutation = useMutation({
     mutationFn: (sourceAssetId: string) =>
-      createVariationFn({
-        data: {
-          sourceAssetId,
-          aspectRatio: ratio,
-          count: 1,
-          ...(prompt.trim() ? { prompt: prompt.trim() } : {}),
-        },
-      }),
+      finishStudioRequest(
+        createVariationFn({
+          data: {
+            sourceAssetId,
+            aspectRatio: ratio,
+            count: 1,
+            ...(prompt.trim() ? { prompt: prompt.trim() } : {}),
+          },
+        }),
+        setWaiting,
+      ),
     onSuccess: (result) => {
       setShowingDrafts(false);
       setImages(result.assets.map((a) => ({ id: a.id, url: a.url })));
@@ -544,7 +556,7 @@ function ImageStudioPage() {
 
       {status === "generating" ? (
         <div className="space-y-4">
-          <GeneratingState label="Creating your images" />
+          <GeneratingState waiting={waiting} label="Creating your images" />
           <div className={gridClass(count, ratio)}>
             {Array.from({ length: count }, (_, i) => (
               <WireLine key={i} className={`w-full ${aspectClass(ratio)}`} />
@@ -776,7 +788,7 @@ function ImageStudioPage() {
                           onClick: () =>
                             navigate({
                               to: "/thumbnail-studio",
-                              search: { referenceImageUrl: editedImageUrl ?? selectedImage.url },
+                              search: { referenceImageUrl: sharedPictureUrl(selectedImage, edits) },
                             }),
                         },
                       ]}

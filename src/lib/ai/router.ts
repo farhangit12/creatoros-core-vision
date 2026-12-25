@@ -167,6 +167,7 @@ function isRetryableProviderError(error: unknown): boolean {
       message.includes("econnreset") ||
       message.includes("econnrefused") ||
       message.includes("timeout") ||
+      message.includes("timed out") ||
       message.includes("temporarily rate-limited") ||
       message.includes("rate limit") ||
       message.includes("rate-limited") ||

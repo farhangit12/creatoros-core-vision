@@ -5,7 +5,7 @@ import {
   buildChatMessages,
   buildImagePromptMessages,
   buildRewritePrompt,
-  buildScriptPrompt,
+  buildScriptMessages,
   buildThumbnailPrompt,
   renderPrompt,
 } from "./prompts";
@@ -66,7 +66,12 @@ describe("prompt text", () => {
       }),
     ).toMatchSnapshot();
   });
-  it("script", () => expect(buildScriptPrompt(script)).toMatchSnapshot());
+  it("script text from the user stays out of the instructions", () => {
+    const [system, user] = buildScriptMessages(script);
+    expect(system!.content).not.toContain("Pasta");
+    expect(user!.content).toBe("Topic: Pasta in 5 minutes\nAudience: Students");
+  });
+  it("script", () => expect(buildScriptMessages(script)).toMatchSnapshot());
   it("rewrite", () =>
     expect(
       ["expand", "shorten", "improve", "continue", "tone-Playful", "unknown"].map((action) =>

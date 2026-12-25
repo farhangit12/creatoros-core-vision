@@ -9,12 +9,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { sendEmailVerification, sendPasswordResetEmail } from "@/lib/server/email";
-import {
-  deleteFromCloudinary,
-  destroyImageFromCloudinary,
-  isUploadIn,
-  uploadFolder,
-} from "@/lib/server/files-storage";
+import { deleteAllUploads, deleteStoredFiles } from "@/lib/server/files-storage";
 import { initCreditAccountForNewUser } from "@/lib/server/credits";
 import { CHECKOUT_ENABLED } from "@/lib/credits";
 import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
@@ -27,40 +22,29 @@ import { logger } from "@/lib/server/logger";
 import { runInBackground } from "@/lib/server/execution-context";
 import { checkStorageLimits } from "@/lib/server/free-limits";
 
-/** Best-effort cleanup of the user's uploaded files on Cloudinary before the
- * account row (and everything FK-cascaded from it) is deleted. */
-async function cleanupUserFiles(userId: string): Promise<void> {
-  const rows = await db
-    .select({ storageKey: schema.files.storageKey, resourceType: schema.files.resourceType })
-    .from(schema.files)
-    .where(eq(schema.files.userId, userId));
-  for (const row of rows) {
-    try {
-      await deleteFromCloudinary(row.storageKey, row.resourceType);
-    } catch {
-      // Best-effort -- an orphaned Cloudinary asset must never block account deletion.
-    }
-  }
-}
-
-/** Best-effort cleanup of the user's AI-generated images/thumbnails on
- * Cloudinary before account deletion -- previously left as orphaned,
- * indefinitely-billed assets (a known, reported gap). Reuses the AI image
- * pipeline's own delete-by-URL helper, same one already used for per-
- * generation deletes (see src/lib/server/ai/ai-usage.ts). */
-async function cleanupAiAssets(userId: string): Promise<void> {
-  const rows = await db
+/** Removes everything this person has in our file storage. */
+async function deleteStoredData(userId: string): Promise<void> {
+  const pictures = await db
     .select({ url: schema.aiAssets.url })
     .from(schema.aiAssets)
     .where(eq(schema.aiAssets.userId, userId));
-  await Promise.all(rows.map((row) => destroyImageFromCloudinary(row.url)));
+  await Promise.all([deleteStoredFiles(pictures.map((p) => p.url)), deleteAllUploads(userId)]);
 }
 
-/** Best-effort cleanup of the user's avatar before account deletion. Only deletes an image this user
- * uploaded: `user.image` can also be a Google-hosted picture. */
-async function cleanupAvatar(userId: string, image: string | null | undefined): Promise<void> {
-  if (image && isUploadIn(uploadFolder("avatars", userId), image))
-    await destroyImageFromCloudinary(image);
+/** Someone may have signed up with an address that isn't theirs and never confirmed it. When the real owner
+ * arrives through Google, everything that person could sign in with goes before Google is connected. */
+export async function dropUnconfirmedSignIn(userId: string): Promise<void> {
+  const [found] = await db
+    .select({ confirmed: schema.user.emailVerified })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId));
+  if (!found || found.confirmed) return;
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+    await tx.delete(schema.account).where(eq(schema.account.userId, userId));
+    await tx.delete(schema.twoFactor).where(eq(schema.twoFactor.userId, userId));
+    await tx.update(schema.user).set({ twoFactorEnabled: false }).where(eq(schema.user.id, userId));
+  });
 }
 
 /** Bounds a best-effort Polar SDK call so it can never hang the request it's
@@ -77,58 +61,11 @@ async function withPolarTimeout<T>(promise: Promise<T>, label: string): Promise<
   ]);
 }
 
-/** Best-effort Polar customer creation, run from our own `after` hook
- * instead of the `@polar-sh/better-auth` plugin's `createCustomerOnSignUp`
- * option -- that option runs as a `before`-create hook that THROWS a raw
- * `APIError` (with Polar's internal error text forwarded verbatim) on any
- * failure, which better-auth surfaces as an unhandled 500 to the client and
- * blocks the entire signup, even for a transient Polar-side issue or an
- * edge-case email address Polar's validator rejects. Not required for
- * correctness: `checkout()`/`portal()` both pass `externalCustomerId` and
- * Polar lazily creates the customer at checkout time if one doesn't exist
- * yet (confirmed by reading node_modules/@polar-sh/better-auth's checkout/
- * portal source -- same `externalCustomerId` pattern used here), so a user
- * without a Polar customer row yet can still upgrade normally. This mirrors
- * the plugin's own proven list-then-create-or-update logic, just as a
- * swallow-and-log step that can never block account creation -- same
- * best-effort posture as cleanupUserFiles/cleanupAiAssets/cleanupAvatar
- * above. */
-async function createPolarCustomerBestEffort(user: {
-  id: string;
-  email: string;
-  name: string;
-}): Promise<void> {
-  try {
-    await withPolarTimeout(
-      (async () => {
-        const { result } = await polarClient.customers.list({ email: user.email });
-        const existing = result.items[0];
-        if (!existing) {
-          await polarClient.customers.create({
-            email: user.email,
-            name: user.name,
-            externalId: user.id,
-          });
-        } else if (existing.externalId !== user.id) {
-          await polarClient.customers.update({
-            id: existing.id,
-            customerUpdate: { externalId: user.id },
-          });
-        }
-      })(),
-      "Polar customer creation",
-    );
-  } catch (error) {
-    logger.error("Polar customer creation failed (non-blocking)", undefined, error);
-  }
-}
+const isUnknownToPolar = (error: unknown) =>
+  (error as { statusCode?: unknown } | null)?.statusCode === 404;
 
-/** Best-effort Polar customer email/name sync on user update (e.g. the
- * change-email flow) -- replaces the plugin's own `update.after` hook, which
- * is gated behind the same `createCustomerOnSignUp` flag we've turned off
- * above (confirmed by reading the plugin source: all four of its hooks share
- * that one option), so disabling it silently would have desynced Polar's
- * customer record from real account changes going forward. */
+/** Keeps the name and email at our payment provider current. Polar only knows people who opened checkout:
+ * it creates the customer there, from the account id we pass. */
 async function updatePolarCustomerBestEffort(user: {
   id: string;
   email: string;
@@ -143,16 +80,12 @@ async function updatePolarCustomerBestEffort(user: {
       "Polar customer update",
     );
   } catch (error) {
+    if (isUnknownToPolar(error)) return;
     logger.error("Polar customer update failed (non-blocking)", undefined, error);
   }
 }
 
-/** Best-effort Polar customer deletion on account deletion -- replaces the
- * plugin's own `delete.after` hook (same reasoning as
- * updatePolarCustomerBestEffort above). Without this, deleting a CreatorOS
- * account would leave an orphaned Polar customer record behind -- the same
- * class of gap the Cloudinary asset cleanup in cleanupAiAssets/cleanupAvatar
- * was written to close for storage, just for billing data instead. */
+/** Accounts made before December 2026 were all sent to Polar, so this also runs while checkout is off. */
 async function deletePolarCustomerBestEffort(userId: string): Promise<void> {
   try {
     await withPolarTimeout(
@@ -160,6 +93,7 @@ async function deletePolarCustomerBestEffort(userId: string): Promise<void> {
       "Polar customer delete",
     );
   } catch (error) {
+    if (isUnknownToPolar(error)) return;
     logger.error("Polar customer delete failed (non-blocking)", undefined, error);
   }
 }
@@ -171,14 +105,7 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
-    // Closes a real account-takeover gap: without this, anyone could
-    // pre-register a victim's email/password, and the victim's later
-    // "Sign in with Google" would silently link to the attacker's account
-    // (see account.accountLinking.requireLocalEmailVerified below -- that
-    // check only means something once emails are actually verified). New
-    // signups now must click a real verification link before they can sign
-    // in with email/password; Google OAuth is unaffected since Google
-    // itself verifies the email.
+    // Nobody gets in with an address they can't read mail for. Google confirms addresses itself.
     requireEmailVerification: true,
     // The confirmation email would never arrive, so nobody could finish signing up. Existing accounts still sign in.
     disableSignUp: !EMAIL_DELIVERY_ENABLED,
@@ -207,10 +134,8 @@ export const auth = betterAuth({
       enabled: true,
       beforeDelete: async (user) => {
         await recordAuditEvent({ userId: user.id, event: "account_deleted" });
-        await cleanupUserFiles(user.id);
-        await cleanupAiAssets(user.id);
+        await deleteStoredData(user.id);
         await deleteGenerations(user.id, undefined);
-        await cleanupAvatar(user.id, user.image);
         await deletePolarCustomerBestEffort(user.id);
       },
     },
@@ -221,20 +146,9 @@ export const auth = betterAuth({
       clientSecret: process.env["GOOGLE_CLIENT_SECRET"] as string,
     },
   },
-  // Left at better-auth's own default (true, so no explicit override is
-  // written here) now that emailAndPassword.requireEmailVerification is on
-  // above -- this is what actually closes the account-linking attack this
-  // project accepted as a known trade-off for a while (attacker
-  // pre-registers a victim's email/password, victim's later "Sign in with
-  // Google" silently links to the attacker's account). node_modules/
-  // better-auth/dist/oauth2/link-account.mjs's requireLocalEmailVerified
-  // check compares against the LOCAL account's real emailVerified, which is
-  // now genuinely true-or-false instead of permanently false for everyone.
-  // EXISTING accounts created before this change still have emailVerified:
-  // false and will hit the same "account_not_linked" block this override
-  // used to work around -- see CLAUDE.md's writeup of this change for the
-  // one-time grandfather-UPDATE option before relying on Google sign-in for
-  // any pre-existing account.
+  // Google confirms the address, so it may open an account whose own confirmation email was never used. The
+  // account hook below first removes the password someone else may have set on it.
+  account: { accountLinking: { requireLocalEmailVerified: false } },
   databaseHooks: {
     user: {
       create: {
@@ -242,12 +156,18 @@ export const auth = betterAuth({
           // Covers both email/password and Google OAuth signups -- both
           // create a `user` row through this same hook.
           await initCreditAccountForNewUser(user.id);
-          await createPolarCustomerBestEffort(user);
         },
       },
       update: {
         after: async (user) => {
-          await updatePolarCustomerBestEffort(user);
+          if (CHECKOUT_ENABLED) runInBackground(updatePolarCustomerBestEffort(user));
+        },
+      },
+    },
+    account: {
+      create: {
+        before: async (account) => {
+          if (account.providerId === "google") await dropUnconfirmedSignIn(account.userId);
         },
       },
     },
@@ -366,10 +286,7 @@ export const auth = betterAuth({
       : []),
     polar({
       client: polarClient,
-      // false, not true: see createPolarCustomerBestEffort above for why --
-      // the plugin's own createCustomerOnSignUp throws a raw, signup-
-      // blocking 500 on any Polar-side failure. We create the customer
-      // ourselves, best-effort, from our own after-create hook instead.
+      // Turned on, a problem at Polar would stop people from signing up.
       createCustomerOnSignUp: false,
       use: [
         portal(),

@@ -426,12 +426,7 @@ export function AiNotice({ className }: { className?: string }) {
   );
 }
 
-export function GeneratingState({ label = "Generating" }: { label?: string }) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setSlow(true), 15_000);
-    return () => clearTimeout(timer);
-  }, []);
+export function GeneratingState({ label, waiting }: { label: string; waiting: boolean }) {
   return (
     <div
       role="status"
@@ -439,8 +434,7 @@ export function GeneratingState({ label = "Generating" }: { label?: string }) {
     >
       <Loader2 className="size-4 shrink-0 animate-spin text-accent-brand" />
       <span>
-        {label}…
-        {slow ? " This takes longer when many people use it. It keeps trying by itself." : null}
+        {label}…{waiting ? " The AI is busy, so you're in line. It starts by itself." : null}
       </span>
     </div>
   );

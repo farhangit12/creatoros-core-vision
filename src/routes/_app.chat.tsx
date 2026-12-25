@@ -34,7 +34,7 @@ import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_FILE_SIZE_BYTES, formatFileSize } from "@/lib/files";
+import { formatFileSize, maxFileSize } from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import {
@@ -527,10 +527,9 @@ function ChatPageImpl() {
         toast.error(`${file.name}: unsupported file type.`);
         continue;
       }
-      if (file.size > MAX_FILE_SIZE_BYTES) {
-        toast.error(
-          `${file.name}: file is too large (max ${formatFileSize(MAX_FILE_SIZE_BYTES)}).`,
-        );
+      const max = maxFileSize(file.type);
+      if (file.size > max) {
+        toast.error(`${file.name}: file is too large (max ${formatFileSize(max)}).`);
         continue;
       }
 
@@ -830,13 +829,7 @@ function ChatPageImpl() {
           )}
           {isGenerating && !messages.some((m) => m.id === STREAMING_ID) ? (
             <div className="max-w-[85%] space-y-2">
-              <GeneratingState
-                label={
-                  inLine
-                    ? "Busy right now. You're in line and it starts by itself"
-                    : "CreatorOS is thinking"
-                }
-              />
+              <GeneratingState waiting={inLine} label="CreatorOS is thinking" />
               <div className="space-y-1.5">
                 <WireLineLocal className="h-2.5 w-full" />
                 <WireLineLocal className="h-2.5 w-4/5" />

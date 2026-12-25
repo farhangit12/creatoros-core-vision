@@ -20,7 +20,13 @@ export const ALLOWED_MIME_TYPES = [
   ...DOCUMENT_MIME_TYPES,
 ];
 
-export const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25MB
+const MB = 1024 * 1024;
+export const MAX_FILE_SIZE_BYTES = 25 * MB;
+
+/** Our storage takes pictures and documents of at most 10 MB; video and audio can be larger. */
+export function maxFileSize(mimeType: string): number {
+  return classifyMimeType(mimeType)?.resourceType === "video" ? MAX_FILE_SIZE_BYTES : 10 * MB;
+}
 
 export interface FileClassification {
   fileType: FileKind;

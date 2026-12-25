@@ -20,7 +20,9 @@ export function buildPlannerMessages(
   history: StepRecord[],
   tools: ToolInfo[],
 ): ChatMessage[] {
-  const toolList = tools.map((t) => `- ${t.name}: ${t.description}`).join("\n");
+  const toolList =
+    tools.map((t) => `- ${t.name}: ${t.description}`).join("\n") ||
+    'None are left. Reply with "final", using what you have.';
   const trace = history
     .filter((s) => s.kind === "tool_call" || s.kind === "tool_result")
     .map((s) =>
@@ -50,7 +52,9 @@ export function parseDecision(reply: string): unknown {
 export function createLlmPlanner(generate: (messages: ChatMessage[]) => Promise<string>): Planner {
   return {
     async next({ goal, history, tools }) {
-      return parseDecision(await generate(buildPlannerMessages(goal, history, tools)));
+      const reply = await generate(buildPlannerMessages(goal, history, tools));
+      // Models sometimes answer in plain text instead of JSON: that is an answer, not a mistake.
+      return reply.includes("{") ? parseDecision(reply) : { type: "final", text: reply };
     },
   };
 }

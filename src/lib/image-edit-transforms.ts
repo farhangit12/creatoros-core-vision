@@ -79,3 +79,9 @@ export function editedPictureUrl(
   }
   return `/api/picture?${query}`;
 }
+
+/** The address to hand to another page. The paid edits only exist behind our own server address, which can't
+ * be saved or used as a reference, so they are left out. */
+export function sharedPictureUrl(picture: { id: string; url: string }, edits: ImageEditOptions) {
+  return editedPictureUrl(picture, { ...edits, upscale: false, removeBackground: false });
+}

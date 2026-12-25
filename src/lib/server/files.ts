@@ -16,12 +16,14 @@ import {
   MAX_FILE_SIZE_BYTES,
   classifyMimeType,
   formatFileSize,
+  maxFileSize,
 } from "@/lib/files";
 import {
   createUploadSignature,
   isUploadIn,
   uploadFolder,
   deleteFromCloudinary,
+  getStoredBytes,
   type UploadSignature,
 } from "./files-storage";
 
@@ -89,6 +91,27 @@ const uploadSizeSchema = z
   })
   .strict();
 
+function assertFileSize(size: number, mimeType: string): void {
+  const max = maxFileSize(mimeType);
+  if (size > max) throw new UserError(`That file is larger than the ${formatFileSize(max)} limit.`);
+}
+
+/** The size the browser reported is only used when our storage can't be asked right now. */
+async function realSize(storageKey: string, resourceType: string, reported: number) {
+  let bytes: number | null;
+  try {
+    bytes = await getStoredBytes(storageKey, resourceType);
+  } catch (error) {
+    logger.warn("Upload size check failed", {
+      reason: error instanceof Error ? error.message : "unknown",
+    });
+    return reported;
+  }
+  if (bytes === null)
+    throw new UserError("That upload couldn't be verified. Try uploading the file again.");
+  return bytes;
+}
+
 /**
  * Issues a short-lived, folder-scoped Cloudinary upload signature for the
  * current user. The browser uploads directly to Cloudinary with this --
@@ -98,6 +121,9 @@ export const getUploadSignature = createServerFn({ method: "POST" })
   .validator((input: unknown) => uploadSizeSchema.parse(input))
   .handler(async ({ data }): Promise<UploadSignature> => {
     const userId = await requireUserId();
+    if (!classifyMimeType(data.mimeType))
+      throw new UserError(`Unsupported file type: ${data.mimeType}`);
+    assertFileSize(data.size, data.mimeType);
     await assertStorageSpace("files");
     await assertPlanStorage(userId, data.size);
     return createUploadSignature(uploadFolder("files", userId), data.mimeType);
@@ -108,7 +134,7 @@ const createFileSchema = z
     name: z.string().trim().min(1).max(300),
     mimeType: z.string().trim().min(1).max(120),
     size: z.number().int().positive().max(MAX_FILE_SIZE_BYTES),
-    url: z.string().trim().url(),
+    url: z.string().trim().url().max(1000),
     storageKey: z.string().trim().min(1).max(300),
     width: z.number().int().positive().optional(),
     height: z.number().int().positive().optional(),
@@ -141,9 +167,11 @@ export const createFileRecord = createServerFn({ method: "POST" })
     if (detectedType !== classification.resourceType) {
       throw new UserError("That file's content doesn't match its type.");
     }
+    const size = await realSize(data.storageKey, classification.resourceType, data.size);
     // Checked again here: several uploads can start before the first one is counted.
     try {
-      await assertPlanStorage(userId, data.size);
+      assertFileSize(size, data.mimeType);
+      await assertPlanStorage(userId, size);
     } catch (error) {
       await deleteFromCloudinary(data.storageKey, classification.resourceType).catch(
         (deleteError: unknown) =>
@@ -169,7 +197,7 @@ export const createFileRecord = createServerFn({ method: "POST" })
         name: data.name,
         mimeType: data.mimeType,
         fileType: classification.fileType,
-        size: data.size,
+        size,
         url: data.url,
         storageKey: data.storageKey,
         resourceType: classification.resourceType,

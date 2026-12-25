@@ -8,6 +8,7 @@ import { PageHeader, EmptyState } from "@/components/app/primitives";
 import { CREDIT_ESTIMATES, formatEstimate } from "@/lib/credits";
 import { AiNotice } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
+import { useDraft } from "@/components/app/use-draft";
 import { Textarea } from "@/components/ui/textarea";
 import {
   getAgentRun,
@@ -38,9 +39,25 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: "Rejected",
 };
 
-/** "tool_call" reads as "Tool call". */
-const sentence = (name: string) =>
-  name.charAt(0).toUpperCase() + name.slice(1).replaceAll("_", " ");
+/** What a step did, in plain words. */
+function stepTitle({ kind, tool, output }: Run["steps"][number]): string {
+  const saving = tool === "save_memory";
+  if (kind === "approval") {
+    if (output === "approved") return "You said yes";
+    if (output === "rejected") return "You said no";
+    return "Wants to save this to AI memory";
+  }
+  if (kind === "tool_call")
+    return saving ? "Saving to AI memory" : "Searching your files and memories";
+  if (kind === "tool_result") return saving ? "Result" : "What it found";
+  return "Stopped";
+}
+
+/** The text a step works with: what it searches for, or what it wants to save. */
+function stepText(input: unknown): string | undefined {
+  const { query, content } = (input ?? {}) as { query?: string; content?: string };
+  return query ?? content;
+}
 
 function AgentsPage() {
   const queryClient = useQueryClient();
@@ -82,7 +99,11 @@ function AgentsPage() {
     onError: () => toast.error("Couldn't open that run."),
   });
 
+  useDraft<string>("agent-goal", goal.trim() ? goal : null, setGoal);
+
   const trimmed = goal.trim();
+  // The answer (or why it stopped) is shown once, below the steps.
+  const steps = activeRun?.steps.filter((s) => s.kind !== "final" && s.kind !== "error") ?? [];
   const pendingApproval = activeRun?.steps.at(-1);
 
   return (
@@ -131,25 +152,18 @@ function AgentsPage() {
               </div>
 
               <ol className="space-y-3">
-                {activeRun.steps.map((step) => (
+                {steps.map((step) => (
                   <li key={step.index} className="rounded-2xl bg-surface-2 p-3 text-[13px]">
-                    <p className="font-medium text-foreground">
-                      {sentence(step.kind)}
-                      {step.tool ? `: ${sentence(step.tool).toLowerCase()}` : ""}
-                    </p>
-                    {"input" in step ? (
-                      <details
-                        className="mt-1 text-xs text-text-muted"
-                        open={step.kind === "approval"}
-                      >
-                        <summary className="cursor-pointer py-1">Details</summary>
-                        <pre className="mt-1 overflow-x-auto whitespace-pre-wrap">
-                          {JSON.stringify(step.input, null, 2)}
-                        </pre>
-                      </details>
+                    <p className="font-medium text-foreground">{stepTitle(step)}</p>
+                    {"input" in step && stepText(step.input) ? (
+                      <p className="mt-1 whitespace-pre-wrap text-foreground">
+                        {stepText(step.input)}
+                      </p>
                     ) : null}
-                    {step.output ? (
-                      <p className="mt-2 whitespace-pre-wrap text-text-muted">{step.output}</p>
+                    {step.output && step.kind !== "approval" ? (
+                      <p className="mt-2 line-clamp-6 whitespace-pre-wrap text-text-muted">
+                        {step.output}
+                      </p>
                     ) : null}
                   </li>
                 ))}

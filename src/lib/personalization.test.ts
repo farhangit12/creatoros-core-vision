@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChatMessages, buildScriptPrompt } from "./ai/prompts";
+import { buildChatMessages, buildScriptMessages } from "./ai/prompts";
 import { NO_PERSONALIZATION, personalNote } from "./personalization";
 
 const filled = { ...NO_PERSONALIZATION, callMe: "Sam", instructions: "Short sentences" };
@@ -27,12 +27,12 @@ describe("personalNote", () => {
       system!.content.indexOf("Call them: Sam"),
     );
     expect(
-      buildScriptPrompt({
+      buildScriptMessages({
         operation: "script.generate",
         model: "m",
         prompt: "x",
         metadata: { personal },
-      }),
+      })[0]!.content,
     ).toContain("Call them: Sam");
   });
 });

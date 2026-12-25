@@ -39,7 +39,8 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
     provider: config.provider,
     model,
     conversationId: params.conversationId,
-    input: { messages: params.messages, tone: params.tone },
+    // The conversation itself is kept in one place only (ai_messages), so deleting a chat deletes it.
+    input: { tone: params.tone },
   });
 
   try {
@@ -56,7 +57,6 @@ export async function chat(params: ChatParams): Promise<ChatResult> {
     );
     const message: ChatMessage = { role: "assistant", content: routed.result.content };
     const completed = usageLogger.complete(generation.id, {
-      output: message,
       usage: routed.result.usage,
       costMicros: estimateTextCostMicros(routed.provider, routed.result.usage),
       provider: routed.provider,
@@ -88,6 +88,7 @@ export interface GenerateScriptParams {
   personal?: string | undefined;
   conversationId?: string;
   model?: string;
+  onBusy?: () => void;
 }
 
 export interface GenerateScriptResult {
@@ -98,6 +99,7 @@ export interface GenerateScriptResult {
 
 export async function generateScript({
   personal,
+  onBusy,
   ...params
 }: GenerateScriptParams): Promise<GenerateScriptResult> {
   const config = resolveOperation("script.generate");
@@ -131,6 +133,8 @@ export async function generateScript({
         },
       },
       params.model,
+      undefined,
+      onBusy,
     );
     const options = parseScriptOptions(routed.result.content);
     const completed = usageLogger.complete(generation.id, {

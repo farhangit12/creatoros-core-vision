@@ -6,13 +6,7 @@ import { and, count, desc, eq, sum } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { aiFeatureValues, aiGenerationStatusValues, aiGenerations, aiAssets } from "@/db/schema";
-import { destroyImageFromCloudinary } from "@/lib/server/files-storage";
-
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-
-function toSerializableGeneration(row: typeof aiGenerations.$inferSelect) {
-  return { ...row, input: row.input as Json, output: row.output as Json };
-}
+import { deleteStoredFiles } from "@/lib/server/files-storage";
 
 const listGenerationsSchema = z
   .object({
@@ -30,13 +24,21 @@ export const listGenerations = createServerFn({ method: "GET" })
     if (data.feature) conditions.push(eq(aiGenerations.feature, data.feature));
     if (data.status) conditions.push(eq(aiGenerations.status, data.status));
 
-    const rows = await db
-      .select()
+    // Without what was asked and made: that is large, and this list doesn't show it.
+    return db
+      .select({
+        id: aiGenerations.id,
+        feature: aiGenerations.feature,
+        status: aiGenerations.status,
+        model: aiGenerations.model,
+        totalTokens: aiGenerations.totalTokens,
+        costMicros: aiGenerations.costMicros,
+        createdAt: aiGenerations.createdAt,
+      })
       .from(aiGenerations)
       .where(and(...conditions))
       .orderBy(desc(aiGenerations.createdAt))
       .limit(data.limit ?? 50);
-    return rows.map(toSerializableGeneration);
   });
 
 const deleteGenerationSchema = z
@@ -62,7 +64,7 @@ export const deleteGeneration = createServerFn({ method: "POST" })
       .select({ url: aiAssets.url })
       .from(aiAssets)
       .where(and(eq(aiAssets.generationId, data.generationId), eq(aiAssets.userId, userId)));
-    await Promise.all(assets.map((a) => destroyImageFromCloudinary(a.url)));
+    await deleteStoredFiles(assets.map((a) => a.url));
 
     // aiAssets rows cascade-delete with their parent generation (FK
     // onDelete: "cascade") -- no separate delete needed for them.

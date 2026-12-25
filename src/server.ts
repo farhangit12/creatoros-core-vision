@@ -115,12 +115,17 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-/** Real DB connectivity check -- used by GET /api/health. A trivial SELECT 1
- * is enough to prove the deployed function can actually reach the database,
- * not just that the process is running. */
+const HEALTH_FRESH_MS = 30_000;
+let healthyAt = 0;
+
+/** GET /api/health: proves the server reaches the database. A good answer is reused for a moment, because
+ * anyone can call this address. */
 async function checkHealth(): Promise<Response> {
   try {
-    await db.execute(sql`SELECT 1`);
+    if (Date.now() - healthyAt > HEALTH_FRESH_MS) {
+      await db.execute(sql`SELECT 1`);
+      healthyAt = Date.now();
+    }
     return new Response(JSON.stringify({ status: "ok" }), {
       status: 200,
       headers: { "content-type": "application/json" },

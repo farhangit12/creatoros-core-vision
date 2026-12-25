@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { logger } from "@/lib/server/logger";
 
 /**
  * The only module that reads CLOUDINARY_* env vars. CLOUDINARY_API_SECRET is
@@ -34,13 +35,33 @@ const usageSchema = z.object({
   credits: z.object({ usage: z.number(), limit: z.number().positive() }),
 });
 
+// https://cloudinary.com/documentation/admin_api (the free plan allows 500 of these calls an hour)
+function adminApi(path: string, method: "GET" | "DELETE" = "GET"): Promise<Response> {
+  const { cloudName, apiKey, apiSecret } = getConfig();
+  return fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${path}`, {
+    method,
+    headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString("base64")}` },
+    signal: AbortSignal.timeout(method === "GET" ? 5_000 : TIMEOUT_MS),
+  });
+}
+
+const assetSchema = z.object({ bytes: z.number().int().nonnegative() });
+
+/** The real size of an uploaded file, or null when there is no such file. */
+export async function getStoredBytes(
+  publicId: string,
+  resourceType: string,
+): Promise<number | null> {
+  const path = publicId.split("/").map(encodeURIComponent).join("/");
+  const response = await adminApi(`resources/${resourceType}/upload/${path}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Cloudinary file check failed (${response.status}).`);
+  return assetSchema.parse(await response.json()).bytes;
+}
+
 /** Share of the account's monthly Cloudinary credits that is used, 0 to 1. */
 export async function getStorageCredits(): Promise<number> {
-  const { cloudName, apiKey, apiSecret } = getConfig();
-  const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/usage`, {
-    headers: { Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString("base64")}` },
-    signal: AbortSignal.timeout(5_000),
-  });
+  const response = await adminApi("usage");
   if (!response.ok) throw new Error(`Cloudinary usage check failed (${response.status}).`);
   const { credits } = usageSchema.parse(await response.json());
   return credits.usage / credits.limit;
@@ -112,22 +133,32 @@ export function signedPictureUrl(url: string, steps: string): string {
   return `${base}s--${signature}--/${all}${version}${file}`;
 }
 
+/** What each kind of upload can be stored as. */
+const UPLOAD_KINDS = {
+  files: ["image", "raw", "video"],
+  avatars: ["image"],
+  "chat-attachments": ["image", "raw"],
+  references: ["image"],
+} as const;
+
 /** The folder a user's uploads of one kind are signed for. Cloudinary puts it at the start of the
  * public_id, so it also proves who uploaded an asset. */
-export function uploadFolder(
-  kind: "files" | "avatars" | "chat-attachments" | "references",
-  userId: string,
-): string {
+export function uploadFolder(kind: keyof typeof UPLOAD_KINDS, userId: string): string {
   return `creatoros-${kind}/${userId}`;
 }
 
 // https://res.cloudinary.com/<cloud>/<type>/upload/[<transformations>/]v<digits>/<folder>/<id>.<ext>
-// -- the public_id is the folder-qualified path with the extension stripped.
-const CLOUDINARY_URL_PUBLIC_ID_PATTERN = /\/upload\/(?:[^/]+\/)*v\d+\/(.+)\.[a-zA-Z0-9]+$/;
+// -- the public_id is the folder-qualified path, without the extension except for documents ("raw").
+const STORED_URL =
+  /^https:\/\/[^/]+\/[^/]+\/(\w+)\/upload\/(?:[^/]+\/)*v\d+\/(.+?)(\.[a-zA-Z0-9]+)$/;
 
-function publicIdFromUrl(url: string): string | undefined {
-  return CLOUDINARY_URL_PUBLIC_ID_PATTERN.exec(url)?.[1];
+function storedFile(url: string): { type: string; publicId: string } | undefined {
+  const [, type, name, ending] = STORED_URL.exec(url) ?? [];
+  if (!type || !name) return undefined;
+  return { type, publicId: type === "raw" ? `${name}${ending}` : name };
 }
+
+export const publicIdFromUrl = (url: string) => storedFile(url)?.publicId;
 
 /** True only for an asset on our cloud that was uploaded into `folder`. URLs come from the browser,
  * so this must pass before one is stored for, or deleted on behalf of, a user. */
@@ -135,22 +166,15 @@ export function isUploadIn(folder: string, url: string): boolean {
   return isOwnCloudinaryUrl(url) && publicIdFromUrl(url)?.startsWith(`${folder}/`) === true;
 }
 
-/** Deletes a Cloudinary asset given its full secure_url instead of a
- * separately-stored public_id -- used for the avatar, which has no
- * dedicated storageKey column. */
-export async function deleteFromCloudinaryByUrl(url: string, resourceType: string): Promise<void> {
-  const publicId = publicIdFromUrl(url);
-  if (!publicId) return;
-  await deleteFromCloudinary(publicId, resourceType);
-}
-
 /** Permanently deletes an asset from Cloudinary by its public_id. */
 export async function deleteFromCloudinary(publicId: string, resourceType: string): Promise<void> {
   const { cloudName, apiKey, apiSecret } = getConfig();
   const timestamp = String(Math.floor(Date.now() / 1000));
-  const signature = signParams({ public_id: publicId, timestamp }, apiSecret);
+  // "invalidate" also removes the copies kept close to visitors, which would otherwise stay readable.
+  const signature = signParams({ invalidate: "true", public_id: publicId, timestamp }, apiSecret);
 
   const form = new FormData();
+  form.append("invalidate", "true");
   form.append("public_id", publicId);
   form.append("api_key", apiKey);
   form.append("timestamp", timestamp);
@@ -215,11 +239,56 @@ export async function uploadImageToCloudinary(
   return { url: json.secure_url, width: json.width ?? 0, height: json.height ?? 0 };
 }
 
-/** Best-effort delete: a failed call must not stop the user's own record from being deleted. */
-export async function destroyImageFromCloudinary(url: string): Promise<void> {
-  try {
-    await deleteFromCloudinaryByUrl(url, "image");
-  } catch {
-    // The orphaned asset is harmless; the database row is the source of truth.
+/** Best effort: a failed call must not stop the user's own record from being deleted. */
+export async function deleteStoredFiles(urls: string[]): Promise<void> {
+  const byType = new Map<string, string[]>();
+  for (const url of urls.filter(isOwnCloudinaryUrl)) {
+    const file = storedFile(url);
+    if (file) byType.set(file.type, (byType.get(file.type) ?? []).concat(file.publicId));
   }
+  for (const [type, ids] of byType) {
+    if (ids.length === 1) {
+      await deleteFromCloudinary(ids[0]!, type).catch(logOrphan);
+      continue;
+    }
+    for (let i = 0; i < ids.length; i += MAX_IDS_PER_CALL) {
+      const query = new URLSearchParams({ invalidate: "true" });
+      for (const id of ids.slice(i, i + MAX_IDS_PER_CALL)) query.append("public_ids[]", id);
+      await deleteResources(type, query).catch(logOrphan);
+    }
+  }
+}
+
+/** Deletes everything this person ever uploaded, before their account goes. Best effort, like above. */
+export async function deleteAllUploads(userId: string): Promise<void> {
+  const kinds = Object.keys(UPLOAD_KINDS) as (keyof typeof UPLOAD_KINDS)[];
+  await Promise.all(
+    kinds.flatMap((kind) =>
+      UPLOAD_KINDS[kind].map((type) => {
+        const prefix = `${uploadFolder(kind, userId)}/`;
+        return deleteResources(type, new URLSearchParams({ invalidate: "true", prefix })).catch(
+          logOrphan,
+        );
+      }),
+    ),
+  );
+}
+
+const MAX_IDS_PER_CALL = 100;
+const MAX_DELETE_ROUNDS = 10;
+const deleteResultSchema = z.object({ next_cursor: z.string().optional() });
+
+/** One call removes up to 1,000 files; Cloudinary answers with a cursor while some are left. */
+async function deleteResources(type: string, query: URLSearchParams): Promise<void> {
+  for (let round = 0; round < MAX_DELETE_ROUNDS; round++) {
+    const response = await adminApi(`resources/${type}/upload?${query}`, "DELETE");
+    if (!response.ok) throw new Error(`Cloudinary delete failed (${response.status}).`);
+    const { next_cursor: next } = deleteResultSchema.parse(await response.json());
+    if (!next) return;
+    query.set("next_cursor", next);
+  }
+}
+
+function logOrphan(error: unknown): void {
+  logger.error("Stored files were not deleted", undefined, error);
 }

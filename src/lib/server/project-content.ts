@@ -3,7 +3,7 @@ import { UserError } from "@/lib/errors";
 import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { offsetSchema } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
-import { and, desc, eq, gte, inArray, isNull } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -465,15 +465,15 @@ export const getProjectOverview = createServerFn({ method: "GET" })
 
     const [scripts, assets, filesLinked, upcoming] = await Promise.all([
       db
-        .select({ id: aiGenerations.id })
+        .select({ n: count() })
         .from(aiGenerations)
         .where(and(eq(aiGenerations.userId, userId), eq(aiGenerations.projectId, data.projectId))),
       db
-        .select({ id: aiAssets.id })
+        .select({ n: count() })
         .from(aiAssets)
         .where(and(eq(aiAssets.userId, userId), eq(aiAssets.projectId, data.projectId))),
       db
-        .select({ id: files.id })
+        .select({ n: count() })
         .from(files)
         .where(and(eq(files.userId, userId), eq(files.projectId, data.projectId))),
       db
@@ -491,9 +491,9 @@ export const getProjectOverview = createServerFn({ method: "GET" })
     ]);
 
     return {
-      scriptsCount: scripts.length,
-      assetsCount: assets.length,
-      filesCount: filesLinked.length,
+      scriptsCount: scripts[0]?.n ?? 0,
+      assetsCount: assets[0]?.n ?? 0,
+      filesCount: filesLinked[0]?.n ?? 0,
       nextMilestone: upcoming[0] ?? null,
     };
   });

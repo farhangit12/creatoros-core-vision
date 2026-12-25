@@ -10,7 +10,7 @@ import { MAX_LIST_ROWS } from "@/lib/server/list-limit";
 import { offsetSchema, parsePage, type PageInput } from "@/lib/server/page-input";
 import { requireUserId } from "@/lib/server/require-user";
 import { assertStorageSpace } from "@/lib/server/free-limits";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { aiConversations, aiGenerations, aiMessages } from "@/db/schema";
@@ -20,9 +20,12 @@ import type { ChatMessage, ChatRole, TokenUsage } from "@/lib/ai/types";
 import { buildAttachmentContext } from "@/lib/server/ai/chat-attachments";
 import {
   createUploadSignature,
+  deleteStoredFiles,
+  isUploadIn,
   uploadFolder,
   type UploadSignature,
 } from "@/lib/server/files-storage";
+import { UserError } from "@/lib/errors";
 import { getOrInitCreditAccount, withCredits } from "@/lib/server/credits";
 import { CREDIT_ESTIMATES } from "@/lib/credits";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
@@ -84,7 +87,8 @@ async function loadOwnedConversation(
     .select()
     .from(aiConversations)
     .where(and(eq(aiConversations.id, conversationId), eq(aiConversations.userId, userId)));
-  return assertRow(conversation, "Conversation not found.");
+  if (!conversation) throw new UserError("Conversation not found.");
+  return conversation;
 }
 
 const conversationIdSchema = z.object({ conversationId: z.string().min(1) }).strict();
@@ -99,7 +103,7 @@ const renameConversationSchema = z
 
 const attachmentSchema = z
   .object({
-    url: z.string().trim().url(),
+    url: z.string().trim().url().max(1000),
     name: z.string().trim().min(1).max(300),
     mimeType: z.string().trim().min(1).max(120),
   })
@@ -173,7 +177,10 @@ export async function runChatTurn(
   onBusy?: () => void,
 ) {
   await enforceAiRateLimit(userId);
-  const account = await getOrInitCreditAccount(userId);
+  const folder = uploadFolder("chat-attachments", userId);
+  if (data.attachments?.some((file) => !isUploadIn(folder, file.url)))
+    throw new UserError("That attachment couldn't be verified. Attach the file again.");
+  await getOrInitCreditAccount(userId);
   return withCredits(userId, CREDIT_ESTIMATES.chat, () =>
     answerMessage(userId, data, onDelta, signal, onBusy),
   );
@@ -203,7 +210,7 @@ async function answerMessage(
 
   const priorMessages = (
     await db
-      .select()
+      .select({ role: aiMessages.role, content: aiMessages.content })
       .from(aiMessages)
       .where(eq(aiMessages.conversationId, conversation.id))
       .orderBy(desc(aiMessages.createdAt))
@@ -338,7 +345,7 @@ async function answerMessage(
       userId,
       operation: "chat",
       conversationId: conversation.id,
-      input: { messages: history, tone: data.tone },
+      input: { tone: data.tone },
       error,
       startedAt,
     });
@@ -363,11 +370,43 @@ export const renameConversation = createServerFn({ method: "POST" })
     return assertRow(updated, "Failed to rename conversation.");
   });
 
+/** What a chat leaves outside its own rows: attached files, and the copy of the text that usage records kept
+ * until December 2026. Pass no id for all of the person's chats. */
+async function removeChatTraces(userId: string, conversationId?: string): Promise<void> {
+  const rows = await db
+    .select({ metadata: aiMessages.metadata })
+    .from(aiMessages)
+    .where(
+      and(
+        eq(aiMessages.userId, userId),
+        isNotNull(aiMessages.metadata),
+        conversationId ? eq(aiMessages.conversationId, conversationId) : undefined,
+      ),
+    );
+  const folder = uploadFolder("chat-attachments", userId);
+  const urls = rows
+    .flatMap((row) => (row.metadata as { attachments?: { url: string }[] }).attachments ?? [])
+    .map((file) => file.url)
+    .filter((url) => isUploadIn(folder, url));
+  await deleteStoredFiles([...new Set(urls)]);
+  await db
+    .update(aiGenerations)
+    .set({ input: null, output: null })
+    .where(
+      and(
+        eq(aiGenerations.userId, userId),
+        eq(aiGenerations.operation, "chat"),
+        conversationId ? eq(aiGenerations.conversationId, conversationId) : undefined,
+      ),
+    );
+}
+
 export const deleteConversation = createServerFn({ method: "POST" })
   .validator((input: unknown) => conversationIdSchema.parse(input))
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await loadOwnedConversation(userId, data.conversationId);
+    await removeChatTraces(userId, data.conversationId);
     await db
       .delete(aiConversations)
       .where(and(eq(aiConversations.id, data.conversationId), eq(aiConversations.userId, userId)));
@@ -383,9 +422,8 @@ export const clearConversations = createServerFn({ method: "POST" }).handler(asy
   if (rows.length === 0) {
     return { deleted: 0 } as const;
   }
-  // aiMessages rows cascade-delete with their parent conversation (FK
-  // onDelete: "cascade"); aiGenerations.conversationId is set null, not
-  // deleted -- matches deleteConversation's single-item behavior.
+  await removeChatTraces(userId);
+  // Messages go with their conversation; the usage records stay for the totals, without any text.
   await db
     .delete(aiConversations)
     .where(and(eq(aiConversations.userId, userId), eq(aiConversations.feature, "chat")));
@@ -397,6 +435,7 @@ export const clearConversationMessages = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const userId = await requireUserId();
     await loadOwnedConversation(userId, data.conversationId);
+    await removeChatTraces(userId, data.conversationId);
     await db
       .delete(aiMessages)
       .where(

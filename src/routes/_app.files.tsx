@@ -66,7 +66,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   ALLOWED_MIME_TYPES,
-  MAX_FILE_SIZE_BYTES,
+  maxFileSize,
   classifyMimeType,
   formatFileSize,
   toDownloadUrl,
@@ -255,10 +255,9 @@ function FilesPage() {
       toast.error(`"${file.name}" isn't a supported file type.`);
       return;
     }
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      toast.error(
-        `"${file.name}" is larger than the ${formatFileSize(MAX_FILE_SIZE_BYTES)} limit.`,
-      );
+    const max = maxFileSize(file.type);
+    if (file.size > max) {
+      toast.error(`"${file.name}" is larger than the ${formatFileSize(max)} limit.`);
       return;
     }
 
@@ -361,8 +360,8 @@ function FilesPage() {
               : "Drop files here to upload"}
         </p>
         <p className="text-[13px] text-text-muted">
-          Images, video, audio, PDF/docs · up to {formatFileSize(MAX_FILE_SIZE_BYTES)}. Large photos
-          are made smaller to save your space.
+          Images, PDF and Word files up to 10 MB, video and audio up to 25 MB. Large photos are made
+          smaller to save your space.
         </p>
       </div>
 

@@ -4,7 +4,7 @@ import { withTimeout } from "@/lib/ai/router";
 
 // Agent loop: plan -> act -> observe, with hard limits, an allow-listed tool
 // registry, human approval for risky tools, and a persisted trace of every step.
-// The planner (an LLM in production, a mock today) is UNTRUSTED (Rule 14): its
+// The planner is a model, so it is UNTRUSTED (Rule 14): its
 // decisions are schema-checked, tools must be on the allow-list, tool input is
 // re-validated, and anything with side effects waits for the user's approval.
 
@@ -76,6 +76,11 @@ const decisionSchema = z.union([
 const MAX_OUTPUT = 2000;
 const OUT_OF_CREDITS =
   "Your credits, today's share or the app's free AI allowance is used up. Nothing was charged for this step.";
+const NO_ANSWER =
+  "The AI is busy or didn't answer in time. Nothing was charged for this step. Try again in a minute.";
+const UNUSABLE_STEP =
+  "The AI chose a step that can't be done, so the run stopped. Try again, or put the goal in other words.";
+const STEP_LIMIT = "The run used all its steps before it had an answer. Try a smaller goal.";
 const DEFAULT_MAX_TOOL_CALLS = 6;
 const DEFAULT_TIMEOUT_MS = 15_000;
 
@@ -101,7 +106,7 @@ async function runTool(deps: AgentDeps, userId: string, runId: string, tool: Too
       `tool ${tool.name}`,
     );
   } catch {
-    output = "ERROR: tool failed"; // no internals leaked to the planner/trace (Rule 9)
+    output = "This step didn't work."; // no internals leaked to the planner/trace (Rule 9)
   }
   await deps.store.addStep(userId, runId, {
     kind: "tool_result",
@@ -119,9 +124,8 @@ export async function advance(deps: AgentDeps, userId: string, runId: string): P
     if (!run) throw new Error("run not found");
     if (run.status !== "running") return run;
 
-    if (run.steps.filter((s) => s.kind === "tool_call").length >= maxCalls) {
-      return stop(deps, userId, runId, "failed", "Step limit reached");
-    }
+    // After the last allowed step the planner gets no tools: it has to answer with what it found.
+    const usedUp = run.steps.filter((s) => s.kind === "tool_call").length >= maxCalls;
     if (!(await deps.charge())) return stop(deps, userId, runId, "failed", OUT_OF_CREDITS);
 
     let raw: unknown;
@@ -130,22 +134,20 @@ export async function advance(deps: AgentDeps, userId: string, runId: string): P
         deps.planner.next({
           goal: run.goal,
           history: run.steps,
-          tools: [...deps.tools.values()].map((t) => ({
-            name: t.name,
-            description: t.description,
-          })),
+          tools: usedUp
+            ? []
+            : [...deps.tools.values()].map((t) => ({ name: t.name, description: t.description })),
         }),
         timeoutMs,
         "planner",
       );
     } catch {
       await deps.refund?.();
-      return stop(deps, userId, runId, "failed", "Planner failed");
+      return stop(deps, userId, runId, "failed", NO_ANSWER);
     }
 
     const decision = decisionSchema.safeParse(raw);
-    if (!decision.success)
-      return stop(deps, userId, runId, "failed", "Planner returned an invalid decision");
+    if (!decision.success) return stop(deps, userId, runId, "failed", UNUSABLE_STEP);
 
     if (decision.data.type === "final") {
       const text = sanitizeOutput(decision.data.text, 4000);
@@ -154,11 +156,11 @@ export async function advance(deps: AgentDeps, userId: string, runId: string): P
       return (await deps.store.getRun(userId, runId))!;
     }
 
+    if (usedUp) return stop(deps, userId, runId, "failed", STEP_LIMIT);
     const tool = deps.tools.get(decision.data.tool); // allow-list lookup
-    if (!tool) return stop(deps, userId, runId, "failed", "Planner requested an unknown tool");
+    if (!tool) return stop(deps, userId, runId, "failed", UNUSABLE_STEP);
     const input = tool.schema.safeParse(decision.data.input);
-    if (!input.success)
-      return stop(deps, userId, runId, "failed", "Planner sent invalid tool input");
+    if (!input.success) return stop(deps, userId, runId, "failed", UNUSABLE_STEP);
 
     if (tool.risky) {
       await deps.store.addStep(userId, runId, {
@@ -208,15 +210,17 @@ export async function resolveApproval(
     output: approve ? "approved" : "rejected",
   });
   if (!approve) {
-    await deps.store.setRun(userId, runId, { status: "rejected", result: "Rejected by user" });
+    await deps.store.setRun(userId, runId, {
+      status: "rejected",
+      result: "You said no, so it stopped.",
+    });
     return deps.store.getRun(userId, runId);
   }
 
   // Re-validate against the allow-list/schema: the stored step is not trusted blindly.
   const tool = deps.tools.get(pending.tool ?? "");
   const input = tool?.schema.safeParse(pending.input);
-  if (!tool || !input?.success)
-    return stop(deps, userId, runId, "failed", "Approved action is no longer valid");
+  if (!tool || !input?.success) return stop(deps, userId, runId, "failed", UNUSABLE_STEP);
 
   await runTool(deps, userId, runId, tool, input.data);
   return advance(deps, userId, runId);

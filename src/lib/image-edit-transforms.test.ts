@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { editedPictureUrl } from "./image-edit-transforms";
+import { sharedPictureUrl, editedPictureUrl } from "./image-edit-transforms";
 
 const picture = { id: "p1", url: "https://res.cloudinary.com/c/image/upload/v1/a.jpg" };
 const none = { shadows: 0, highlights: 0, upscale: false, removeBackground: false };
@@ -21,5 +21,11 @@ it("sends paid edits through our server", () => {
   );
   expect(editedPictureUrl(picture, { ...none, removeBackground: true })).toMatch(
     /^\/api\/picture\?/,
+  );
+});
+
+it("hands other pages an address that can be saved", () => {
+  expect(sharedPictureUrl(picture, { ...none, upscale: true, shadows: 20 })).toBe(
+    "https://res.cloudinary.com/c/image/upload/e_fill_light:20:-100/v1/a.jpg",
   );
 });

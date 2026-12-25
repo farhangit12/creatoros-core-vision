@@ -33,6 +33,7 @@ import { isOwnCloudinaryUrl, uploadImageToCloudinary } from "@/lib/server/files-
  */
 const CLOUDFLARE_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
 const CLOUDINARY_FOLDER = "creatoros-ai-assets";
+const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
 
 function getAccountId(): string {
   const accountId = process.env["CLOUDFLARE_ACCOUNT_ID"];
@@ -106,6 +107,8 @@ async function fetchSourceImage(sourceAssetUrl: string): Promise<SourceImage> {
   if (!response.ok) {
     throw new Error(`Failed to fetch source image for variation (status ${response.status}).`);
   }
+  if (Number(response.headers.get("content-length")) > MAX_SOURCE_BYTES)
+    throw new UserError("That reference image is too large.");
   const mimeType = response.headers.get("content-type") ?? "image/jpeg";
   const bytes = Buffer.from(await response.arrayBuffer());
   return { bytes, mimeType };
@@ -165,7 +168,10 @@ async function runFluxKlein(params: {
 }
 
 /** Waits and tries again when the image service is busy. */
-async function runWhenFree(params: Parameters<typeof runFluxKlein>[0]): Promise<Buffer> {
+async function runWhenFree(
+  params: Parameters<typeof runFluxKlein>[0],
+  onBusy: (() => void) | undefined,
+): Promise<Buffer> {
   const startedAt = Date.now();
   for (let round = 1; ; round++) {
     try {
@@ -173,6 +179,7 @@ async function runWhenFree(params: Parameters<typeof runFluxKlein>[0]): Promise<
     } catch (error) {
       const pause = busyPause([error], round, startedAt);
       if (pause === null) throw error;
+      onBusy?.();
       await waitInLine(pause);
     }
   }
@@ -185,7 +192,7 @@ async function generateOne(
   variantIndex: number,
   sourceImage: SourceImage | undefined,
 ): Promise<ImageProviderAsset> {
-  const imageBytes = await runWhenFree({ prompt, ...dimensions, sourceImage });
+  const imageBytes = await runWhenFree({ prompt, ...dimensions, sourceImage }, request.onBusy);
   // Klein returns JPEG bytes regardless of the base64 field being named
   // "image" -- verified live via magic-byte inspection (ffd8ff... = JPEG).
   const uploaded = await uploadImageToCloudinary(imageBytes, "image/jpeg", CLOUDINARY_FOLDER);

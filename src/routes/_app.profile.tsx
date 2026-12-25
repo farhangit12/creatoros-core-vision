@@ -32,7 +32,7 @@ import {
 } from "@/lib/server/settings";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
 import { shrinkPhoto } from "@/lib/shrink-photo";
-import { toAvatarUrl } from "@/lib/files";
+import { PersonPicture } from "@/components/app/user-avatar";
 
 const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
@@ -185,15 +185,6 @@ function ChangePasswordDialog() {
       </DialogContent>
     </Dialog>
   );
-}
-
-function initialsFor(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
-    .join("");
 }
 
 function ProfilePage() {
@@ -414,17 +405,9 @@ function ProfilePage() {
         </section>
       ) : (
         <section className="flex flex-wrap items-center gap-x-5 gap-y-4 rounded-3xl bg-surface p-6">
-          {profile?.image ? (
-            <img
-              src={toAvatarUrl(profile.image, 128)}
-              alt=""
-              className="size-16 shrink-0 rounded-2xl object-cover"
-            />
-          ) : (
-            <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface-3 text-[18px] tabular-nums text-foreground">
-              {initialsFor(displayName)}
-            </span>
-          )}
+          <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface-3 text-[18px] tabular-nums text-foreground">
+            <PersonPicture name={displayName} image={profile?.image} size={128} />
+          </span>
           <div className="min-w-0 flex-1 basis-[180px]">
             <p className="truncate text-[20px] font-medium tracking-[-0.02em] text-foreground">
               {displayName}
