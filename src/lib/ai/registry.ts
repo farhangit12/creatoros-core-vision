@@ -48,11 +48,7 @@ const TEXT_FALLBACKS = [
   { provider: openrouterTextProvider.id, model: "openrouter/free" },
 ];
 
-// Phase 3H-B: Cloudflare Workers AI, model flux-2-klein-4b (see
-// providers/image/cloudflare.ts for why this model was picked over
-// SDXL/flux-1-schnell/flux-2-klein-9b). Covers all three image operations,
-// including image.variation, since it's the one free-plan model verified to
-// support real image-to-image editing.
+// The one free Cloudflare model that also edits an existing picture (see providers/image/cloudflare.ts).
 const CLOUDFLARE_IMAGE_MODEL = IMAGE_MODEL.id;
 
 /**

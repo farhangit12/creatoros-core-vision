@@ -25,7 +25,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   state_mismatch: "That sign-in link expired or was already used. Please try again.",
   internal_server_error: "Something went wrong signing you in. Please try again.",
   account_not_linked:
-    "That email already has an account that was never confirmed, so Google can't open it. Write to us from the Help page and we'll sort it out.",
+    "That Google account couldn't be connected to the account with the same email. Write to us from the Help page and we'll sort it out.",
 };
 
 export const Route = createFileRoute("/login")({
@@ -40,8 +40,7 @@ export const Route = createFileRoute("/login")({
       { title: "Sign in — CreatorOS AI" },
       {
         name: "description",
-        content:
-          "Sign in to CreatorOS AI, the creative operating system for creators and freelancers.",
+        content: "Sign in to CreatorOS AI, one workspace for creators.",
       },
       { property: "og:title", content: "Sign in — CreatorOS AI" },
       {

@@ -269,7 +269,7 @@ export function PlatformTips({ platform }: { platform: Platform }) {
   );
 }
 
-export function RecommendedBadge({ className }: { className?: string }) {
+function RecommendedBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(

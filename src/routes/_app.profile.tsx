@@ -565,7 +565,9 @@ function ProfilePage() {
               <LogOut className="size-4 shrink-0 text-danger" />
               <span className="min-w-0">
                 <span className="block text-[14px] text-foreground">Sign out</span>
-                <span className="text-[13px] text-text-muted">End this session on all devices</span>
+                <span className="text-[13px] text-text-muted">
+                  Signs you out on all your devices
+                </span>
               </span>
             </span>
             <Button

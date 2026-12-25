@@ -44,7 +44,7 @@ function TermsPage() {
             Terms of Service
           </h1>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
-            Effective date: 23 December 2026.
+            Effective date: 25 December 2026.
           </p>
         </section>
 
@@ -52,8 +52,8 @@ function TermsPage() {
           <Section title="Acceptance of terms">
             <p>
               By creating an account or using CreatorOS AI ("CreatorOS", "we", "us"), operated by Md
-              Farhan Akhter, founder of CreatorOS AI, you agree to these Terms of Service. If you
-              don't agree, don't use CreatorOS.
+              Farhan Akhter, you agree to these Terms of Service. If you don't agree, don't use
+              CreatorOS.
             </p>
           </Section>
 
@@ -102,11 +102,11 @@ function TermsPage() {
 
           <Section title="Plans and billing">
             <p>
-              CreatorOS offers a free plan. Paid Pro and Scale plans are not on sale yet. Paid plans
-              are billed monthly through Polar.sh, our Merchant of Record, who processes your
-              payment and handles applicable tax. Pricing and billing terms are always shown before
-              you're charged. You can upgrade, downgrade, or cancel a paid plan at any time from
-              Billing — cancellation stops future charges but doesn't retroactively refund the
+              CreatorOS offers a free plan. Paid Pro and Scale plans are not on sale yet. When they
+              are, they are billed monthly through Polar.sh, our Merchant of Record, who processes
+              your payment and handles applicable tax. Pricing and billing terms are always shown
+              before you're charged. You can upgrade, downgrade, or cancel a paid plan at any time
+              from Billing — cancellation stops future charges but doesn't retroactively refund the
               current billing period unless required by law.
             </p>
           </Section>
@@ -127,8 +127,8 @@ function TermsPage() {
 
           <Section title="Termination">
             <p>
-              You may stop using CreatorOS and request account deletion at any time. We may suspend
-              or terminate accounts that violate these terms.
+              You may stop using CreatorOS and delete your account in Settings at any time. We may
+              suspend or terminate accounts that violate these terms.
             </p>
           </Section>
 

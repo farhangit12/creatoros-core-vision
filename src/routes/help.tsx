@@ -71,8 +71,8 @@ function HelpPage() {
             <Question q="How do I create an account?">
               <p>
                 Use "Continue with Google" on the sign-up page. Signing up with an email and
-                password isn't open yet. Every new account starts on the Free plan with a starting
-                credit balance already in your workspace.
+                password isn't open yet. Every new account is on the Free plan, with this month's
+                free credits ready to use.
               </p>
             </Question>
             <Question q="I forgot my password — what now?">
@@ -99,7 +99,7 @@ function HelpPage() {
               <p>
                 AI tools pause until your balance renews next month; everything you made stays.
                 There is also a daily share, because everyone here uses the same free AI allowance.
-                It starts again every day. The AI Usage page shows both, and the time of the reset
+                It starts again every day. The AI usage page shows both, and the time of the reset
                 where you are. The planned Scale plan has no monthly limit, only a daily fair-use
                 one.
               </p>
@@ -116,8 +116,9 @@ function HelpPage() {
           <Section title="The studios">
             <Question q="What's the difference between the four AI tools?">
               <p>
-                <strong>AI Chat</strong> is open-ended conversation and research.{" "}
-                <strong>Script Studio</strong> drafts and refines structured, long-form scripts.{" "}
+                <strong>AI Chat</strong> is open-ended conversation. It can look things up in your
+                own saved memories and indexed files, but not on the web.{" "}
+                <strong>Script Studio</strong> drafts and refines scripts for short and long videos.{" "}
                 <strong>Image Studio</strong> generates and edits standalone images.{" "}
                 <strong>Thumbnail Studio</strong> is purpose-built for platform-sized thumbnails,
                 including text overlays and crop presets.
@@ -125,8 +126,8 @@ function HelpPage() {
             </Question>
             <Question q="Can I come back to something I generated earlier?">
               <p>
-                Yes — the Library page keeps every chat, script, image and thumbnail you've created,
-                with a "Re-edit" action that reopens the original inputs in the right studio.
+                Yes. The Library keeps your chats, scripts, images and thumbnails. "Edit again"
+                opens one in the studio it came from.
               </p>
             </Question>
           </Section>
@@ -141,8 +142,9 @@ function HelpPage() {
             </Question>
             <Question q="How do I schedule content?">
               <p>
-                Content Planner gives you a calendar/timeline view. You can create an item directly
-                there, or send a generated thumbnail to it via "Add to planner" in Thumbnail Studio.
+                Content Planner gives you a calendar to plan what comes out when. It doesn't post
+                for you. You can create an item directly there, or send a generated thumbnail to it
+                via "Add to planner" in Thumbnail Studio.
               </p>
             </Question>
           </Section>
@@ -150,9 +152,9 @@ function HelpPage() {
           <Section title="Account &amp; privacy">
             <Question q="How do I delete my account?">
               <p>
-                Account deletion removes your profile, projects, files, generations and sessions.
-                Open Settings, then Account, and choose Delete. If you sign in with Google, you may
-                be asked to sign in once more first. See the{" "}
+                Open Settings, then Account, and choose Delete. It removes your profile, projects,
+                files, chats, generated work and sessions for good. If you sign in with Google, you
+                may be asked to sign in once more first. See the{" "}
                 <a href="/privacy" className="text-accent-brand hover:underline">
                   Privacy Policy
                 </a>{" "}

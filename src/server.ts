@@ -26,23 +26,8 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
-// h3 swallows in-handler throws into a normal 500 Response with body
-// {"unhandled":true,"message":"HTTPError"} -- the SSR call *returns*
-// normally in that case, it never throws, so a plain try/catch around it
-// never fires and never gets a chance to inspect (or retry on) the real
-// error. `error-capture.ts` separately records the last Error passed to
-// `console.error` (which better-auth's own internal logger goes through) --
-// `consumeLastCapturedError()` recovers that real underlying error here,
-// which is what actually makes the retry decision below possible instead of
-// retrying blind on every swallowed 500 regardless of cause.
-//
-// This retry machinery (and the DB-stall pattern it targets) was built for
-// a Cloudflare-Workers-specific `cloudflare:sockets` transport quirk (see
-// CLAUDE.md's "Final Handover Push" section) that motivated this app's move
-// to Vercel's plain Node.js runtime in the first place. It's kept here,
-// unchanged, as cheap insurance -- Neon (any Postgres, really) can still
-// have a slow/failed query for other reasons, and a bounded, narrow,
-// idempotency-aware retry is harmless if it rarely or never fires here.
+// h3 turns an error thrown while rendering into a normal 500 answer, so try/catch around the call never sees
+// it. error-capture.ts keeps the last error that was logged; that is how the real cause is found here.
 async function detectSwallowedSsrError(response: Response): Promise<unknown | undefined> {
   if (response.status < 500) return undefined;
   const contentType = response.headers.get("content-type") ?? "";
@@ -52,21 +37,11 @@ async function detectSwallowedSsrError(response: Response): Promise<unknown | un
       return consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`);
     }
   }
-  // A route-loader failure can also come back as a full HTML 500 page (real
-  // `<!DOCTYPE html>...`, content-type `text/html`) from TanStack Start's
-  // own router error boundary, not h3's raw JSON `{"unhandled":true,...}`
-  // shape checked above. Any 500 response on this SSR path is treated as
-  // swallowed regardless of shape; `consumeLastCapturedError()` still
-  // recovers the real error when available for logging, with a generic
-  // fallback so the retry still fires even on a run where nothing happened
-  // to pass through console.error.
+  // A page whose data failed to load comes back as a full HTML 500 page instead of h3's JSON.
   return consumeLastCapturedError() ?? new Error(`SSR error response (status ${response.status})`);
 }
 
-// One SSR attempt that never throws -- any failure (thrown exception, or an
-// h3-swallowed 500) comes back as `{ error }` instead, so the caller can
-// make one uniform retry decision regardless of which of the two shapes a
-// transient DB failure happened to take this time.
+// One attempt that never throws: every kind of failure comes back as `{ error }`.
 async function attemptSsrRender(
   request: Request,
 ): Promise<{ response: Response } | { error: unknown; swallowed: boolean }> {
@@ -81,23 +56,12 @@ async function attemptSsrRender(
   }
 }
 
-// Matches the exact error message shapes reproduced live (on Cloudflare) for
-// a transient DB connection failure -- "Query read timeout" (pg's own
-// query_timeout firing) and "timeout exceeded when trying to connect"
-// (pg-pool's connectionTimeoutMillis firing while waiting on a slot).
-// Intentionally narrow -- broad enough to catch this one confirmed failure
-// class, not so broad it retries arbitrary application errors that might
-// not be safe to re-run.
+// A database connection that failed for a moment, for example while Neon wakes up. Kept narrow: other errors
+// may not be safe to run twice.
 const RETRYABLE_DB_ERROR_PATTERN =
   /query read timeout|timeout exceeded when trying to connect|ECONNRESET|ECONNREFUSED/i;
 
-// drizzle-orm wraps every real driver error in its own `DrizzleQueryError`
-// (message: "Failed query: <sql>...") and puts the actual underlying pg
-// error -- the one that actually says "Query read timeout" or "timeout
-// exceeded when trying to connect" -- on `.cause` (see
-// node_modules/drizzle-orm/errors.js), not in the wrapper's own `.message`
-// or `.stack`. A shallow message check alone would never match a real
-// occurrence of this bug; this walks the cause chain to find it.
+// drizzle-orm wraps the driver's error, so the real message is on `.cause`.
 function isRetryableDbError(error: unknown, depth = 0): boolean {
   if (error == null || depth > 5) return false;
   const message = error instanceof Error ? error.message : String(error);
@@ -155,13 +119,7 @@ export default {
   async fetch(request: Request) {
     const requestId = crypto.randomUUID();
     const pathname = new URL(request.url).pathname;
-    // Runs the whole request inside an AsyncLocalStorage context carrying
-    // this request's real `waitUntil` -- see execution-context.ts for why
-    // this exists (better-auth's own background-task hook needs a real
-    // fire-and-forget primitive it has no direct access to otherwise).
-    // Falls back to a no-op-store `undefined` locally, where no such
-    // runtime property exists -- auth.ts's handler already treats a missing
-    // store the same as it always did (falls through to a plain `await`).
+    // Gives code deep inside better-auth this request's `waitUntil` (see execution-context.ts).
     const nonce = randomBytes(16).toString("base64");
     const response = await executionContextStorage.run(getRequestWaitUntil(request), () =>
       cspNonceStorage.run(nonce, () => handleRequest(request, pathname, requestId)),
@@ -190,31 +148,9 @@ async function handleRequest(
     return handlePicture(request);
   }
   if (pathname.startsWith("/api/auth")) {
-    // A thrown/hung auth.handler() call previously left zero application-
-    // level trace on Cloudflare, only the platform's own generic runtime
-    // error -- real logging here still catches genuine thrown errors.
-    //
-    // The single retry below targets a specific, confirmed-live failure
-    // mode from this app's time on Cloudflare Workers (see CLAUDE.md's
-    // "Final Handover Push" section): `cloudflare:sockets`-backed pg
-    // connections occasionally stalled. Kept here as cheap insurance
-    // against any transient DB connection error, Vercel or not.
-    // Deliberately narrow: only retries errors that look like the exact
-    // DB-connection/timeout class already reproduced (never a generic
-    // catch-all retry, which could double-execute a genuinely non-
-    // idempotent failure for an unrelated bug). `request.clone()` is taken
-    // up front because a Request's body stream can only be read once -- the
-    // retry needs its own unconsumed copy.
-    //
-    // Two failure shapes: a *thrown* exception (caught directly, checked
-    // with `isRetryableDbError`), and a *swallowed* one -- better-auth can
-    // also catch a DB failure internally (visible only via its own
-    // `console.error`/`# SERVER_ERROR:` logging) and resolve normally with a
-    // bare empty-body 500 Response, never throwing back to this try/catch
-    // at all -- so the thrown-only version of this retry would silently
-    // never fire for that shape. `consumeLastCapturedError()` recovers the
-    // real error error-capture.ts caught from that console.error call so
-    // the same narrow pattern-match gate applies to both shapes.
+    // One retry, only for a database connection that failed for a moment. better-auth either throws or logs
+    // the error and answers with an empty 500, so both are checked. The copy is taken first because a
+    // request body can be read only once.
     const retryRequest = request.clone();
     let response: Response;
     try {
@@ -233,36 +169,12 @@ async function handleRequest(
         throw retryError;
       }
     }
-    // The Google OAuth callback (`/api/auth/callback/google`) hits the same
-    // class of DB failure inside better-auth's OAuth `parseState` step (a
-    // `verification`-table lookup), but doesn't return a 500 at all -- it
-    // does a normal 302 redirect to its own `/error` page. Per
-    // `node_modules/better-auth/dist/oauth2/state.mjs`'s
-    // `parseGenericState`, a successful `findVerificationValue` read is
-    // immediately followed by `deleteVerificationByIdentifier` (the
-    // one-time login token is consumed) -- so blindly retrying this
-    // specific redirect is NOT safe despite being a GET (confirmed live on
-    // Cloudflare: a retry after a slow-but-succeeded read traded a
-    // retryable-looking `internal_server_error` for a permanent
-    // `state_mismatch`). It never reaches this branch anyway, since it
-    // fails via a redirect, not a >=500 status -- see
-    // `google-auth-button.tsx`/`login.tsx`/`auth.ts`'s `onAPIError.errorURL`
-    // for how that failure is surfaced to the user instead of silently
-    // landing on the bare homepage.
+    // The Google callback is never retried: it fails with a redirect, and its one-time login token is
+    // already used up, so a second try could only fail (login.tsx shows the message).
     if (response.status >= 500) {
       const recovered = consumeLastCapturedError();
-      // better-auth's internal logger can call `console.error` TWICE for the
-      // same failure -- once with the full detailed error, then again with a
-      // generic wrapper it actually resolves the response with (no `.cause`
-      // chain at all). Since `consumeLastCapturedError()` only ever holds
-      // the MOST RECENT console.error argument, it can end up holding the
-      // generic one, which never matches `isRetryableDbError`. GET requests
-      // here (get-session, and any other read-only, side-effect-free auth
-      // endpoint) are inherently safe to retry unconditionally, so they
-      // don't depend on successfully recovering/pattern-matching the real
-      // error at all. POST/mutating auth requests (sign-up, sign-in, etc.)
-      // keep the narrower, precise-match-only gate, same non-idempotent-risk
-      // reasoning as everywhere else in this file.
+      // The recovered error can be better-auth's generic wrapper, so reads are retried without a match.
+      // Changes need the exact match, because running them twice may not be safe.
       const shouldRetry = request.method === "GET" || isRetryableDbError(recovered);
       if (shouldRetry) {
         logger.warn("Retrying auth.handler after a transient DB error (swallowed)", {
@@ -280,23 +192,8 @@ async function handleRequest(
     }
     return response;
   }
-  // Same transient-DB-error retry as the /api/auth branch above, and for the
-  // same reason: any SSR route that needs the current session (e.g.
-  // /dashboard's loader) calls into better-auth's own session lookup, which
-  // goes through the same pg pool and is subject to the same class of
-  // occasional stall.
-  //
-  // Two different retry gates, deliberately: a *thrown* exception carries
-  // the real error object directly, so it's checked precisely against
-  // `isRetryableDbError` (same narrow gate as /api/auth, for the same
-  // non-idempotent-risk reason). A *swallowed* h3 500 is different --
-  // better-auth's internal logger bakes the error into a formatted message
-  // string rather than passing the live Error instance where
-  // error-capture.ts's console.error patch reliably recovers it -- so for a
-  // swallowed error there's no reliable way to fingerprint the cause.
-  // Retrying it unconditionally is still safe specifically because GET
-  // requests are idempotent by definition; this is never applied to
-  // POST/mutating requests.
+  // Same single retry for pages, which look up the session in the same database. An error swallowed by h3 has
+  // no reliable cause to match, so it is retried for reads only.
   const retrySsrRequest = request.clone();
   let result = await attemptSsrRender(request);
   const shouldRetry =

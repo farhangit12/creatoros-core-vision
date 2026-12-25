@@ -198,16 +198,7 @@ export const auth = betterAuth({
   // Explicit instead of relying on the implicit baseURL-only default --
   // hardens origin/CSRF checking for cookie-based auth.
   trustedOrigins: process.env["BETTER_AUTH_URL"] ? [process.env["BETTER_AUTH_URL"]] : undefined,
-  // better-auth's default in-memory rate-limit storage doesn't enforce
-  // correctly across multiple serverless instances (each has its own
-  // memory) -- "database" storage (the `rateLimit` table,
-  // drizzle/0008_rate_limit.sql) shares/enforces the limit correctly via
-  // Postgres instead. (On Cloudflare Workers this table's own reads had
-  // been the dominant trigger of a `cloudflare:sockets`-specific connection
-  // stall -- see CLAUDE.md's "Final Handover Push" section -- which was
-  // this app's whole reason for moving off Cloudflare; that failure mode is
-  // specific to that runtime and doesn't apply on Vercel's plain Node.js
-  // functions, so the Postgres-backed storage is used directly here.)
+  // Counted in Postgres (the `rateLimit` table), because each server instance has its own memory.
   // `enabled: true` makes rate-limiting explicit rather than relying on
   // better-auth's own `isProduction`-derived default. Built-in special
   // rules already cover /sign-in, /sign-up, /change-password, /change-email

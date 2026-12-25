@@ -45,7 +45,7 @@ function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
-            Effective date: 23 December 2026.
+            Effective date: 25 December 2026.
           </p>
         </section>
 
@@ -53,8 +53,7 @@ function PrivacyPage() {
           <Section title="Who we are">
             <p>
               CreatorOS AI ("CreatorOS", "we", "us") is a workspace for planning, creating and
-              organising content. This policy is operated by Md Farhan Akhter, founder of CreatorOS
-              AI.
+              organising content. It is operated by Md Farhan Akhter.
             </p>
           </Section>
 
@@ -62,13 +61,20 @@ function PrivacyPage() {
             <p>We collect the information needed to run your workspace:</p>
             <ul className="list-disc space-y-1 pl-5">
               <li>
-                Account details you provide — name, email address and password (stored securely,
-                never in plain text).
+                Account details — your name and email address, and the profile picture of your
+                Google account if you sign in with Google. If your account has a password, we store
+                only a scrambled form of it, never the password itself.
               </li>
               <li>
-                Content you create or upload — scripts, chat messages, generated images and
-                thumbnails, project data, and files you add to your workspace.
+                Content you create or upload — scripts, chat messages and attachments, generated
+                images and thumbnails, projects, planner items, saved memories, agent runs, and
+                files you add to your workspace.
               </li>
+              <li>
+                What you tell the AI about yourself under Settings, Personalisation, if you fill it
+                in.
+              </li>
+              <li>Usage — which tools you used, when, and how many credits they cost.</li>
               <li>
                 Security data — sign-in sessions and a log of sensitive account actions (for example
                 a password change), which can include your IP address and browser.
@@ -92,7 +98,7 @@ function PrivacyPage() {
             </p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Vercel — hosts the website and processes every request to it.</li>
-              <li>Neon — hosts our database (account and workspace data).</li>
+              <li>Neon — hosts our database: your account and everything you write here.</li>
               <li>
                 Groq and OpenRouter — process AI chat, script, agent and other text requests,
                 including the parts of your files and saved memories used to answer them.
@@ -105,9 +111,13 @@ function PrivacyPage() {
               <li>Resend — delivers account emails such as password resets.</li>
               <li>
                 Polar.sh — processes payments and manages subscriptions for paid plans, as your
-                Merchant of Record. It receives your name and email address when you sign up.
+                Merchant of Record. It receives your details only when you buy something, and paid
+                plans aren't on sale yet.
               </li>
-              <li>Sentry — receives technical error reports, without your account details.</li>
+              <li>
+                Sentry — receives technical reports when something breaks, without your account
+                details.
+              </li>
               {TURNSTILE_SITE_KEY ? (
                 <li>
                   Cloudflare Turnstile — checks that sign-ups and sign-ins come from people, using
@@ -115,8 +125,8 @@ function PrivacyPage() {
                 </li>
               ) : null}
               <li>
-                Google — provides the fonts on our pages, so it receives your IP address, and signs
-                you in if you choose "Continue with Google".
+                Google — signs you in when you choose "Continue with Google", and serves your Google
+                profile picture.
               </li>
             </ul>
             <p>
@@ -138,10 +148,10 @@ function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-foreground">Preferences</strong> — local storage keeping
-                your theme choice, and whether the side panel is open, so both apply instantly on
-                your next visit. This is optional: you can accept or reject it from the cookie
-                banner shown on your first visit, or change your mind at any time by clearing your
-                browser's local storage for this site.
+                your theme choice, whether the side panel is open, and which chats you pinned, so
+                they apply instantly on your next visit. This is optional: you can accept or reject
+                it from the cookie banner shown on your first visit, or change your mind at any time
+                by clearing your browser's local storage for this site.
               </li>
             </ul>
             <p>We do not use third-party advertising or tracking cookies of any kind.</p>
@@ -158,9 +168,10 @@ function PrivacyPage() {
           <Section title="Data retention and deletion">
             <p>
               We keep your account data for as long as your account remains active. You can delete
-              individual files, projects and generations from within CreatorOS at any time, and you
-              can delete your whole account yourself from Settings — full account deletion doesn't
-              require contacting us.
+              individual files, projects, chats and saved memories at any time. Deleting a chat also
+              deletes its attachments. The usage record stays (which tool, when, how many credits),
+              without the text. You can delete your whole account yourself from Settings; you don't
+              need to contact us.
             </p>
             <p>
               Deleting your account is immediate and permanent: your account record, projects,
@@ -191,7 +202,10 @@ function PrivacyPage() {
                 Delete your personal data (erasure / right to delete) — you can do this yourself at
                 any time from Settings, with no need to contact us.
               </li>
-              <li>Receive your data in a portable format (data portability).</li>
+              <li>
+                Receive your data in a portable format (data portability) — Settings, Account has a
+                download button.
+              </li>
               <li>Object to, or request we restrict, certain processing.</li>
               <li>Not be discriminated against for exercising any of these rights.</li>
             </ul>
