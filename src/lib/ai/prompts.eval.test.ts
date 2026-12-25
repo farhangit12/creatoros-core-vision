@@ -9,6 +9,7 @@ import {
   buildThumbnailPrompt,
   renderPrompt,
 } from "./prompts";
+import { resolveOperation } from "./registry";
 import { parseScriptOptions } from "./script-output";
 import { generateScript } from "./text-service";
 
@@ -188,7 +189,9 @@ describe("whole script request with a fake model", () => {
     const result = await generateScript(params);
     expect(result.options).toHaveLength(1);
     const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).model);
-    expect(models).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+    // Read from the registry, so replacing a retired model does not break this test.
+    const { model, fallbacks } = resolveOperation("script.generate");
+    expect(models).toEqual([model, fallbacks?.[0]?.model]);
   });
 
   it("sends the Creativity slider to the model", async () => {
