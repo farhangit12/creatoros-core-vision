@@ -6,6 +6,7 @@ import { formatDistanceToNow } from "date-fns";
 import type { LucideIcon } from "lucide-react";
 import { Check, Loader2 } from "lucide-react";
 import { formatEstimate, type CreditEstimate } from "@/lib/credits";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { SectionLabel } from "@/components/app/primitives";
 import {
@@ -421,8 +422,38 @@ export function CostHint({
 export function AiNotice({ className }: { className?: string }) {
   return (
     <p className={cn("text-[12px] text-text-muted", className)}>
-      AI can make mistakes. Check results before you use them.
+      AI can make mistakes. Check results before you use them. What you send goes to{" "}
+      <a
+        href="/privacy#ai"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline underline-offset-2 hover:text-foreground"
+      >
+        our AI providers
+      </a>
+      .
     </p>
+  );
+}
+
+/** On until someone turns it off: India's rules ask for a visible label on pictures that look real. */
+export function AiLabelSwitch({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="mt-auto flex min-h-11 items-center justify-between gap-3 pb-5 text-[13px] font-medium">
+      <span>
+        Print "AI-generated" on it
+        <span className="block font-normal text-text-muted">
+          Keep this on if the picture could pass for real. The file always carries a hidden AI mark.
+        </span>
+      </span>
+      <Switch checked={checked} onCheckedChange={onChange} />
+    </label>
   );
 }
 

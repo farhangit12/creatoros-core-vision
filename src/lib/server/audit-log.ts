@@ -1,4 +1,4 @@
-import { lt } from "drizzle-orm";
+import { and, isNull, lt, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import { logger } from "@/lib/server/logger";
 import { auditLog } from "@/db/schema";
@@ -33,14 +33,23 @@ export async function recordAuditEvent(params: {
   }
 }
 
-/** The log holds IP addresses, so entries are kept for 90 days only (owner decision, 2026-12-23). */
-const AUDIT_LOG_RETENTION_DAYS = 90;
+/** One year, as India's DPDP Rules ask (owner decision, 2026-12-25). The log holds IP addresses, so not longer. */
+const AUDIT_LOG_RETENTION_DAYS = 365;
+/** The one entry kept as long as the account: the answer to the age question (age-answer.ts). */
+export const AGE_EVENT = "age_checked";
 
 /** Permanently deletes security log entries past the retention period. Runs after each sign-in. */
 export async function deleteOldAuditEvents(): Promise<void> {
   const cutoff = new Date(Date.now() - AUDIT_LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000);
   try {
-    await db.delete(auditLog).where(lt(auditLog.createdAt, cutoff));
+    await db
+      .delete(auditLog)
+      .where(
+        and(
+          lt(auditLog.createdAt, cutoff),
+          or(ne(auditLog.event, AGE_EVENT), isNull(auditLog.userId)),
+        ),
+      );
   } catch (error) {
     logger.error("Failed to delete old audit events", undefined, error);
   }

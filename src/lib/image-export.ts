@@ -1,3 +1,6 @@
+import { markAsAi } from "@/lib/ai-mark";
+import { addWatermark } from "@/lib/ai-watermark";
+
 /**
  * Exports an edited picture exactly as the preview shows it, in the browser: no server
  * work and no image-service quota. The CSS filter functions are repeated as pixel maths
@@ -163,12 +166,41 @@ function drawText(ctx: CanvasRenderingContext2D, o: OverlayText) {
   lines.forEach((line, i) => ctx.fillText(line, x, top + lineHeight * (i + 0.5)));
 }
 
+/** Large enough to read, on the left (YouTube prints the video length on the right). */
+function drawAiLabel(ctx: CanvasRenderingContext2D, atTop: boolean) {
+  const { width, height } = ctx.canvas;
+  const size = Math.max(12, Math.min(width, height) * 0.035);
+  ctx.font = `500 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "transparent";
+  const box = {
+    x: size,
+    y: atTop ? size : height - size * 2.8,
+    w: ctx.measureText(AI_LABEL).width + size * 1.4,
+  };
+  ctx.fillStyle = "rgb(0 0 0 / 0.72)";
+  ctx.fillRect(box.x, box.y, box.w, size * 1.8);
+  ctx.fillStyle = "#fff";
+  ctx.fillText(AI_LABEL, box.x + size * 0.7, box.y + size * 0.92);
+}
+
+export const AI_LABEL = "AI-generated";
+
 const MIME: Record<string, string> = { jpg: "image/jpeg", webp: "image/webp", png: "image/png" };
 
-/** Draws the edited picture and downloads it. `url` must already have the wanted pixel size. */
+/** Draws the edited picture, marks the file as made by AI and downloads it. `url` must already have the wanted pixel size. */
 export async function downloadEdited(
   url: string,
-  options: { format: string; name: string; colours?: Colours; text?: OverlayText; ratio?: string },
+  options: {
+    format: string;
+    name: string;
+    /** Print "AI-generated" on the picture. */
+    label: boolean;
+    colours?: Colours;
+    text?: OverlayText;
+    ratio?: string;
+  },
 ): Promise<void> {
   const image = new Image();
   image.crossOrigin = "anonymous";
@@ -196,6 +228,14 @@ export async function downloadEdited(
     ctx.putImageData(data, 0, 0);
   }
   if (options.text?.text.trim()) drawText(ctx, options.text);
+  // Never on top of the person's own text.
+  if (options.label)
+    drawAiLabel(ctx, Boolean(options.text?.text.trim()) && options.text?.position[0] === "B");
+
+  // Last, so nothing is drawn over it.
+  const pixels = ctx.getImageData(0, 0, width, height);
+  addWatermark(pixels);
+  ctx.putImageData(pixels, 0, 0);
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, MIME[options.format] ?? "image/png", 0.92),
@@ -203,7 +243,8 @@ export async function downloadEdited(
   if (!blob) throw new Error("The picture could not be saved.");
   // A browser that cannot write WebP returns PNG, so name the file after what it is.
   const extension = blob.type === "image/jpeg" ? "jpg" : (blob.type.split("/")[1] ?? "png");
-  const href = URL.createObjectURL(blob);
+  const marked = markAsAi(new Uint8Array(await blob.arrayBuffer()));
+  const href = URL.createObjectURL(new Blob([marked], { type: blob.type }));
   const link = document.createElement("a");
   link.href = href;
   link.download = `${options.name}.${extension}`;

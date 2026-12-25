@@ -71,6 +71,7 @@ import { platforms, startingDuration, type PlatformId } from "@/lib/creator-data
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 import type { ScriptOption } from "@/lib/ai/types";
+import { downloadAiText } from "@/lib/text-download";
 
 export const Route = createFileRoute("/_app/script-studio")({
   validateSearch: (search: Record<string, unknown>): { reedit?: string } => ({
@@ -400,32 +401,12 @@ function ScriptStudioPage() {
     return { words, chars, minutes };
   }, [fullText]);
 
-  function downloadBlob(content: string, mime: string, extension: string) {
-    const blob = new Blob([content], { type: `${mime};charset=utf-8` });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${(title || "untitled-script").replace(/[^a-z0-9-_]+/gi, "-")}.${extension}`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function exportPlainText() {
+  function exportScript(extension: "txt" | "md") {
     if (sections.length === 0) return;
-    downloadBlob(
-      `${title || "Untitled script"}\n\n${sections.map((s) => `${s.label}\n${s.text}`).join("\n\n")}`,
-      "text/plain",
-      "txt",
-    );
-  }
-
-  function exportMarkdown() {
-    if (sections.length === 0) return;
-    downloadBlob(
-      `# ${title || "Untitled script"}\n\n${sections.map((s) => `## ${s.label}\n\n${s.text}`).join("\n\n")}`,
-      "text/markdown",
-      "md",
-    );
+    const [h1, h2, gap] = extension === "md" ? ["# ", "## ", "\n\n"] : ["", "", "\n"];
+    const body = sections.map((s) => `${h2}${s.label}${gap}${s.text}`).join("\n\n");
+    const name = title || "Untitled script";
+    downloadAiText(`${h1}${name}\n\n${body}`, title || "untitled-script", extension);
   }
 
   const newScript = (
@@ -630,8 +611,10 @@ function ScriptStudioPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={exportMarkdown}>Markdown</DropdownMenuItem>
-                    <DropdownMenuItem onClick={exportPlainText}>Plain text</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportScript("md")}>Markdown</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => exportScript("txt")}>
+                      Plain text
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

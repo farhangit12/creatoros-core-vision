@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { BrandLockup } from "@/components/brand/logo";
+import { openCookieChoices } from "@/lib/cookie-consent";
 
 export function PublicFooter() {
   return (
@@ -24,6 +25,13 @@ export function PublicFooter() {
           <Link to="/privacy" className="transition-colors hover:text-foreground">
             Privacy Policy
           </Link>
+          <button
+            type="button"
+            onClick={openCookieChoices}
+            className="transition-colors hover:text-foreground"
+          >
+            Cookie choices
+          </button>
           <Link to="/terms" className="transition-colors hover:text-foreground">
             Terms of Service
           </Link>

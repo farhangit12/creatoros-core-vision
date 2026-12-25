@@ -68,6 +68,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { downloadAiText } from "@/lib/text-download";
 import { cn } from "@/lib/utils";
 import {
   clearConversationMessages,
@@ -447,13 +448,7 @@ function ChatPageImpl() {
   function exportConversation() {
     if (!active || messages.length === 0) return;
     const lines = messages.map((m) => `${m.role === "user" ? "You" : "CreatorOS"}: ${m.content}`);
-    const blob = new Blob([lines.join("\n\n")], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${(active.title ?? "chat").replace(/[^a-z0-9-_]+/gi, "-")}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadAiText(lines.join("\n\n"), active.title ?? "chat", "txt");
   }
 
   function confirmRename() {

@@ -4,6 +4,7 @@ import { requireUserId } from "@/lib/server/require-user";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  account,
   agentRun,
   agentStep,
   aiAssets,
@@ -11,12 +12,15 @@ import {
   aiGenerations,
   aiMemory,
   aiMessages,
+  auditLog,
   creditLedger,
   files,
   plannerItems,
   projectActivity,
   projects,
+  session,
   user,
+  userCredits,
   userPersonalization,
   userSettings,
 } from "@/db/schema";
@@ -98,6 +102,43 @@ export const exportMyData = createServerFn({ method: "POST" }).handler(async () 
       .where(and(eq(aiMemory.userId, userId), isNull(aiMemory.deletedAt)))
       .limit(ROW_LIMIT),
     agentRuns: db.select().from(agentRun).where(eq(agentRun.userId, userId)).limit(ROW_LIMIT),
+    plan: db
+      .select({
+        plan: userCredits.planId,
+        balance: userCredits.balance,
+        renewsAt: userCredits.renewsAt,
+        subscriptionStatus: userCredits.subscriptionStatus,
+      })
+      .from(userCredits)
+      .where(eq(userCredits.userId, userId))
+      .limit(1),
+    // Named columns only: the rest of these tables is what someone could sign in with.
+    signInMethods: db
+      .select({ provider: account.providerId, createdAt: account.createdAt })
+      .from(account)
+      .where(eq(account.userId, userId))
+      .limit(ROW_LIMIT),
+    signIns: db
+      .select({
+        ipAddress: session.ipAddress,
+        browser: session.userAgent,
+        createdAt: session.createdAt,
+        expiresAt: session.expiresAt,
+      })
+      .from(session)
+      .where(eq(session.userId, userId))
+      .limit(ROW_LIMIT),
+    securityLog: db
+      .select({
+        event: auditLog.event,
+        details: auditLog.metadata,
+        ipAddress: auditLog.ipAddress,
+        browser: auditLog.userAgent,
+        createdAt: auditLog.createdAt,
+      })
+      .from(auditLog)
+      .where(eq(auditLog.userId, userId))
+      .limit(ROW_LIMIT),
     agentSteps: db.select().from(agentStep).where(eq(agentStep.userId, userId)).limit(ROW_LIMIT),
   };
 

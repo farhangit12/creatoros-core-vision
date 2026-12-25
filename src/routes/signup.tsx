@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AlertCircle, Check, Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { JoinNotice } from "@/components/auth/join-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,17 +52,7 @@ function GoogleSignupPage() {
       }
     >
       <GoogleAuthButton />
-      <p className="mt-5 text-[13px] leading-relaxed text-text-muted">
-        By continuing, you agree to the{" "}
-        <Link to="/terms" className="text-accent-brand hover:underline">
-          Terms of Service
-        </Link>{" "}
-        and{" "}
-        <Link to="/privacy" className="text-accent-brand hover:underline">
-          Privacy Policy
-        </Link>
-        .
-      </p>
+      <JoinNotice start="By continuing," className="mt-5" />
     </AuthLayout>
   );
 }
@@ -266,32 +257,12 @@ function EmailSignupPage() {
         <div className="flex items-start gap-2.5">
           <Checkbox
             id="terms"
-            aria-label="I agree to the Terms of Service and Privacy Policy."
+            aria-label="I agree to the Terms of Service, have read the Privacy Policy, and am at least 16 (18 in India)."
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
             className="mt-0.5"
           />
-          <p className="text-[13px] leading-relaxed text-text-muted">
-            I agree to the{" "}
-            <Link
-              to="/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent-brand hover:underline"
-            >
-              Terms of Service
-            </Link>{" "}
-            and{" "}
-            <Link
-              to="/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-accent-brand hover:underline"
-            >
-              Privacy Policy
-            </Link>
-            .
-          </p>
+          <JoinNotice start="By ticking this box," />
         </div>
 
         {captcha}

@@ -1,4 +1,4 @@
-import { IMAGE_MODEL, TEXT_MODEL } from "./models";
+import { IMAGE_MODEL, SAFETY_MODEL, TEXT_MODEL } from "./models";
 import { cloudflareImageProvider } from "./providers/image/cloudflare";
 import { openrouterTextProvider } from "./providers/text/openrouter";
 import { groqTextProvider } from "./providers/text/groq";
@@ -83,6 +83,14 @@ const registry: Record<TextOperation | ImageOperation, OperationConfig> = {
     provider: groqTextProvider.id,
     model: GROQ_TEXT_MODEL,
     fallbacks: TEXT_FALLBACKS,
+  },
+  // Its own daily allowance, so it takes nothing from people's chats and scripts.
+  "image.check": {
+    operation: "image.check",
+    feature: "image-studio",
+    provider: groqTextProvider.id,
+    model: SAFETY_MODEL.id,
+    fallbacks: [{ provider: groqTextProvider.id, model: "openai/gpt-oss-20b" }],
   },
   "image.generate": {
     operation: "image.generate",

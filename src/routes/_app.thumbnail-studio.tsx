@@ -27,6 +27,7 @@ import {
 } from "@/components/app/studio-results";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  AiLabelSwitch,
   Field,
   ChipGroup,
   Composer,
@@ -166,6 +167,7 @@ function ThumbnailStudioPage() {
   const [highlights, setHighlights] = useState(0);
   const [upscale, setUpscale] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
+  const [aiLabel, setAiLabel] = useState(true);
   const [exportSize, setExportSize] = useState<{ width: number; height: number } | null>(null);
 
   const reference = useReferenceImage();
@@ -387,21 +389,12 @@ function ThumbnailStudioPage() {
   const exportThumbnail = async (format: PictureExport["format"]) => {
     if (!selectedVariation) return;
     const text = overlay.trim();
-    if (!text && exportSize) {
-      const a = document.createElement("a");
-      a.href = editedPictureUrl(selectedVariation, edits, {
-        format,
-        size: exportSize,
-        download: true,
-      });
-      a.click();
-      return;
-    }
     try {
-      const out = { format: "png", size: exportSize, download: false } as const;
+      const out = { format: "png", size: exportSize } as const;
       await downloadEdited(editedPictureUrl(selectedVariation, edits, out), {
         format,
         name: "creatoros-thumbnail",
+        label: aiLabel,
         ...(exportSize ? {} : { ratio }),
         ...(text
           ? {
@@ -703,7 +696,8 @@ function ThumbnailStudioPage() {
                       </PaidFeature>
                     </TabsContent>
                   </Tabs>
-                  <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">
+                  <AiLabelSwitch checked={aiLabel} onChange={setAiLabel} />
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button>

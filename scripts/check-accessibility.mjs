@@ -85,7 +85,12 @@ try {
       values ('t1', 'Test', 't1@example.test', true, now(), now());
     insert into session (id, token, "userId", "expiresAt", "createdAt", "updatedAt")
       values ('s1', 'tok1', 't1', now() + interval '1 day', now(), now());
+    insert into "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+      values ('t2', 'New', 't2@example.test', true, now(), now());
+    insert into session (id, token, "userId", "expiresAt", "createdAt", "updatedAt")
+      values ('s2', 'tok2', 't2', now() + interval '1 day', now(), now());
     insert into user_settings ("userId", theme) values ('t1', 'dark');
+    insert into audit_log (id, "userId", event, metadata) values ('age:t1', 't1', 'age_checked', '{"answer":"ok"}');
     insert into projects (id, "userId", name) values ('p1', 't1', 'Test project');
   `);
   const output = fileURLToPath(new URL("../.vercel/output", import.meta.url));
@@ -113,7 +118,8 @@ try {
   browser = await chromium.launch(
     process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" },
   );
-  const cookie = `tok1.${createHmac("sha256", secret).update("tok1").digest("base64")}`;
+  const cookieFor = (token) =>
+    `${token}.${createHmac("sha256", secret).update(token).digest("base64")}`;
 
   for (const view of VIEWS) {
     // The saved account setting wins over the browser's copy.
@@ -136,9 +142,11 @@ try {
       }
       await page.close();
     };
-    for (const [paths, signedIn] of [
-      [PUBLIC_PAGES, false],
-      [APP_PAGES, true],
+    for (const [paths, token] of [
+      [PUBLIC_PAGES, null],
+      [APP_PAGES, "tok1"],
+      // Someone who hasn't answered the age question sees it on every page.
+      [["/dashboard"], "tok2"],
     ]) {
       const context = await browser.newContext({
         viewport: view.viewport,
@@ -153,8 +161,8 @@ try {
         localStorage.setItem("creatoros-cookie-consent", "accepted");
         localStorage.setItem("creatoros-theme", theme);
       }, view.theme);
-      if (signedIn) {
-        const value = encodeURIComponent(cookie);
+      if (token) {
+        const value = encodeURIComponent(cookieFor(token));
         await context.addCookies([
           { name: "better-auth.session_token", value, domain: "localhost", path: "/" },
         ]);

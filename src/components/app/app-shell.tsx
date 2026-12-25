@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { getUserSettings } from "@/lib/server/settings";
-import { hasPreferencesConsent } from "@/lib/cookie-consent";
+import { hasPreferencesConsent, PREFERENCE_KEYS } from "@/lib/cookie-consent";
 import { launcherItems, panelFooter, panelGroups } from "@/lib/navigation";
 import { useShownPath } from "@/lib/shown-path";
 import { onSignedOut } from "@/lib/signed-out";
@@ -19,7 +19,6 @@ import { cn } from "@/lib/utils";
 import { useAccountTheme } from "@/lib/use-theme";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
-const PANEL_STORAGE_KEY = "creatoros-panel";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -39,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      setCollapsed(window.localStorage.getItem(PANEL_STORAGE_KEY) === "closed");
+      setCollapsed(window.localStorage.getItem(PREFERENCE_KEYS.panel) === "closed");
     } catch {
       // Storage unavailable: the panel starts open.
     }
@@ -50,9 +49,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     // Remembered only with "Preferences" consent, like the theme.
     try {
       if (hasPreferencesConsent()) {
-        window.localStorage.setItem(PANEL_STORAGE_KEY, next ? "closed" : "open");
+        window.localStorage.setItem(PREFERENCE_KEYS.panel, next ? "closed" : "open");
       } else {
-        window.localStorage.removeItem(PANEL_STORAGE_KEY);
+        window.localStorage.removeItem(PREFERENCE_KEYS.panel);
       }
     } catch {
       // Storage unavailable: the choice lasts for this visit.

@@ -384,3 +384,10 @@ Total items: 546.
 - **Agents:** steps show plain sentences instead of raw data; the answer is shown once.
 - **Studios:** "You're in line" appears only when the AI is really busy.
 - **Removed with the owner's yes:** the empty Notifications and Upcoming pages. Nothing linked to them.
+
+## Changed for the law (2026-12-25)
+
+- **Added:** "Cookie choices" in the public footer and Settings > Account; "Print AI-generated on it" beside Export in Image and Thumbnail Studio (on by default); the notice under "Continue with Google" on the sign-in page.
+- **Changed:** "Accept all" looks like "Reject non-essential". The line under prompt boxes also names our AI providers.
+- **Added:** the age question before the app opens (once per account); "Was this picture made here?" on the Help page; a last line in downloaded scripts and chats.
+- Nothing was removed.

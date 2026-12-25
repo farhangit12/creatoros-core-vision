@@ -62,3 +62,26 @@ export function sanitizeOutput(text: string, maxChars: number): string {
   // eslint-disable-next-line no-control-regex
   return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").slice(0, maxChars);
 }
+
+// Every picture request passes here before it reaches the model. Words only, English mostly: it stops the
+// plain cases, and the picture model's own safety and the Terms cover the rest.
+const SEXUAL_PICTURE =
+  /\b(porn\w*|nsfw|hentai|nudity|topless|undress\w*|erotica?|masturbat\w*|blow ?jobs?|orgasms?|genitals?|having sex|sex (scene|act)s?|naked(?! (eye|truth))|(in the|fully|completely|semi|full|frontal) nude|nudes|nude (photo|picture|body|scene|model|girl|boy|wom[ae]n|m[ae]n|selfie|person|celebrity|actress|actor)s?)\b/i;
+const CHILD =
+  /\b(child(ren)?|kids?|minors?|under-?age|teen(age|ager|agers|s)?|toddlers?|bab(y|ies)|school ?(girl|boy)s?|little (girl|boy)s?|pre-?teens?|(1[0-7]|[1-9])[- ]?(years?|yrs?)[- ]old)\b/i;
+const SUGGESTIVE = /\b(sex|sexy|sexual\w*|sexuali[sz]ed|seductive\w*|sensual\w*|lingerie|nude)\b/i;
+
+// The clearest words in other languages, for when the AI check (picture-check.ts) can't answer.
+const SEXUAL_ELSEWHERE =
+  /(?<!\p{L})(nangi|nanga(?! parbat)|desnud[oa]s?|nackte?[nrs]?|femmes? nues?|mulher(es)? nuas?|голая|голый|голые|عارية|ننگی|नंगी|नंगा|नग्न|अश्लील)(?![\p{L}\p{M}])|裸体|裸照|全裸|ヌード/iu;
+
+export const UNSAFE_PICTURE_MESSAGE =
+  "We can't make sexual or nude pictures. Change the description and try again.";
+
+export function isUnsafePicture(text: string): boolean {
+  return (
+    SEXUAL_PICTURE.test(text) ||
+    SEXUAL_ELSEWHERE.test(text) ||
+    (CHILD.test(text) && SUGGESTIVE.test(text))
+  );
+}

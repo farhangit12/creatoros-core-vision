@@ -128,7 +128,7 @@ Each is binding. "Build" items follow §3.3 (proposal details first where new co
 13.5 **Abuse protection:** Cloudflare Turnstile on sign-up and login, per-IP limits, and checks against free-credit farming.
 13.6 **Webhook reliability:** Polar webhooks verify signatures, de-duplicate and are replay-safe; audited and tested.
 13.7 **Uptime:** `/api/health` plus a free uptime monitor with an alert.
-13.8 **Legal:** privacy policy, terms and cookie consent stay accurate; AI-output disclosure; a retention policy for traces and logs.
+13.8 **Legal:** privacy policy, terms and cookie consent stay accurate; AI-output disclosure; a retention policy for traces and logs. Which laws apply and what the app does for each: `docs/LEGAL.md`, updated with any change to what is collected, sent or shown.
 13.9 **Accessibility and size:** WCAG 2.2 AA checks and a bundle-size budget run in CI.
 13.10 **AI quality:** prompt-version regression evals in CI with fakes; a small manual live run only inside free quota.
 13.11 **Hosting terms:** Vercel Hobby is non-commercial while Polar takes payments. Owner decision 2026-12-23: stay on Hobby with Polar in sandbox. No real payments, hosting migration or paid plan without a new owner decision.

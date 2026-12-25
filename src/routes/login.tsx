@@ -4,6 +4,7 @@ import { AlertCircle, Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { JoinNotice } from "@/components/auth/join-notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -374,6 +375,7 @@ function LoginPage() {
       </div>
 
       <GoogleAuthButton next={search.next} />
+      <JoinNotice start="By continuing with Google," className="mt-4" />
     </AuthLayout>
   );
 }

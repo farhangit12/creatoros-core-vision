@@ -207,15 +207,27 @@ Paid plans are off (`CHECKOUT_ENABLED` in `src/lib/credits.ts`). Before turning 
 ## Checks on every change
 
 - `npm run check:size`: JavaScript and CSS budgets. Run after a build.
-- `npm run check:a11y`: opens 26 pages, dark on desktop and light on a phone, and checks WCAG 2.2 AA with
+- `npm run check:a11y`: opens 26 pages and the age question, dark on desktop and light on a phone, and checks WCAG 2.2 AA with
   axe-core. Needs a local Postgres. Open dialogs, keyboard use and screen readers are not covered.
 - `src/lib/ai/prompts.eval.test.ts`: fails when a prompt changes. Read the difference, try it on the real
   model, then accept it with `npx vitest run -u`.
 
 ## Security log retention
 
-Entries in `audit_log` older than 90 days are deleted permanently after each sign-in
-(`deleteOldAuditEvents`). Owner decision, 2026-12-23.
+Entries in `audit_log` older than one year are deleted permanently after each sign-in
+(`deleteOldAuditEvents`). Owner decision, 2026-12-25 (it was 90 days). The answer to the age question
+(`age_checked`) stays as long as the account.
+
+## Someone says their age answer was wrong
+
+The first answer counts. To let them answer again, once you are satisfied, find their id in the `user` table and
+delete that one row: `delete from audit_log where id = 'age:<their user id>';`
+
+## The picture check
+
+Groq's `openai/gpt-oss-safeguard-20b` reads each picture request, then `openai/gpt-oss-20b` if it can't. When both
+fail, only the word list decides, and the log says "Picture request was checked by the word list only". If that
+appears all the time, Groq has probably retired the model: change `SAFETY_MODEL` in `src/lib/ai/models.ts`.
 
 ## Incident response (lightweight)
 
@@ -229,7 +241,8 @@ Entries in `audit_log` older than 90 days are deleted permanently after each sig
    usually nothing to do but wait — the text router already has an
    automatic fallback (a second Groq model, then OpenRouter); images/storage/email/payments do
    not have a fallback provider.
-4. **Record**: write down what happened, when, root cause, and what fixed
+4. **Personal data involved?** Follow "If personal data leaks" in `docs/LEGAL.md`: the first deadline is 6 hours.
+5. **Record**: write down what happened, when, root cause, and what fixed
    it — even a few lines in a running log (this file, or a dedicated one)
    beats nothing. No formal postmortem template exists yet; add one here
    once a real incident happens and this is actually exercised.

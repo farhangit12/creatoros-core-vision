@@ -42,6 +42,7 @@ import {
   withCredits,
 } from "./credits";
 import type { PlanId } from "@/lib/credits";
+import { saveAgeAnswer } from "./age-answer";
 import { deleteGeneration } from "./ai/ai-usage";
 import { getChatAttachmentUploadSignature } from "./ai/chat";
 import { getAnalytics } from "./analytics";
@@ -77,6 +78,7 @@ async function addUser() {
   await db
     .insert(s.user)
     .values({ id: userId, name: "T", email: `${userId}@example.test`, updatedAt: new Date() });
+  await saveAgeAnswer(userId, "ok");
   return userId;
 }
 

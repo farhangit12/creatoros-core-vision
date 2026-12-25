@@ -30,6 +30,7 @@ import {
 } from "@/components/app/studio-results";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  AiLabelSwitch,
   Field,
   ChipGroup,
   Composer,
@@ -61,7 +62,7 @@ import {
   writeImagePromptAction,
   generateImageAction,
 } from "@/lib/server/ai/image-studio";
-import { colourFilter, downloadEdited, hasColours } from "@/lib/image-export";
+import { colourFilter, downloadEdited } from "@/lib/image-export";
 import {
   sharedPictureUrl,
   editedPictureUrl,
@@ -162,6 +163,7 @@ function ImageStudioPage() {
   const [upscale, setUpscale] = useState(false);
   const [removeBackground, setRemoveBackground] = useState(false);
   const [editLoading, setEditLoading] = useState(false);
+  const [aiLabel, setAiLabel] = useState(true);
 
   const search = Route.useSearch();
   const opensWithOther = useOpensWithOther();
@@ -432,18 +434,12 @@ function ImageStudioPage() {
 
   const exportImage = async (format: PictureExport["format"]) => {
     if (!selectedImage) return;
-    const size = { width, height };
-    if (!hasColours(colours)) {
-      const a = document.createElement("a");
-      a.href = editedPictureUrl(selectedImage, edits, { format, size, download: true });
-      a.click();
-      return;
-    }
     try {
-      const out = { format: "png", size, download: false } as const;
+      const out = { format: "png", size: { width, height } } as const;
       await downloadEdited(editedPictureUrl(selectedImage, edits, out), {
         format,
         name: "creatoros-image",
+        label: aiLabel,
         colours,
       });
     } catch {
@@ -763,7 +759,8 @@ function ImageStudioPage() {
                       </div>
                     </TabsContent>
                   </Tabs>
-                  <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">
+                  <AiLabelSwitch checked={aiLabel} onChange={setAiLabel} />
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-5">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button>

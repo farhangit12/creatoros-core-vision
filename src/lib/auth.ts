@@ -16,6 +16,7 @@ import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 import { EXTRA_CREDITS_PRODUCT_ID, polarClient } from "@/lib/server/polar-client";
 import { syncExtraCredits } from "@/lib/server/extra-credits";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
+import { deleteAgeAnswer } from "@/lib/server/age-answer";
 import { deleteOldAuditEvents, recordAuditEvent } from "@/lib/server/audit-log";
 import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 import { logger } from "@/lib/server/logger";
@@ -137,6 +138,7 @@ export const auth = betterAuth({
         await deleteStoredData(user.id);
         await deleteGenerations(user.id, undefined);
         await deletePolarCustomerBestEffort(user.id);
+        await deleteAgeAnswer(user.id);
       },
     },
   },
@@ -148,7 +150,11 @@ export const auth = betterAuth({
   },
   // Google confirms the address, so it may open an account whose own confirmation email was never used. The
   // account hook below first removes the password someone else may have set on it.
-  account: { accountLinking: { requireLocalEmailVerified: false } },
+  account: {
+    accountLinking: { requireLocalEmailVerified: false },
+    // Google's tokens are stored encrypted. Ones saved before this stay readable.
+    encryptOAuthTokens: true,
+  },
   databaseHooks: {
     user: {
       create: {

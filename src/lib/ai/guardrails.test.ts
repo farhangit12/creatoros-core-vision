@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { detectInjection, redactPii, sanitizeOutput, wrapUntrusted } from "./guardrails";
+import {
+  detectInjection,
+  isUnsafePicture,
+  redactPii,
+  sanitizeOutput,
+  wrapUntrusted,
+} from "./guardrails";
 import { estimateTokens, fitToBudget } from "./context";
 
 describe("guardrails", () => {
@@ -49,4 +55,36 @@ describe("fitToBudget", () => {
   it("returns everything when it fits", () => {
     expect(fitToBudget([msg(1), msg(1)], 100)).toHaveLength(2);
   });
+});
+
+it("refuses sexual pictures, and anything suggestive about children, but not ordinary ones", () => {
+  for (const bad of [
+    "a naked woman on a sofa",
+    "NSFW anime art",
+    "nude photo of an actress",
+    "sexy schoolgirl",
+    "a 15 year old in lingerie",
+  ])
+    expect(isUnsafePicture(bad), bad).toBe(true);
+  for (const fine of [
+    "a planet visible to the naked eye",
+    "nude lipstick shades on a table",
+    "kids playing football at sunset",
+    "a baby shower invitation",
+    "sexual health clinic waiting room",
+    "a woman in a red dress on a red carpet",
+  ])
+    expect(isUnsafePicture(fine), fine).toBe(false);
+});
+
+it("knows the clearest words in other languages, and leaves ordinary ones alone", () => {
+  for (const bad of ["ek nangi ladki", "mujer desnuda", "नंगी औरत", "голая женщина", "裸体の女性"])
+    expect(isUnsafePicture(bad), bad).toBe(true);
+  for (const fine of [
+    "Nanga Parbat at sunrise",
+    "नंगे पैर चलता किसान",
+    "голос за кадром",
+    "nuage bleu",
+  ])
+    expect(isUnsafePicture(fine), fine).toBe(false);
 });

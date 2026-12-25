@@ -867,12 +867,14 @@ Ten problems found by walking through the app as a new user on a phone. No datab
 Two new names were tried on this branch and dropped. The product stays **CreatorOS AI**.
 
 **Security**
+
 - Upload sizes come from our storage, not from the browser. Reference pictures, chat attachments and planner covers must be the person's own.
 - Google opens an account whose email was never confirmed, and first removes any password, session and second step set on it, so nobody can wait inside someone else's address.
 - Deleting a chat, a memory or an account also removes its text and files. Chat text is no longer copied into the usage records. Rows from before this change keep their copy until that chat is deleted.
 - Limits per person: 2,000 projects and 2,000 planner items, 10 MB pictures and documents, and a brake on very fast changes.
 
 **AI**
+
 - Script Studio's Creativity slider and Image Studio's Use case were never sent to the AI. They are now.
 - What a person types for a script is sent as their text, not as part of our instructions.
 - A model that takes too long now hands over to the next one. Studios say when a request is really waiting in line.
@@ -880,9 +882,32 @@ Two new names were tried on this branch and dropped. The product stays **Creator
 - Similarity is computed inside Postgres: about 0.2 to 0.3 s instead of 0.9 s for 2,000 saved pieces (measured locally), and nothing is computed when nothing is saved.
 
 **Claims corrected**
+
 - The privacy page said Google serves our fonts and Polar gets a name and email at sign-up. Neither is true. It now also lists what is stored and what deletion does.
 - The landing and Help pages promised publishing, research and brand-consistent pictures, which the app doesn't do.
 
 **Not merged from Dependabot:** pull request 50 fails to install (TypeScript 7 against typescript-eslint 8) and mixes in several major versions.
 
 **Removed with the owner's yes:** the empty Notifications and Upcoming pages, and the old buyer handover notes (`docs/HANDOVER.md`).
+
+## Laws and protections (branch `claude/privacy-laws`, 2026-12-25)
+
+The full table is in `docs/LEGAL.md`.
+
+- **Before an account is made**, sign-up and sign-in name the Terms, the Privacy Policy and the age (16, or 18 in India). Google can open an account from the sign-in page too, and that page said nothing before.
+- **Cookies:** yes and no look the same, the choice can be opened again, and no removes everything that was optional. Before, it left the side panel choice behind.
+- **AI:** every prompt box says that what you send goes to our AI providers.
+- **Pictures:** every export is marked as made by AI, and "AI-generated" is printed on it unless switched off. All exports now go through the browser, so none skips the mark. Sexual pictures are refused.
+- **Export your data** also holds sign-ins, the security log and the plan, without anything that could be used to sign in.
+- **Leaks closed:** the values of a failed database query could reach the server log through one path; browser error reports carried a trail of clicked buttons; Google's tokens were stored unencrypted.
+- **Privacy and Terms** rewritten to match. `/.well-known/security.txt` added.
+- JavaScript is now 434.4 of 435 KB: the next feature has to make room first.
+
+**Second part, the gaps left by the first**
+
+- **Security log:** kept one year instead of 90 days (owner decision).
+- **Age question:** month and year of birth, once, before the app opens, also for existing accounts. It doesn't hint at the right answer. The server refuses everything else until it is answered (`requireUser`).
+- **Invisible mark:** every exported picture also gets a faint pattern, at most 2 steps of 255 per pixel. Measured on 13 pictures in 3 sizes: found after JPG at quality 60, WebP at 75, half size and 1.5 times size; never found in unmarked ones. Lost by cropping. "Was this picture made here?" on the Help page finds it, in the browser.
+- **Picture requests** are read by a second AI, in any language, before the picture is made. The word list stays as the backup.
+- **Downloaded scripts and chats** end with a line that says AI wrote them.
+- **Lighter:** the browser error reporter loads only the parts we use (`@sentry/browser` instead of `@sentry/react`), which took about 7 KB off every page. The total stays under its limit with all of the above.
