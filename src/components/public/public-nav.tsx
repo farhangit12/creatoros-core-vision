@@ -8,7 +8,7 @@ import { applyTheme } from "@/lib/theme";
 /** Fetches the other theme's sky, mountain and clouds first, or they would blink out during the change. */
 async function loadOtherScene() {
   const style = getComputedStyle(document.documentElement);
-  const ready = ["--sky", "--ground", "--cloud-a", "--cloud-b"].map((name) => {
+  const ready = ["--sky", "--ground"].map((name) => {
     const url = /\/hero\/[\w-]+\.avif/.exec(style.getPropertyValue(name))?.[0] ?? "";
     const image = new Image();
     image.src = url.replace(/night|day/, (time) => (time === "day" ? "night" : "day"));

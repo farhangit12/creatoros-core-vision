@@ -842,3 +842,8 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - Settings > Personalisation shows "isn't set up" until `drizzle/0012_personalization.sql` has been run on the database the live site uses.
 - **Command bar:** a pill again, with a rainbow ring and glow while it is touched, pointed at or typed in (CSS only; still on weak devices and with reduced motion).
 - **Free models:** a small button under the bar on Home lists the models that really run (`src/lib/ai/models.ts`, which the registry uses too) and says premium models are coming soon. It is a list, not a switch, until there is a second model to choose.
+
+**2026-12-25, home page clouds removed**
+
+- The rolling clouds looked cut out against the sky, floated in mid-air on scroll and hid the mountain on wide screens. They are gone, with their four pictures (30 to 50 KB each).
+- The mountain sits higher on wide screens and rises until its slopes fill both sides of the page.

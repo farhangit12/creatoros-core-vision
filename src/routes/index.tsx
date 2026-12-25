@@ -142,8 +142,6 @@ function Landing() {
         <i className="scene-sky" />
         <i className="scene-ground" />
         <i className="scene-shade" />
-        <i className="scene-cloud" />
-        <i className="scene-cloud scene-cloud-b" />
       </div>
       <div className="flex min-h-[max(100svh,640px)] flex-col">
         <PublicNav />
