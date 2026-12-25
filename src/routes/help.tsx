@@ -56,7 +56,10 @@ function HelpPage() {
           <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-text-muted">
             Answers to the questions that come up most. Can't find yours? Use the feedback button in
             the app, or email{" "}
-            <a href="mailto:edev351@gmail.com" className="text-foreground underline underline-offset-4">
+            <a
+              href="mailto:edev351@gmail.com"
+              className="text-foreground underline underline-offset-4"
+            >
               edev351@gmail.com
             </a>
             .
