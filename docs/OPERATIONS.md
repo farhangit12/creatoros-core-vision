@@ -131,10 +131,10 @@ working end-to-end, not just documented in theory.
 dumps the database, encrypts the dump (AES-256), decrypts and restores it into a throwaway Postgres to
 prove it works, then keeps the encrypted file for 30 days. GitHub emails you when a run fails.
 
-**Status: not running yet.** Tested locally on 2026-12-23 against a throwaway database (22 tables restored
-identically); not yet run on GitHub or against Neon.
+**Status: running since 2026-12-25** in the private repository `creatoros-backups`. The first run backed up the
+live database, restored it into a test database and kept a 0.2 MB encrypted file.
 
-Setup (owner):
+Setup, if it ever has to be done again:
 
 1. Create a new **private** GitHub repository, for example `creatoros-backups`.
 2. Add `docs/backup/backup.yml` to it as `.github/workflows/backup.yml`.
