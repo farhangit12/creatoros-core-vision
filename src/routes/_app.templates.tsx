@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/app/primitives";
 export const Route = createFileRoute("/_app/templates")({
   head: () => ({
     meta: [
-      { title: "Templates — CraftWise" },
+      { title: "Templates — CreatorOS AI" },
       { name: "description", content: "Reusable templates aren't available yet." },
     ],
   }),

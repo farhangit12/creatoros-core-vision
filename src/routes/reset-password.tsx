@@ -18,15 +18,15 @@ export const Route = createFileRoute("/reset-password")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "Choose a new password — CraftWise" },
+      { title: "Choose a new password — CreatorOS AI" },
       {
         name: "description",
-        content: "Set a new password for your CraftWise account.",
+        content: "Set a new password for your CreatorOS AI account.",
       },
-      { property: "og:title", content: "Choose a new password — CraftWise" },
+      { property: "og:title", content: "Choose a new password — CreatorOS AI" },
       {
         property: "og:description",
-        content: "Set a new password for CraftWise.",
+        content: "Set a new password for CreatorOS AI.",
       },
     ],
     links: canonicalLinks("/reset-password"),
@@ -97,7 +97,7 @@ function ResetPasswordPage() {
   return (
     <AuthLayout
       title="Choose a new password"
-      subtitle="Make it long, unusual and unique to CraftWise."
+      subtitle="Make it long, unusual and unique to CreatorOS."
       footer={
         <Link to="/login" className="text-accent-brand hover:underline">
           Back to sign in

@@ -1,4 +1,4 @@
-# CraftWise — Project Context
+# CreatorOS — Project Context
 
 Short, current summary for Claude Code. **The rules live in `docs/RULES.md` — read it before any work and follow it.**
 Phase-by-phase history lives in `docs/BUILD-HISTORY.md`. Design rules live in `docs/DESIGN-RULES.md`; the list of every UI control that must survive the redesign is `docs/UI-PARITY-LEDGER.md`. Operations runbook: `docs/OPERATIONS.md`. Product brief: `PRODUCT.md`.
@@ -50,7 +50,7 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 - **"Not available yet" placeholders:** Video Studio, Templates, Repurpose, Brand Kit, Automation.
 - **Tests:** unit tests (`npm test`), database tests (`npm run test:db`), page-size and accessibility checks. All run in CI.
 - **Not confirmed live:** real embeddings, streaming on Vercel, data export, shared rate limit, agent runs, Google login on better-auth 1.7.30.
-- **Name:** CraftWise since 2026-12-25 (before: CreatorOS). Browser storage keys, storage folders, the repository and the live address keep the old name on purpose.
+- **Name:** CreatorOS AI. Two other names were tried on 2026-12-25 and dropped; neither was live.
 - **Look ("Glass Peak"):** built on every page. Rules: `docs/DESIGN-RULES.md`.
 
 ## Open items

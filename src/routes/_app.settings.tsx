@@ -54,16 +54,16 @@ export const Route = createFileRoute("/_app/settings")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "Settings — CraftWise" },
+      { title: "Settings — CreatorOS AI" },
       {
         name: "description",
         content:
           "Workspace settings for account, appearance, notifications, security and preferences.",
       },
-      { property: "og:title", content: "Settings — CraftWise" },
+      { property: "og:title", content: "Settings — CreatorOS AI" },
       {
         property: "og:description",
-        content: "Configure your CraftWise workspace.",
+        content: "Configure your CreatorOS AI workspace.",
       },
     ],
   }),
@@ -878,7 +878,7 @@ function SettingsPage() {
                         {
                           value: "dark",
                           label: "Dark",
-                          description: "The CraftWise default environment.",
+                          description: "The CreatorOS default environment.",
                           Icon: Moon,
                         },
                         {

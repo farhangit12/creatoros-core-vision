@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/app/primitives";
 export const Route = createFileRoute("/_app/brand-kit")({
   head: () => ({
     meta: [
-      { title: "Brand Kit — CraftWise" },
+      { title: "Brand Kit — CreatorOS AI" },
       { name: "description", content: "Brand Kit isn't available yet." },
     ],
   }),

@@ -292,7 +292,7 @@ export function CommandBar({
               aria-controls={open ? listId : undefined}
               aria-activedescendant={open && rows[active] ? `${listId}-${active}` : undefined}
               aria-autocomplete="list"
-              aria-label="Tell CraftWise what to do"
+              aria-label="Tell CreatorOS what to do"
               autoComplete="off"
               spellCheck={false}
               enterKeyHint="go"

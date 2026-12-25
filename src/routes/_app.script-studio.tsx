@@ -78,13 +78,13 @@ export const Route = createFileRoute("/_app/script-studio")({
   }),
   head: () => ({
     meta: [
-      { title: "Script Studio — CraftWise" },
+      { title: "Script Studio — CreatorOS AI" },
       {
         name: "description",
         content:
           "Draft, structure and refine long-form scripts with an editor built for spoken words.",
       },
-      { property: "og:title", content: "Script Studio — CraftWise" },
+      { property: "og:title", content: "Script Studio — CreatorOS AI" },
       {
         property: "og:description",
         content:

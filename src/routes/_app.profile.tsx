@@ -40,15 +40,15 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 export const Route = createFileRoute("/_app/profile")({
   head: () => ({
     meta: [
-      { title: "Profile — CraftWise" },
+      { title: "Profile — CreatorOS AI" },
       {
         name: "description",
-        content: "Your CraftWise identity, account details and security.",
+        content: "Your CreatorOS AI identity, account details and security.",
       },
-      { property: "og:title", content: "Profile — CraftWise" },
+      { property: "og:title", content: "Profile — CreatorOS AI" },
       {
         property: "og:description",
-        content: "Manage your CraftWise identity and account.",
+        content: "Manage your CreatorOS AI identity and account.",
       },
     ],
   }),
@@ -342,7 +342,7 @@ function ProfilePage() {
     <div className="space-y-8">
       <PageHeader
         title="Profile"
-        description="How you appear across CraftWise."
+        description="How you appear across CreatorOS."
         actions={
           editing ? (
             <>

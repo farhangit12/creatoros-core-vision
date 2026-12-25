@@ -862,9 +862,9 @@ Ten problems found by walking through the app as a new user on a phone. No datab
 - **Busy AI:** up to three tries within 30 seconds, waiting as long as the service asks (`src/lib/ai/busy.ts`). Chat says "You're in line". Credits are held once.
 - **Photos over 1 MB** are made smaller in the browser, to 2560 px (`src/lib/shrink-photo.ts`). This also removes the place they were taken.
 
-## Full audit and the new name (branch `claude/audit-and-rename`, 2026-12-25)
+## Full audit (branch `claude/audit-and-rename`, 2026-12-25)
 
-The product is now called **CraftWise** (it was Cognition AI for a few hours on this branch, never live; that name belongs to another AI company). The mark, the live address, the repository and the names existing data depends on (browser storage keys, storage folders) are unchanged. Older notes keep the old name.
+Two new names were tried on this branch and dropped. The product stays **CreatorOS AI**.
 
 **Security**
 - Upload sizes come from our storage, not from the browser. Reference pictures, chat attachments and planner covers must be the person's own.

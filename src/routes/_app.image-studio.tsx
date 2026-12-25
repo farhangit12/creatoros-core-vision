@@ -96,12 +96,12 @@ export const Route = createFileRoute("/_app/image-studio")({
   }),
   head: () => ({
     meta: [
-      { title: "Image Studio — CraftWise" },
+      { title: "Image Studio — CreatorOS AI" },
       {
         name: "description",
         content: "Generate and iterate on brand-consistent imagery, covers and social assets.",
       },
-      { property: "og:title", content: "Image Studio — CraftWise" },
+      { property: "og:title", content: "Image Studio — CreatorOS AI" },
       {
         property: "og:description",
         content: "Generate and iterate on brand-consistent imagery, covers and social assets.",

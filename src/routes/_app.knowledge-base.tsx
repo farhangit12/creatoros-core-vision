@@ -12,9 +12,9 @@ import { indexFileAction, listIndexedFiles } from "@/lib/server/knowledge";
 export const Route = createFileRoute("/_app/knowledge-base")({
   head: () => ({
     meta: [
-      { title: "Knowledge Base — CraftWise" },
+      { title: "Knowledge Base — CreatorOS AI" },
       { name: "description", content: "Let the AI search your own documents." },
-      { property: "og:title", content: "Knowledge Base — CraftWise" },
+      { property: "og:title", content: "Knowledge Base — CreatorOS AI" },
       { property: "og:description", content: "Let the AI search your own documents." },
     ],
   }),

@@ -30,15 +30,15 @@ export const Route = createFileRoute("/_app/billing")({
   }),
   head: () => ({
     meta: [
-      { title: "Billing — CraftWise" },
+      { title: "Billing — CreatorOS AI" },
       {
         name: "description",
-        content: "Plan, payment method and invoice history for CraftWise.",
+        content: "Plan, payment method and invoice history for CreatorOS AI.",
       },
-      { property: "og:title", content: "Billing — CraftWise" },
+      { property: "og:title", content: "Billing — CreatorOS AI" },
       {
         property: "og:description",
-        content: "Manage your CraftWise subscription and invoices.",
+        content: "Manage your CreatorOS AI subscription and invoices.",
       },
     ],
   }),

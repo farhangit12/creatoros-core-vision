@@ -8,15 +8,15 @@ import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 export const Route = createFileRoute("/privacy")({
   head: () => ({
     meta: [
-      { title: "Privacy Policy — CraftWise" },
+      { title: "Privacy Policy — CreatorOS AI" },
       {
         name: "description",
-        content: "How CraftWise collects, uses and protects your data.",
+        content: "How CreatorOS AI collects, uses and protects your data.",
       },
-      { property: "og:title", content: "Privacy Policy — CraftWise" },
+      { property: "og:title", content: "Privacy Policy — CreatorOS AI" },
       {
         property: "og:description",
-        content: "How CraftWise collects, uses and protects your data.",
+        content: "How CreatorOS AI collects, uses and protects your data.",
       },
       ...ogUrlMeta("/privacy"),
     ],
@@ -52,8 +52,8 @@ function PrivacyPage() {
         <div className="mx-auto mb-20 max-w-[860px] space-y-10 paper sheet rounded-[28px] p-6 sm:p-10">
           <Section title="Who we are">
             <p>
-              CraftWise ("we", "us") is a workspace for planning, creating and organising content.
-              It is operated by Md Farhan Akhter.
+              CreatorOS AI ("CreatorOS", "we", "us") is a workspace for planning, creating and
+              organising content. It is operated by Md Farhan Akhter.
             </p>
           </Section>
 
@@ -84,7 +84,7 @@ function PrivacyPage() {
 
           <Section title="How we use it">
             <p>
-              We use your data to operate CraftWise: to save and display your projects, planner and
+              We use your data to operate CreatorOS: to save and display your projects, planner and
               files; to process your prompts through our AI providers and return results to you; to
               authenticate your sessions; and to send account-related email (for example, password
               resets).
@@ -93,7 +93,7 @@ function PrivacyPage() {
 
           <Section title="Third-party processors">
             <p>
-              CraftWise relies on a small number of infrastructure providers to operate. Data is
+              CreatorOS relies on a small number of infrastructure providers to operate. Data is
               shared with them only as needed to provide the service:
             </p>
             <ul className="list-disc space-y-1 pl-5">
@@ -161,7 +161,7 @@ function PrivacyPage() {
             <p>
               We do not sell or share your personal information to third parties for money or for
               their own advertising purposes. Data is shared only with the infrastructure processors
-              listed above, solely to operate CraftWise on your behalf.
+              listed above, solely to operate CreatorOS on your behalf.
             </p>
           </Section>
 
@@ -221,13 +221,13 @@ function PrivacyPage() {
 
           <Section title="Children's privacy">
             <p>
-              CraftWise is not directed at children and is not intended for use by anyone under 16.
+              CreatorOS is not directed at children and is not intended for use by anyone under 16.
             </p>
           </Section>
 
           <Section title="Changes to this policy">
             <p>
-              We may update this policy as CraftWise evolves. Material changes will be reflected by
+              We may update this policy as CreatorOS evolves. Material changes will be reflected by
               updating the effective date above.
             </p>
           </Section>

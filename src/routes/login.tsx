@@ -37,15 +37,15 @@ export const Route = createFileRoute("/login")({
   }),
   head: () => ({
     meta: [
-      { title: "Sign in — CraftWise" },
+      { title: "Sign in — CreatorOS AI" },
       {
         name: "description",
-        content: "Sign in to CraftWise, one workspace for creators.",
+        content: "Sign in to CreatorOS AI, one workspace for creators.",
       },
-      { property: "og:title", content: "Sign in — CraftWise" },
+      { property: "og:title", content: "Sign in — CreatorOS AI" },
       {
         property: "og:description",
-        content: "Sign in to your CraftWise workspace.",
+        content: "Sign in to your CreatorOS AI workspace.",
       },
       ...ogUrlMeta("/login"),
     ],
@@ -232,11 +232,11 @@ function LoginPage() {
 
   return (
     <AuthLayout
-      title="Sign in to CraftWise"
+      title="Sign in to CreatorOS"
       subtitle="Pick up exactly where your work left off."
       footer={
         <>
-          New to CraftWise?{" "}
+          New to CreatorOS?{" "}
           <Link viewTransition to="/signup" className="text-accent-brand hover:underline">
             Create an account
           </Link>

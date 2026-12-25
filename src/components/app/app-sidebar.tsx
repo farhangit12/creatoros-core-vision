@@ -91,7 +91,7 @@ export function SidebarNav({
           <Link
             to="/dashboard"
             className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-2xl px-2"
-            {...(collapsed ? { "aria-label": "CraftWise" } : {})}
+            {...(collapsed ? { "aria-label": "CreatorOS AI" } : {})}
           >
             <Monogram className="size-7 shrink-0" />
             {collapsed ? null : <Wordmark />}

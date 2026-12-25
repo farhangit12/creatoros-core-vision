@@ -263,7 +263,7 @@ export const auth = betterAuth({
     // one endpoint, two call sites, confirmed by reading the source rather
     // than assumed.
     twoFactor({
-      issuer: "CraftWise",
+      issuer: "CreatorOS",
     }),
     // Bot check on sign-up, sign-in and password reset (the plugin's default endpoints).
     // Off until both Turnstile keys are set; see docs/OPERATIONS.md.

@@ -7,7 +7,7 @@ export function PublicFooter() {
       <div className="glass flex flex-wrap items-center justify-between gap-6 rounded-[28px] px-6 py-6 sm:px-8">
         <div className="flex flex-col gap-2">
           <BrandLockup />
-          <span className="text-[13px] text-text-muted">© 2026 CraftWise</span>
+          <span className="text-[13px] text-text-muted">© 2026 CreatorOS AI</span>
         </div>
 
         <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-text-muted">
