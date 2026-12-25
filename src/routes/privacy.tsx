@@ -150,6 +150,10 @@ function PrivacyPage() {
                 knowledge base and memories so they can be searched.
               </li>
               <li>Cloudinary — stores uploaded files and generated images.</li>
+              <li>
+                GitHub — makes and keeps a daily encrypted backup of our database, for up to 30
+                days, in a private place.
+              </li>
               <li>Resend — delivers account emails such as password resets.</li>
               <li>
                 Polar.sh — processes payments and manages subscriptions for paid plans, as your

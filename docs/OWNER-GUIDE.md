@@ -32,7 +32,7 @@ Turn on two-step sign-in for all of them, GitHub and Google first. Whoever gets 
 1. Open the app, sign in, send one chat message and make one draft picture.
 2. GitHub, Issues: is there one called "Live site check failed"?
 3. Sentry: is there a new error that keeps coming back?
-4. Once backups are set up: is the last run in `creatoros-backups`, Actions, green?
+4. Is the last run in `creatoros-backups`, Actions, green?
 
 **Every month, 10 minutes**
 
@@ -98,7 +98,7 @@ delete from audit_log where id = 'age:THEIR ID';
 
 ### Data was lost by mistake
 
-**You have 6 hours.** Neon's free plan can only go back that far. Follow "Backup restore" in `docs/OPERATIONS.md`: it makes a copy from before the mistake and leaves the live database alone. Older data comes only from your own backups, once they are set up.
+**You have 6 hours.** Neon's free plan can only go back that far. Follow "Backup restore" in `docs/OPERATIONS.md`: it makes a copy from before the mistake and leaves the live database alone. For older data, get the newest file from `creatoros-backups` (kept 30 days) and follow "Backups (outside Neon)" there with a developer.
 
 ### A key leaked, or someone got in
 
@@ -151,7 +151,7 @@ A red cross means it would break something. Close the pull request and get help.
 
 ## Still to set up
 
-- [ ] Backups: "Backups (outside Neon)" in `docs/OPERATIONS.md`. **The most important one.**
+- [x] Backups: running every day since 2026-12-25 in `creatoros-backups`. Keep the backup password safe: without it no backup opens.
 - [ ] Neon: maximum compute 0.25.
 - [ ] Vercel: `POLAR_SERVER` is not `production`, and `SUPPORT_EMAIL` is your inbox, where the limit warnings go.
 - [ ] Accept the services' data processing terms (`docs/LEGAL.md`).

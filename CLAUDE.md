@@ -56,5 +56,5 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 ## Open items
 
 1. Owner to confirm `POLAR_SERVER` is not `production` in Vercel; re-decide hosting before taking real payments.
-2. Owner chores I cannot do: delete old remote branches; enable branch protection, secret scanning, Dependabot alerts; confirm a Neon backup; archive `creatoros-ai`; Resend sending domain (free plan needs a verified domain for real delivery).
+2. Owner chores I cannot do: delete old remote branches; enable branch protection, secret scanning, Dependabot alerts; archive `creatoros-ai`; Resend sending domain (free plan needs a verified domain for real delivery).
 3. Legal items only the owner can settle, and the known gaps: `docs/LEGAL.md`.
