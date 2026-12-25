@@ -17,3 +17,10 @@ export function useBrief(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brief]);
 }
+
+/** The page was opened with something else to show (a brief, or an older creation), so no draft goes back in. */
+export function useOpensWithOther(): boolean {
+  return useRouterState({
+    select: ({ location }) => Boolean(location.state.brief || "reedit" in location.search),
+  });
+}

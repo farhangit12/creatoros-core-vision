@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Bell, Menu, Search } from "lucide-react";
 import { pageLabel } from "@/lib/navigation";
 import { authClient, useSession } from "@/lib/auth-client";
+import { clearDrafts } from "@/lib/drafts";
 import type { ThemeSetting } from "@/lib/theme";
 import { useTheme } from "@/lib/use-theme";
 import { useShownPath } from "@/lib/shown-path";
@@ -31,6 +32,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
 
   const handleSignOut = async () => {
     await authClient.signOut();
+    clearDrafts();
     // A full load, so nothing of this account stays in memory.
     window.location.assign("/login");
   };
@@ -68,19 +70,10 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
               <span className="text-[13px] font-medium text-foreground">Notifications</span>
             </div>
             <div className="px-4 py-8 text-center">
-              <p className="text-[13px] text-foreground">No notifications yet</p>
+              <p className="text-[13px] text-foreground">Coming soon</p>
               <p className="mt-1 text-[12px] text-text-muted">
-                Activity across your workspace will appear here.
+                CreatorOS doesn't send notifications yet.
               </p>
-            </div>
-            <div className="border-t border-border-subtle px-4 py-2.5 text-center">
-              <Link
-                to="/settings"
-                search={{ section: "Notifications" }}
-                className="text-[12px] text-text-muted transition-colors hover:text-foreground"
-              >
-                Notification preferences →
-              </Link>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>

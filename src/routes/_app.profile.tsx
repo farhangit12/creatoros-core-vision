@@ -21,6 +21,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { authClient } from "@/lib/auth-client";
+import { clearDrafts } from "@/lib/drafts";
+import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 import {
   getAvatarUploadSignature,
   getUserProfile,
@@ -255,6 +257,7 @@ function ProfilePage() {
       // Best-effort: still sign this session out even if revoking others fails.
     }
     await authClient.signOut();
+    clearDrafts();
     window.location.assign("/login");
   };
 
@@ -504,11 +507,13 @@ function ProfilePage() {
                 className="h-10"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={!editing}
+                disabled={!editing || !EMAIL_DELIVERY_ENABLED}
                 aria-invalid={emailInvalid}
               />
               {emailInvalid ? (
                 <p className="text-xs text-danger">Enter a valid email address.</p>
+              ) : editing && !EMAIL_DELIVERY_ENABLED ? (
+                <p className="text-xs text-text-muted">Changing your email isn't available yet.</p>
               ) : editing &&
                 profile &&
                 email.trim().toLowerCase() !== profile.email.toLowerCase() ? (

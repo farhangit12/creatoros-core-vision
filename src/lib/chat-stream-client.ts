@@ -2,6 +2,8 @@
  * Browser side of POST /api/chat/stream (see lib/server/ai/chat-stream.ts).
  * Reads server-sent events (`data: {json}` lines) and reports text as it arrives.
  */
+import { announceSignedOut } from "@/lib/signed-out";
+
 export interface ChatStreamInput {
   content: string;
   conversationId?: string;
@@ -30,6 +32,7 @@ export async function streamChatMessage(
     signal: signal ?? null,
   });
   if (response.status === 404 || response.status === 405) throw new ChatStreamUnavailableError();
+  if (response.status === 401) announceSignedOut();
   if (!response.ok || !response.body) {
     let message = "Couldn't send that message. Try again.";
     try {

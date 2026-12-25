@@ -77,7 +77,8 @@ import {
 } from "@/lib/credits";
 import type { ImageQuality } from "@/lib/ai/image-size";
 import { hasFeature } from "@/lib/plan-features";
-import { useBrief } from "@/components/app/use-brief";
+import { useBrief, useOpensWithOther } from "@/components/app/use-brief";
+import { useDraft } from "@/components/app/use-draft";
 import { PaidFeature } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
@@ -157,6 +158,7 @@ function ImageStudioPage() {
   const [editLoading, setEditLoading] = useState(false);
 
   const search = Route.useSearch();
+  const opensWithOther = useOpensWithOther();
   const getGenerationFn = useServerFn(getGeneration);
 
   const getCreditBalanceFn = useServerFn(getCreditBalance);
@@ -317,6 +319,20 @@ function ImageStudioPage() {
     const shapes = platforms.find((p) => p.id === next)?.aspectRatios ?? [];
     if (!shapes.includes(ratio)) changeRatio(shapes[0] ?? ratio);
   }
+
+  useDraft(
+    "image",
+    prompt.trim() || overlayText.trim() ? { prompt, overlayText, id, ratio, useCase, style } : null,
+    (kept) => {
+      setPrompt(kept.prompt);
+      setOverlayText(kept.overlayText);
+      setId(kept.id);
+      changeRatio(kept.ratio);
+      setUseCase(kept.useCase);
+      setStyle(kept.style);
+    },
+    opensWithOther,
+  );
 
   useBrief("/image-studio", (brief) => {
     if (brief.platform) changePlatform(brief.platform);

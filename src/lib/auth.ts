@@ -17,6 +17,7 @@ import {
 } from "@/lib/server/files-storage";
 import { initCreditAccountForNewUser } from "@/lib/server/credits";
 import { CHECKOUT_ENABLED } from "@/lib/credits";
+import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 import { EXTRA_CREDITS_PRODUCT_ID, polarClient } from "@/lib/server/polar-client";
 import { syncExtraCredits } from "@/lib/server/extra-credits";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
@@ -179,6 +180,8 @@ export const auth = betterAuth({
     // in with email/password; Google OAuth is unaffected since Google
     // itself verifies the email.
     requireEmailVerification: true,
+    // The confirmation email would never arrive, so nobody could finish signing up. Existing accounts still sign in.
+    disableSignUp: !EMAIL_DELIVERY_ENABLED,
     sendResetPassword: async ({ user, url }) => {
       await sendPasswordResetEmail({ to: user.email, name: user.name, url });
     },

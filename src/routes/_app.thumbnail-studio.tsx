@@ -55,7 +55,8 @@ import { getGeneration } from "@/lib/server/ai/history";
 import { getCreditBalance } from "@/lib/server/credits";
 import { formatEstimate, imageCost, planOf, type CreditEstimate, type PlanId } from "@/lib/credits";
 import { hasFeature } from "@/lib/plan-features";
-import { useBrief } from "@/components/app/use-brief";
+import { useBrief, useOpensWithOther } from "@/components/app/use-brief";
+import { useDraft } from "@/components/app/use-draft";
 import { PaidFeature } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
@@ -160,6 +161,7 @@ function ThumbnailStudioPage() {
   // action -- already a real, hosted Cloudinary URL, so it's used directly
   // as the reference image with no re-upload needed.
   const search = Route.useSearch();
+  const opensWithOther = useOpensWithOther();
   useEffect(() => {
     if (!search.referenceImageUrl) return;
     reference.use(search.referenceImageUrl);
@@ -265,6 +267,18 @@ function ThumbnailStudioPage() {
     const shapes = platforms.find((p) => p.id === next)?.aspectRatios ?? [];
     if (!shapes.includes(ratio)) setRatio(shapes[0] ?? ratio);
   }
+
+  useDraft(
+    "thumbnail",
+    topic.trim() ? { topic, id, ratio, style } : null,
+    (kept) => {
+      setTopic(kept.topic);
+      setId(kept.id);
+      setRatio(kept.ratio);
+      setStyle(kept.style);
+    },
+    opensWithOther,
+  );
 
   useBrief("/thumbnail-studio", (brief) => {
     if (brief.platform) changePlatform(brief.platform);

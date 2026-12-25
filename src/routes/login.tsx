@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCaptcha } from "@/components/auth/use-captcha";
 import { authClient } from "@/lib/auth-client";
+import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
+import { returnPath } from "@/lib/return-path";
 import { redirectIfSignedIn } from "@/lib/session";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
 
@@ -23,7 +25,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
   state_mismatch: "That sign-in link expired or was already used. Please try again.",
   internal_server_error: "Something went wrong signing you in. Please try again.",
   account_not_linked:
-    "That Google account isn't linked yet. Try signing in with email/password first.",
+    "That email already has an account that was never confirmed, so Google can't open it. Write to us from the Help page and we'll sort it out.",
 };
 
 export const Route = createFileRoute("/login")({
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/login")({
   validateSearch: z.object({
     error: z.string().optional(),
     error_description: z.string().optional(),
+    next: z.string().optional(),
   }),
   head: () => ({
     meta: [
@@ -91,7 +94,7 @@ function LoginPage() {
         OAUTH_ERROR_MESSAGES[search.error] ??
         "Sign-in failed. Please try again.",
     );
-    navigate({ to: "/login", search: {}, replace: true });
+    navigate({ to: "/login", search: search.next ? { next: search.next } : {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.error, search.error_description]);
 
@@ -131,7 +134,7 @@ function LoginPage() {
       setTwoFactorPending(true);
       return;
     }
-    navigate({ to: "/dashboard" });
+    navigate({ href: returnPath(search.next) });
   };
 
   const submitTwoFactorCode = async (e: React.FormEvent) => {
@@ -150,7 +153,7 @@ function LoginPage() {
       setCodeError(verifyError.message ?? "That code didn't work. Try again.");
       return;
     }
-    navigate({ to: "/dashboard" });
+    navigate({ href: returnPath(search.next) });
   };
 
   const resendVerification = async () => {
@@ -259,25 +262,38 @@ function LoginPage() {
           >
             <div className="flex gap-2.5">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
-              <span>
-                Verify your email before signing in — we sent a link to{" "}
-                <strong>{unverifiedEmail}</strong> when you signed up.
-              </span>
+              {EMAIL_DELIVERY_ENABLED ? (
+                <span>
+                  Verify your email before signing in — we sent a link to{" "}
+                  <strong>{unverifiedEmail}</strong> when you signed up.
+                </span>
+              ) : (
+                <span>
+                  This account's email was never confirmed, and we can't send confirmation emails
+                  yet. Write to us from the{" "}
+                  <Link to="/help" className="text-accent-brand hover:underline">
+                    Help page
+                  </Link>{" "}
+                  and we'll sort it out.
+                </span>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={resendVerification}
-              disabled={resendState === "sending" || resendState === "sent"}
-              className="self-start text-accent-brand hover:underline disabled:pointer-events-none disabled:opacity-70"
-            >
-              {resendState === "sent"
-                ? "Verification email sent"
-                : resendState === "sending"
-                  ? "Sending…"
-                  : resendState === "failed"
-                    ? "Couldn't send — try again"
-                    : "Resend verification email"}
-            </button>
+            {EMAIL_DELIVERY_ENABLED ? (
+              <button
+                type="button"
+                onClick={resendVerification}
+                disabled={resendState === "sending" || resendState === "sent"}
+                className="self-start text-accent-brand hover:underline disabled:pointer-events-none disabled:opacity-70"
+              >
+                {resendState === "sent"
+                  ? "Verification email sent"
+                  : resendState === "sending"
+                    ? "Sending…"
+                    : resendState === "failed"
+                      ? "Couldn't send — try again"
+                      : "Resend verification email"}
+              </button>
+            ) : null}
           </div>
         ) : null}
 
@@ -358,7 +374,7 @@ function LoginPage() {
         <div className="h-px flex-1 bg-border" />
       </div>
 
-      <GoogleAuthButton />
+      <GoogleAuthButton next={search.next} />
     </AuthLayout>
   );
 }

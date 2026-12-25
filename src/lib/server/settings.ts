@@ -35,10 +35,6 @@ const updateProfileSchema = z
 
 const updateSettingsSchema = z
   .object({
-    notifyProductUpdates: z.boolean().optional(),
-    notifyAiUpdates: z.boolean().optional(),
-    notifyCreditWarnings: z.boolean().optional(),
-    notifyPlannerReminders: z.boolean().optional(),
     defaultAiTone: z.enum(tones as [string, ...string[]]).optional(),
     keyboardFirstMode: z.boolean().optional(),
     theme: z.enum(["dark", "light", "system"]).optional(),

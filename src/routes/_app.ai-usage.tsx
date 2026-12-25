@@ -22,6 +22,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { resetTimeHere } from "@/lib/daily-reset";
 import { getUsageSummary, listGenerations } from "@/lib/server/ai/ai-usage";
 import { getCreditBalance } from "@/lib/server/credits";
 import { planOf } from "@/lib/credits";
@@ -220,7 +221,7 @@ function AiUsagePage() {
                 </p>
                 <p className="mt-4 text-[13px] tabular-nums text-text-muted">
                   Today: {creditAccount.spentToday} of {creditAccount.dailyCredits} credits used.
-                  More unlock at midnight UTC.
+                  More unlock at {resetTimeHere()}, your time.
                   {creditAccount.extraCredits > 0
                     ? ` You also have ${creditAccount.extraCredits.toLocaleString()} extra credits.`
                     : ""}

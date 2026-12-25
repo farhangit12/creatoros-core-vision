@@ -131,8 +131,10 @@ function PrivacyPage() {
             <ul className="list-disc space-y-1 pl-5">
               <li>
                 <strong className="text-foreground">Necessary</strong> — a session cookie that keeps
-                you signed in, and your light or dark choice until you close the tab. These can't be
-                turned off; they're required for what you're using.
+                you signed in, your light or dark choice until you close the tab, and the text you
+                are working on in Chat and the studios, so it isn't lost. That text stays on your
+                device for up to a week and is removed when you sign out. These can't be turned off;
+                they're required for what you're using.
               </li>
               <li>
                 <strong className="text-foreground">Preferences</strong> — local storage keeping

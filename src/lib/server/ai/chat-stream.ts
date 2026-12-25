@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { GENERIC_ERROR_MESSAGE, UserError, toClientError } from "@/lib/errors";
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import { logger } from "@/lib/server/logger";
+import { SIGNED_OUT_MESSAGE } from "@/lib/signed-out";
 import { runChatTurn, sendMessageSchema } from "./chat";
 
 /**
@@ -31,7 +32,7 @@ export async function handleChatStream(request: Request, requestId: string): Pro
   if (origin && origin !== new URL(request.url).origin) return json(403, "Forbidden.");
 
   const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return json(401, "Not authenticated.");
+  if (!session) return json(401, SIGNED_OUT_MESSAGE);
   const userId = session.user.id;
 
   const raw = await request.text();

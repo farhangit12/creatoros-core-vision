@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { PagePanel, PagePanelButton, PagePanelContext } from "@/components/app/page-panel";
 import { noteBackupModel } from "@/lib/backup-model";
+import { useDraft } from "@/components/app/use-draft";
 import { AiNotice, CostHint, GeneratingState } from "@/components/app/studio-kit";
 import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
@@ -268,6 +269,8 @@ function ChatPageImpl() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatDraft]);
 
+  useDraft("chat", draft.trim() ? draft : null, setDraft, Boolean(chatDraft));
+
   const [renameTarget, setRenameTarget] = useState<ConversationRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationRecord | null>(null);
@@ -371,7 +374,7 @@ function ChatPageImpl() {
       setPendingMessages([]);
       setVisuallyStopped(false);
     },
-    onError: (error) => {
+    onError: (error, vars) => {
       if (error instanceof Error && error.name === "AbortError") {
         // Stopped by the user: no error toast. The server saved your message but no reply and charged nothing.
         queryClient.invalidateQueries({ queryKey: CHAT_CONVERSATIONS_KEY });
@@ -383,6 +386,13 @@ function ChatPageImpl() {
       }
       toast.error(
         error instanceof Error ? error.message : "Couldn't send that message. Try again.",
+      );
+      // The message goes back in the box, unless a new one was started.
+      setDraft((current) => current || vars.content);
+      setPendingAttachments((current) =>
+        current.length > 0
+          ? current
+          : (vars.attachments ?? []).map((a) => ({ ...a, localId: a.url, uploading: false })),
       );
       setPendingMessages([]);
       setVisuallyStopped(false);

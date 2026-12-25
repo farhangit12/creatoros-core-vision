@@ -70,15 +70,15 @@ function HelpPage() {
           <Section title="Getting started">
             <Question q="How do I create an account?">
               <p>
-                Sign up with an email and password, or use "Continue with Google" on the sign-up
-                page. Every new account starts on the Free plan with a starting credit balance
-                already in your workspace.
+                Use "Continue with Google" on the sign-up page. Signing up with an email and
+                password isn't open yet. Every new account starts on the Free plan with a starting
+                credit balance already in your workspace.
               </p>
             </Question>
             <Question q="I forgot my password — what now?">
               <p>
-                Use "Forgot password" on the sign-in page. We'll email a reset link that expires in
-                an hour and can only be used once.
+                We can't send reset emails yet. Use "Continue with Google" with the same email
+                address: it opens the same account.
               </p>
             </Question>
           </Section>
@@ -99,8 +99,9 @@ function HelpPage() {
               <p>
                 AI tools pause until your balance renews next month; everything you made stays.
                 There is also a daily share, because everyone here uses the same free AI allowance.
-                It resets at midnight UTC. The AI Usage page shows both. The planned Scale plan has
-                no monthly limit, only a daily fair-use one.
+                It starts again every day. The AI Usage page shows both, and the time of the reset
+                where you are. The planned Scale plan has no monthly limit, only a daily fair-use
+                one.
               </p>
             </Question>
             <Question q="How do I upgrade, downgrade or cancel?">
@@ -150,11 +151,8 @@ function HelpPage() {
             <Question q="How do I delete my account?">
               <p>
                 Account deletion removes your profile, projects, files, generations and sessions.
-                Contact{" "}
-                <a href="mailto:edev351@gmail.com" className="text-accent-brand hover:underline">
-                  edev351@gmail.com
-                </a>{" "}
-                to request it. See the{" "}
+                Open Settings, then Account, and choose Delete. If you sign in with Google, you may
+                be asked to sign in once more first. See the{" "}
                 <a href="/privacy" className="text-accent-brand hover:underline">
                   Privacy Policy
                 </a>{" "}
