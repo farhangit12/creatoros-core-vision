@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { CREDIT_ESTIMATES, scriptGenerateCost } from "@/lib/credits";
+import { PictureChecker } from "@/components/public/picture-checker";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicFooter } from "@/components/public/public-footer";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
@@ -160,6 +161,14 @@ function HelpPage() {
                 </a>{" "}
                 for what's collected and how it's used.
               </p>
+            </Question>
+            <Question q="Was this picture made here?">
+              <p>
+                Pictures exported from CreatorOS AI carry two marks you can't see: a note in the
+                file, and a faint pattern in the picture that stays when a website saves it again or
+                makes it smaller. Choose a picture to check. It never leaves your device.
+              </p>
+              <PictureChecker />
             </Question>
             <Question q="How do I report a problem with someone's content, or with my data?">
               <p>

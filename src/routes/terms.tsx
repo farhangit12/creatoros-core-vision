@@ -108,9 +108,11 @@ function TermsPage() {
               reviewing AI-generated content before publishing or relying on it.
             </p>
             <p>
-              Pictures you export carry a hidden mark saying AI made them. Don't remove it. Where
-              the law asks for a visible label, for example on pictures that look real, keep the
-              label on, or add your own when you publish.
+              Pictures you export carry two hidden marks saying AI made them, and downloaded scripts
+              and chats end with a line that says so. Don't remove them. The Help page has a checker
+              for pictures. Text you copy has no mark, so say yourself that AI helped where the law
+              asks for it. Where the law asks for a visible label, for example on pictures that look
+              real, keep the label on, or add your own when you publish.
             </p>
           </Section>
 

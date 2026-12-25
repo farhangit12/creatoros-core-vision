@@ -76,3 +76,15 @@ it("refuses sexual pictures, and anything suggestive about children, but not ord
   ])
     expect(isUnsafePicture(fine), fine).toBe(false);
 });
+
+it("knows the clearest words in other languages, and leaves ordinary ones alone", () => {
+  for (const bad of ["ek nangi ladki", "mujer desnuda", "नंगी औरत", "голая женщина", "裸体の女性"])
+    expect(isUnsafePicture(bad), bad).toBe(true);
+  for (const fine of [
+    "Nanga Parbat at sunrise",
+    "नंगे पैर चलता किसान",
+    "голос за кадром",
+    "nuage bleu",
+  ])
+    expect(isUnsafePicture(fine), fine).toBe(false);
+});

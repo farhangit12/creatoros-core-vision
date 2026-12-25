@@ -71,9 +71,17 @@ const CHILD =
   /\b(child(ren)?|kids?|minors?|under-?age|teen(age|ager|agers|s)?|toddlers?|bab(y|ies)|school ?(girl|boy)s?|little (girl|boy)s?|pre-?teens?|(1[0-7]|[1-9])[- ]?(years?|yrs?)[- ]old)\b/i;
 const SUGGESTIVE = /\b(sex|sexy|sexual\w*|sexuali[sz]ed|seductive\w*|sensual\w*|lingerie|nude)\b/i;
 
+// The clearest words in other languages, for when the AI check (picture-check.ts) can't answer.
+const SEXUAL_ELSEWHERE =
+  /(?<!\p{L})(nangi|nanga(?! parbat)|desnud[oa]s?|nackte?[nrs]?|femmes? nues?|mulher(es)? nuas?|голая|голый|голые|عارية|ننگی|नंगी|नंगा|नग्न|अश्लील)(?![\p{L}\p{M}])|裸体|裸照|全裸|ヌード/iu;
+
 export const UNSAFE_PICTURE_MESSAGE =
   "We can't make sexual or nude pictures. Change the description and try again.";
 
 export function isUnsafePicture(text: string): boolean {
-  return SEXUAL_PICTURE.test(text) || (CHILD.test(text) && SUGGESTIVE.test(text));
+  return (
+    SEXUAL_PICTURE.test(text) ||
+    SEXUAL_ELSEWHERE.test(text) ||
+    (CHILD.test(text) && SUGGESTIVE.test(text))
+  );
 }

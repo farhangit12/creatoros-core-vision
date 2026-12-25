@@ -1,9 +1,21 @@
-import * as Sentry from "@sentry/react";
+import {
+  BrowserClient,
+  captureException,
+  dedupeIntegration,
+  defaultStackParser,
+  eventFiltersIntegration,
+  getCurrentScope,
+  globalHandlersIntegration,
+  httpContextIntegration,
+  linkedErrorsIntegration,
+  makeFetchTransport,
+} from "@sentry/browser";
 
 /**
  * Browser error reporting. Does nothing unless VITE_SENTRY_DSN was set at build
- * time. Errors only: no Session Replay (it would record chat contents), no
- * tracing, no user info or request data.
+ * time. Built from its parts instead of `Sentry.init`, which keeps it small (every page loads this)
+ * and leaves out what we never want: Session Replay (it would record chats), tracing, reports of every
+ * visit, and the trail of clicks before an error (button labels can hold what someone wrote).
  */
 let started = false;
 
@@ -11,9 +23,19 @@ export function initSentryClient(): void {
   const dsn = import.meta.env["VITE_SENTRY_DSN"] as string | undefined;
   if (started || !dsn || typeof window === "undefined") return;
   started = true;
-  Sentry.init({
+  const client = new BrowserClient({
     dsn,
     environment: import.meta.env.MODE,
+    transport: makeFetchTransport,
+    stackParser: defaultStackParser,
+    integrations: [
+      eventFiltersIntegration(),
+      globalHandlersIntegration(),
+      linkedErrorsIntegration(),
+      dedupeIntegration(),
+      httpContextIntegration(),
+    ],
+    maxBreadcrumbs: 0,
     dataCollection: {
       userInfo: false,
       cookies: false,
@@ -21,13 +43,11 @@ export function initSentryClient(): void {
       httpBodies: [],
       urlQueryParams: false,
     },
-    // No trail of clicks, pages or log lines before the error: button labels can hold what someone wrote.
-    maxBreadcrumbs: 0,
-    // Reports errors only. This one would also announce every visit.
-    integrations: (all) => all.filter((one) => one.name !== "BrowserSession"),
   });
+  getCurrentScope().setClient(client);
+  client.init();
 }
 
 export function reportClientError(error: unknown): void {
-  if (started) Sentry.captureException(error);
+  if (started) captureException(error);
 }

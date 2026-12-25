@@ -389,4 +389,5 @@ Total items: 546.
 
 - **Added:** "Cookie choices" in the public footer and Settings > Account; "Print AI-generated on it" beside Export in Image and Thumbnail Studio (on by default); the notice under "Continue with Google" on the sign-in page.
 - **Changed:** "Accept all" looks like "Reject non-essential". The line under prompt boxes also names our AI providers.
+- **Added:** the age question before the app opens (once per account); "Was this picture made here?" on the Help page; a last line in downloaded scripts and chats.
 - Nothing was removed.

@@ -1,4 +1,5 @@
 import { getImageProvider, resolveOperation } from "./registry";
+import { assertPictureAllowed } from "./picture-check";
 import { usageLogger } from "./usage";
 import { withTimeout } from "./router";
 import { calculateCloudflareBatchCostMicros } from "./cost";
@@ -62,6 +63,7 @@ export async function generateImages({
   });
 
   try {
+    await assertPictureAllowed(params.prompt, params.style, params.overlayText);
     const result = await withTimeout(
       getImageProvider("image.generate").generate({
         operation: "image.generate",
@@ -134,6 +136,7 @@ export async function generateThumbnails({
   });
 
   try {
+    await assertPictureAllowed(params.topic, params.style);
     const result = await withTimeout(
       getImageProvider("thumbnail.generate").generate({
         operation: "thumbnail.generate",
@@ -209,6 +212,7 @@ export async function createVariation({
   });
 
   try {
+    await assertPictureAllowed(params.prompt);
     const result = await withTimeout(
       getImageProvider("image.variation").generate({
         operation: "image.variation",

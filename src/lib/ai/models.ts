@@ -4,3 +4,5 @@ export const IMAGE_MODEL = {
   id: "@cf/black-forest-labs/flux-2-klein-4b",
   name: "FLUX.2 klein 4B",
 } as const;
+/** Reads picture requests before they run. A Groq preview model, so it can disappear: see picture-check.ts. */
+export const SAFETY_MODEL = { id: "openai/gpt-oss-safeguard-20b" } as const;

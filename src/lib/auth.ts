@@ -16,6 +16,7 @@ import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 import { EXTRA_CREDITS_PRODUCT_ID, polarClient } from "@/lib/server/polar-client";
 import { syncExtraCredits } from "@/lib/server/extra-credits";
 import { syncPolarSubscriptionState } from "@/lib/server/polar-sync";
+import { deleteAgeAnswer } from "@/lib/server/age-answer";
 import { deleteOldAuditEvents, recordAuditEvent } from "@/lib/server/audit-log";
 import { TURNSTILE_SITE_KEY } from "@/lib/captcha";
 import { logger } from "@/lib/server/logger";
@@ -137,6 +138,7 @@ export const auth = betterAuth({
         await deleteStoredData(user.id);
         await deleteGenerations(user.id, undefined);
         await deletePolarCustomerBestEffort(user.id);
+        await deleteAgeAnswer(user.id);
       },
     },
   },

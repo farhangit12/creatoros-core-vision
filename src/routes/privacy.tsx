@@ -123,6 +123,11 @@ function PrivacyPage() {
               prompts for training; some may keep them for a short time to prevent abuse.
             </p>
             <p>
+              Before a picture is made, an AI at Groq reads your description to refuse sexual
+              pictures and ones that could mislead about or hurt a real person. If you think it got
+              yours wrong, write to us.
+            </p>
+            <p>
               We don't record your screen, your mouse or what you type before you send it, and we
               use no analytics, advertising pixels or session recording.
             </p>
@@ -238,8 +243,9 @@ function PrivacyPage() {
             </p>
             <p>
               Entries in our security log, including the IP address and browser, are deleted once
-              they are more than 90 days old. If you delete your account before then, its entries
-              stay until that point, no longer linked to you.
+              they are more than a year old. If you delete your account before then, its entries
+              stay until that point, no longer linked to you. Whether you are old enough to use
+              CreatorOS is kept as long as your account.
             </p>
           </Section>
 
@@ -304,8 +310,10 @@ function PrivacyPage() {
           <Section title="Age">
             <p>
               CreatorOS is for people aged 16 or over, and 18 or over in India, where younger people
-              need a parent's verified consent that we can't take. If you believe a child has an
-              account, write to us and we will delete it.
+              need a parent's verified consent that we can't take. We ask everyone once for the
+              month and year they were born, and people aged 16 or 17 whether they live in India. We
+              keep only whether you can use CreatorOS, not your answers. If you believe a child has
+              an account, write to us and we will delete it.
             </p>
           </Section>
 

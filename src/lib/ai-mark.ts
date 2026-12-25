@@ -1,8 +1,8 @@
 /**
  * Writes "made by AI" into a picture file, where other programs can read it: the IPTC "digital source type"
  * inside an XMP block. The EU AI Act (Article 50) asks for a machine-readable mark, and India's IT Rules for
- * lasting metadata. shortcut: sites that re-save pictures may drop it; add C2PA or an invisible watermark when
- * a free one runs in the browser.
+ * lasting metadata. Sites that re-save pictures may drop it, which is what the
+ * second mark is for (ai-watermark.ts).
  */
 const XMP = new TextEncoder().encode(
   '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>' +
@@ -89,3 +89,7 @@ export function markAsAi(bytes: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer
   if (startsWith(bytes, "RIFF") && startsWith(bytes, "WEBP", 8)) return markWebp(bytes);
   return bytes;
 }
+
+/** Does the file say it was made by AI, by us or by another tool that writes the same note? */
+export const saysMadeByAi = (bytes: Uint8Array) =>
+  /trainedAlgorithmicMedia/i.test(new TextDecoder("latin1").decode(bytes));

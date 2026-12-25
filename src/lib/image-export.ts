@@ -1,4 +1,5 @@
 import { markAsAi } from "@/lib/ai-mark";
+import { addWatermark } from "@/lib/ai-watermark";
 
 /**
  * Exports an edited picture exactly as the preview shows it, in the browser: no server
@@ -230,6 +231,11 @@ export async function downloadEdited(
   // Never on top of the person's own text.
   if (options.label)
     drawAiLabel(ctx, Boolean(options.text?.text.trim()) && options.text?.position[0] === "B");
+
+  // Last, so nothing is drawn over it.
+  const pixels = ctx.getImageData(0, 0, width, height);
+  addWatermark(pixels);
+  ctx.putImageData(pixels, 0, 0);
 
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, MIME[options.format] ?? "image/png", 0.92),

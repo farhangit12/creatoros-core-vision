@@ -8,6 +8,7 @@ import type { TextOperation } from "../../operations";
 import {
   buildChatMessages,
   buildImagePromptMessages,
+  buildPictureCheckMessages,
   buildRewritePrompt,
   buildScriptMessages,
   type PromptMessage,
@@ -22,6 +23,7 @@ const MAX_TOKENS: Record<TextOperation, number> = {
   "script.generate": 4096,
   "script.rewrite": 1024,
   "image.prompt": 1024,
+  "image.check": 512,
 };
 // The model thinks longer in "best" mode, and that thinking counts as output. Stays under Groq's 8,000
 // tokens a minute together with the request itself.
@@ -33,7 +35,8 @@ function reasoningOptions(request: TextProviderRequest): Record<string, unknown>
   if (request.model.startsWith("qwen/")) return { reasoning_format: "hidden" };
   if (!request.model.startsWith("openai/gpt-oss")) return {};
   if (request.metadata?.["quality"] === "best") return { reasoning_effort: "high" };
-  if (request.operation === "image.prompt") return { reasoning_effort: "low" };
+  if (request.operation === "image.prompt" || request.operation === "image.check")
+    return { reasoning_effort: "low" };
   return {};
 }
 
@@ -78,6 +81,8 @@ function buildMessages(request: TextProviderRequest): PromptMessage[] {
       return [{ role: "user", content: buildRewritePrompt(request) }];
     case "image.prompt":
       return buildImagePromptMessages(request.prompt ?? "");
+    case "image.check":
+      return buildPictureCheckMessages(request.prompt ?? "");
   }
 }
 

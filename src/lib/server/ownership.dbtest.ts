@@ -24,6 +24,7 @@ vi.mock("@/lib/server/email", () => ({ sendLimitWarningEmail: vi.fn() }));
 
 import { db } from "@/db";
 import * as s from "@/db/schema";
+import { deleteAgeAnswer, saveAgeAnswer } from "./age-answer";
 import { deleteConversation, runChatTurn } from "./ai/chat";
 import { assertOwnReference } from "./ai/generation-records";
 import { createFileRecord } from "./files";
@@ -51,6 +52,7 @@ beforeEach(async () => {
       updatedAt: new Date(),
     })),
   );
+  await Promise.all([owner, other].map((userId) => saveAgeAnswer(userId, "ok")));
   h.userId = owner;
 });
 afterEach(async () => {
@@ -198,6 +200,13 @@ it("deleting an account clears every folder of that person, and only theirs", as
       ["files", "avatars", "chat-attachments", "references"].map((k) => `creatoros-${k}/${owner}/`),
     ),
   );
+});
+
+it("lets nobody use the app before the age question, or after being too young", async () => {
+  await deleteAgeAnswer(owner);
+  await expect(requireUserId()).rejects.toThrow("about your age");
+  await saveAgeAnswer(owner, "too-young");
+  await expect(requireUserId()).rejects.toThrow("about your age");
 });
 
 it("slows down someone who sends changes without pause", async () => {

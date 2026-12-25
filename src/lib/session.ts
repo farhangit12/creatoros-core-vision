@@ -2,13 +2,17 @@ import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { auth } from "@/lib/auth";
+import { readAgeAnswer } from "@/lib/server/age-answer";
 import { returnPath } from "@/lib/return-path";
 
 export const getCurrentSession = createServerFn({ method: "GET" }).handler(async () => {
-  return auth.api.getSession({ headers: getRequest().headers });
+  const session = await auth.api.getSession({ headers: getRequest().headers });
+  if (!session) return null;
+  // Without an answer, the app shows the age question instead of its pages (_app.tsx).
+  return { ...session, user: { ...session.user, age: await readAgeAnswer(session.user.id) } };
 });
 
-type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentSession>>>["user"];
+export type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentSession>>>["user"];
 
 /**
  * Browser only: who is signed in, kept for five minutes so changing pages does
