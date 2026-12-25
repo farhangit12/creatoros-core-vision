@@ -1,4 +1,4 @@
-# CreatorOS — Rules
+# Cognition AI — Rules
 
 Binding rules for every session. Priority when rules conflict: **Security > Correctness > Maintainability > Performance > Aesthetics**; say so explicitly if a higher item is traded for a lower one. Target bar: OWASP ASVS L2, OWASP Top 10, OWASP Top 10 for LLM Applications. Source of the engineering rules: the owner's brief + the Disha Advisory AI repo (patterns only; Disha-specific parts — Oracle, Clerk, DPDP, Python toolchain — are not carried over).
 

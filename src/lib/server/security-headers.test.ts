@@ -9,6 +9,7 @@ describe("applySecurityHeaders", () => {
     const csp = res.headers.get("Content-Security-Policy") ?? "";
     expect(csp).toContain("object-src 'none'");
     if (!import.meta.env.DEV) expect(csp).toMatch(/script-src 'self' 'nonce-abc'(;| https)/);
+    expect(csp).toMatch(/img-src [^;]*https:\/\/lh3\.googleusercontent\.com/); // Google profile pictures
     expect(csp).toContain("frame-ancestors 'none'");
     expect(res.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin-allow-popups");
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");

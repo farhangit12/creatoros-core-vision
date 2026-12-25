@@ -57,9 +57,9 @@ import { deleteGeneration } from "@/lib/server/ai/ai-usage";
 export const Route = createFileRoute("/_app/library")({
   head: () => ({
     meta: [
-      { title: "Library — CreatorOS AI" },
+      { title: "Library — Cognition AI" },
       { name: "description", content: "Every script, image, thumbnail and chat you've created." },
-      { property: "og:title", content: "Library — CreatorOS AI" },
+      { property: "og:title", content: "Library — Cognition AI" },
       {
         property: "og:description",
         content: "Every script, image, thumbnail and chat you've created.",

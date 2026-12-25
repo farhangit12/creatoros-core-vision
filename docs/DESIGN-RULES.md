@@ -1,4 +1,4 @@
-# CreatorOS design rules
+# Cognition AI design rules
 
 Status: approved by the owner in the "Glass Peak" brief (2026-12-23). Every frontend change follows these rules; if a rule has to bend, say so in the PR.
 

@@ -72,7 +72,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             <div className="px-4 py-8 text-center">
               <p className="text-[13px] text-foreground">Coming soon</p>
               <p className="mt-1 text-[12px] text-text-muted">
-                CreatorOS doesn't send notifications yet.
+                Cognition AI doesn't send notifications yet.
               </p>
             </div>
           </DropdownMenuContent>

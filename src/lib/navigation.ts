@@ -68,5 +68,5 @@ const labels = new Map<string, string>(
 
 /** Page name for the phone top bar. Pages inside a section use the section's name. */
 export function pageLabel(pathname: string): string {
-  return labels.get(pathname) ?? labels.get(`/${pathname.split("/")[1]}`) ?? "CreatorOS";
+  return labels.get(pathname) ?? labels.get(`/${pathname.split("/")[1]}`) ?? "Cognition AI";
 }

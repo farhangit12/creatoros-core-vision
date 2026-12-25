@@ -18,15 +18,15 @@ export const Route = createFileRoute("/signup")({
   beforeLoad: redirectIfSignedIn,
   head: () => ({
     meta: [
-      { title: "Create your account — CreatorOS AI" },
+      { title: "Create your account — Cognition AI" },
       {
         name: "description",
-        content: "Create a CreatorOS AI account and set up your creative operating system.",
+        content: "Create a Cognition AI account with Google and start on the free plan.",
       },
-      { property: "og:title", content: "Create your account — CreatorOS AI" },
+      { property: "og:title", content: "Create your account — Cognition AI" },
       {
         property: "og:description",
-        content: "Set up your CreatorOS AI workspace in under a minute.",
+        content: "Create your free Cognition AI account.",
       },
       ...ogUrlMeta("/signup"),
     ],

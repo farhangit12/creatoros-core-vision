@@ -190,4 +190,14 @@ describe("whole script request with a fake model", () => {
     const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).model);
     expect(models).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
   });
+
+  it("sends the Creativity slider to the model", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply(good));
+    vi.stubGlobal("fetch", fetchMock);
+    await generateScript({ ...params, creativity: 0 });
+    await generateScript({ ...params, creativity: 1 });
+    const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).temperature);
+    expect(sent[0]).toBeCloseTo(0.4);
+    expect(sent[1]).toBeCloseTo(1.2);
+  });
 });

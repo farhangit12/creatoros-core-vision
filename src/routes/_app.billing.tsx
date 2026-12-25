@@ -30,15 +30,15 @@ export const Route = createFileRoute("/_app/billing")({
   }),
   head: () => ({
     meta: [
-      { title: "Billing — CreatorOS AI" },
+      { title: "Billing — Cognition AI" },
       {
         name: "description",
-        content: "Plan, payment method and invoice history for CreatorOS AI.",
+        content: "Plan, payment method and invoice history for Cognition AI.",
       },
-      { property: "og:title", content: "Billing — CreatorOS AI" },
+      { property: "og:title", content: "Billing — Cognition AI" },
       {
         property: "og:description",
-        content: "Manage your CreatorOS AI subscription and invoices.",
+        content: "Manage your Cognition AI subscription and invoices.",
       },
     ],
   }),

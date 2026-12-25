@@ -49,7 +49,7 @@ export function buildChatMessages(request: TextProviderRequest): PromptMessage[]
       ? (request.metadata["tone"] as string)
       : undefined;
   const systemParts = [
-    "You are the AI assistant inside CreatorOS, helping content creators plan and produce videos.",
+    "You are the AI assistant inside Cognition AI, helping content creators plan and produce videos.",
     "Be concise, practical, and actionable.",
     tone ? `Respond in a ${tone} tone.` : undefined,
     request.metadata?.["personal"],

@@ -37,15 +37,15 @@ export const Route = createFileRoute("/login")({
   }),
   head: () => ({
     meta: [
-      { title: "Sign in — CreatorOS AI" },
+      { title: "Sign in — Cognition AI" },
       {
         name: "description",
-        content: "Sign in to CreatorOS AI, one workspace for creators.",
+        content: "Sign in to Cognition AI, one workspace for creators.",
       },
-      { property: "og:title", content: "Sign in — CreatorOS AI" },
+      { property: "og:title", content: "Sign in — Cognition AI" },
       {
         property: "og:description",
-        content: "Sign in to your CreatorOS AI workspace.",
+        content: "Sign in to your Cognition AI workspace.",
       },
       ...ogUrlMeta("/login"),
     ],
@@ -232,11 +232,11 @@ function LoginPage() {
 
   return (
     <AuthLayout
-      title="Sign in to CreatorOS"
+      title="Sign in to Cognition AI"
       subtitle="Pick up exactly where your work left off."
       footer={
         <>
-          New to CreatorOS?{" "}
+          New to Cognition AI?{" "}
           <Link viewTransition to="/signup" className="text-accent-brand hover:underline">
             Create an account
           </Link>

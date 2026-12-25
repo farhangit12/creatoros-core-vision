@@ -1,4 +1,4 @@
-# CreatorOS AI
+# Cognition AI
 
 An all-in-one AI workspace for content creators: AI Chat, Script Studio, Image Studio, and Thumbnail Studio, alongside real Projects, a Content Planner, Files, with AI Memory, a Knowledge Base, Agents and a credit system. Paid plans are not on sale.
 

@@ -8,15 +8,15 @@ import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
 export const Route = createFileRoute("/help")({
   head: () => ({
     meta: [
-      { title: "Help & FAQ — CreatorOS AI" },
+      { title: "Help & FAQ — Cognition AI" },
       {
         name: "description",
-        content: "Answers to common questions about using CreatorOS AI.",
+        content: "Answers to common questions about using Cognition AI.",
       },
-      { property: "og:title", content: "Help & FAQ — CreatorOS AI" },
+      { property: "og:title", content: "Help & FAQ — Cognition AI" },
       {
         property: "og:description",
-        content: "Answers to common questions about using CreatorOS AI.",
+        content: "Answers to common questions about using Cognition AI.",
       },
       ...ogUrlMeta("/help"),
     ],

@@ -81,20 +81,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "CreatorOS AI — The creative operating system" },
+      { title: "Cognition AI — One workspace for creators" },
       {
         name: "description",
         content:
-          "CreatorOS AI is a premium AI-powered creative operating system for creators, freelancers and digital professionals.",
+          "Cognition AI is one workspace for creators: plan content, write scripts, and make pictures and thumbnails with AI.",
       },
-      { name: "author", content: "CreatorOS AI" },
-      { property: "og:title", content: "CreatorOS AI" },
+      { name: "author", content: "Cognition AI" },
+      { property: "og:title", content: "Cognition AI" },
       {
         property: "og:description",
-        content: "The creative operating system for independent creators.",
+        content: "Everything you create. One workspace.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "CreatorOS AI" },
+      { property: "og:site_name", content: "Cognition AI" },
       { property: "og:image", content: absoluteAssetUrl("/favicon.png") },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:image", content: absoluteAssetUrl("/favicon.png") },

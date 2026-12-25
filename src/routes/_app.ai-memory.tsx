@@ -24,9 +24,9 @@ import {
 export const Route = createFileRoute("/_app/ai-memory")({
   head: () => ({
     meta: [
-      { title: "AI Memory — CreatorOS AI" },
+      { title: "AI Memory — Cognition AI" },
       { name: "description", content: "Facts and preferences the AI remembers about you." },
-      { property: "og:title", content: "AI Memory — CreatorOS AI" },
+      { property: "og:title", content: "AI Memory — Cognition AI" },
       { property: "og:description", content: "Facts and preferences the AI remembers about you." },
     ],
   }),

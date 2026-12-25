@@ -67,8 +67,7 @@ change it):
 3. Show the exact SQL, confirm it's additive, stop for approval.
 4. Show the runner script too (reads the exact reviewed file, wraps in
    `BEGIN`/`COMMIT` with `ROLLBACK` on any failure, reads secrets via
-   `process.env["KEY"]`, never prints them) — see `_phase-*-apply-
-migration.mjs` in the repo root for the established pattern.
+   `process.env["KEY"]`, never prints them).
 5. Apply only after explicit approval of both.
 6. Re-query the live DB afterward to confirm exactly the expected change and
    nothing else.
@@ -90,9 +89,7 @@ Measured from the real Neon project (`creatoros-ai`, org
   retention for this project is `history_retention_seconds: 21600` (6
   hours) on the current free tier — any point in the last 6 hours can be
   restored to. Data older than 6 hours ago, if it's since been overwritten
-  or deleted, is not recoverable. Extending this window is a paid Neon plan
-  upgrade — out of scope for this pass per the "leave what costs money"
-  boundary, but worth knowing before treating 6 hours as generous.
+  or deleted, is not recoverable.
 - **RTO: drilled for real (2026-08-23), exact duration not timed.** The
   restore steps below were actually performed against a real scratch
   branch (`backup-drill-test`, point-in-time restore, auto-deleted after 1

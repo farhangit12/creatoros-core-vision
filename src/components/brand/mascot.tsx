@@ -4,7 +4,7 @@ type Mood = "idle" | "thinking" | "done";
 export type MascotKind = "scribe" | "lens" | "planner";
 
 /*
- * The CreatorOS trio, one per job: Scribe writes (scripts, chat), Lens makes
+ * The Cognition AI trio, one per job: Scribe writes (scripts, chat), Lens makes
  * pictures (images, thumbnails), Planner keeps the calendar. Soft shapes,
  * warm colours from the world tokens. Decorative only (aria-hidden); any state
  * is also given in text by the caller. Use sparingly: hero, sign-in, empty and

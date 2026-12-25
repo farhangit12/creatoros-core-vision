@@ -78,12 +78,12 @@ export const Route = createFileRoute("/_app/content-planner")({
   }),
   head: () => ({
     meta: [
-      { title: "Content Planner — CreatorOS AI" },
+      { title: "Content Planner — Cognition AI" },
       {
         name: "description",
         content: "Plan what you publish, and where.",
       },
-      { property: "og:title", content: "Content Planner — CreatorOS AI" },
+      { property: "og:title", content: "Content Planner — Cognition AI" },
       {
         property: "og:description",
         content: "Plan what you publish, and where.",

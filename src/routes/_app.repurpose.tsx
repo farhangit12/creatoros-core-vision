@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/app/primitives";
 export const Route = createFileRoute("/_app/repurpose")({
   head: () => ({
     meta: [
-      { title: "Repurpose — CreatorOS AI" },
+      { title: "Repurpose — Cognition AI" },
       { name: "description", content: "Repurpose isn't available yet." },
     ],
   }),

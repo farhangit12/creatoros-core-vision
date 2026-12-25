@@ -37,7 +37,7 @@ export function AuthLayout({
               keep every file and project together.
             </p>
           </div>
-          <p className="text-[13px] text-text-muted">© 2026 CreatorOS AI</p>
+          <p className="text-[13px] text-text-muted">© 2026 Cognition AI</p>
         </aside>
 
         <main className="flex items-center justify-center px-5 py-12">

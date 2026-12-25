@@ -5,7 +5,7 @@ import { PageHeader, EmptyState } from "@/components/app/primitives";
 export const Route = createFileRoute("/_app/notifications")({
   head: () => ({
     meta: [
-      { title: "Notifications — CreatorOS AI" },
+      { title: "Notifications — Cognition AI" },
       { name: "description", content: "A full notifications page isn't available yet." },
     ],
   }),

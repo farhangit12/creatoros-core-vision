@@ -54,16 +54,16 @@ export const Route = createFileRoute("/_app/settings")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
-      { title: "Settings — CreatorOS AI" },
+      { title: "Settings — Cognition AI" },
       {
         name: "description",
         content:
           "Workspace settings for account, appearance, notifications, security and preferences.",
       },
-      { property: "og:title", content: "Settings — CreatorOS AI" },
+      { property: "og:title", content: "Settings — Cognition AI" },
       {
         property: "og:description",
-        content: "Configure your CreatorOS AI workspace.",
+        content: "Configure your Cognition AI workspace.",
       },
     ],
   }),
@@ -878,7 +878,7 @@ function SettingsPage() {
                         {
                           value: "dark",
                           label: "Dark",
-                          description: "The CreatorOS default environment.",
+                          description: "The Cognition AI default environment.",
                           Icon: Moon,
                         },
                         {

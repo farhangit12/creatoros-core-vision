@@ -40,15 +40,15 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 export const Route = createFileRoute("/_app/profile")({
   head: () => ({
     meta: [
-      { title: "Profile — CreatorOS AI" },
+      { title: "Profile — Cognition AI" },
       {
         name: "description",
-        content: "Your CreatorOS AI identity, account details and security.",
+        content: "Your Cognition AI identity, account details and security.",
       },
-      { property: "og:title", content: "Profile — CreatorOS AI" },
+      { property: "og:title", content: "Profile — Cognition AI" },
       {
         property: "og:description",
-        content: "Manage your CreatorOS AI identity and account.",
+        content: "Manage your Cognition AI identity and account.",
       },
     ],
   }),
@@ -342,7 +342,7 @@ function ProfilePage() {
     <div className="space-y-8">
       <PageHeader
         title="Profile"
-        description="How you appear across CreatorOS."
+        description="How you appear across Cognition AI."
         actions={
           editing ? (
             <>

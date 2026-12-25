@@ -15,12 +15,12 @@ import type { Brief } from "@/lib/brief";
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({
     meta: [
-      { title: "Home — CreatorOS AI" },
-      { name: "description", content: "Say what you want to make and CreatorOS opens it." },
-      { property: "og:title", content: "Home — CreatorOS AI" },
+      { title: "Home — Cognition AI" },
+      { name: "description", content: "Say what you want to make and Cognition AI opens it." },
+      { property: "og:title", content: "Home — Cognition AI" },
       {
         property: "og:description",
-        content: "Your creative operating system, ready when you are.",
+        content: "Say what you want to make.",
       },
     ],
   }),

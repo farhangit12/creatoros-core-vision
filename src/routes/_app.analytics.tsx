@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_app/analytics")({
   head: () => ({
     meta: [
-      { title: "Analytics — CreatorOS AI" },
+      { title: "Analytics — Cognition AI" },
       { name: "description", content: "What you made, the credits you used and what comes next." },
     ],
   }),

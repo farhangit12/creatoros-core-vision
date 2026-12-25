@@ -38,7 +38,7 @@ export function UserAvatar() {
   const { data: session } = useSession();
   const user = session?.user;
   return (
-    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-accent-tint text-[12px] font-medium text-accent-brand">
+    <span className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-accent-tint text-[12px] font-medium text-foreground">
       {user ? <PersonPicture name={user.name} image={user.image} size={64} /> : "…"}
     </span>
   );

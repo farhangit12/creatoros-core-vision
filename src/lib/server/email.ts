@@ -4,7 +4,7 @@ const RESEND_API_URL = "https://api.resend.com/emails";
 
 // Resend's shared testing domain. Swap for a verified custom domain's address
 // before production launch.
-const FROM_ADDRESS = "CreatorOS <onboarding@resend.dev>";
+const FROM_ADDRESS = "Cognition AI <onboarding@resend.dev>";
 
 function escapeHtml(value: string): string {
   return value
@@ -20,10 +20,10 @@ function buildPasswordResetEmailHtml(params: { name: string; url: string }): str
   const safeUrl = escapeHtml(params.url);
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; color: #111827;">
-      <p style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin: 0 0 24px;">CreatorOS</p>
+      <p style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin: 0 0 24px;">Cognition AI</p>
       <h1 style="font-size: 20px; font-weight: 600; margin: 0 0 16px;">Reset your password</h1>
       <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 24px;">
-        Hi ${safeName}, we received a request to reset the password for your CreatorOS account.
+        Hi ${safeName}, we received a request to reset the password for your Cognition AI account.
         Click the button below to choose a new password.
       </p>
       <p style="margin: 0 0 24px;">
@@ -69,7 +69,7 @@ export async function sendPasswordResetEmail(params: {
 }): Promise<void> {
   await sendEmail({
     to: params.to,
-    subject: "Reset your CreatorOS password",
+    subject: "Reset your Cognition AI password",
     html: buildPasswordResetEmailHtml({ name: params.name, url: params.url }),
   });
 }
@@ -86,10 +86,10 @@ function buildEmailVerificationHtml(params: { name: string; url: string }): stri
   const safeUrl = escapeHtml(params.url);
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; color: #111827;">
-      <p style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin: 0 0 24px;">CreatorOS</p>
+      <p style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin: 0 0 24px;">Cognition AI</p>
       <h1 style="font-size: 20px; font-weight: 600; margin: 0 0 16px;">Verify your email</h1>
       <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 24px;">
-        Hi ${safeName}, click the button below to verify this email address for your CreatorOS
+        Hi ${safeName}, click the button below to verify this email address for your Cognition AI
         account.
       </p>
       <p style="margin: 0 0 24px;">
@@ -119,7 +119,7 @@ function buildFeedbackEmailHtml(params: {
   const safeMessage = escapeHtml(params.message).replace(/\n/g, "<br />");
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 520px; margin: 0 auto; color: #111827;">
-      <p style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin: 0 0 24px;">CreatorOS &middot; In-app feedback</p>
+      <p style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #6b7280; margin: 0 0 24px;">Cognition AI &middot; In-app feedback</p>
       <p style="font-size: 14px; line-height: 1.6; color: #374151; margin: 0 0 16px;">
         From <strong>${safeName}</strong> (${safeEmail}), sent from <code>${safeRoute}</code>.
       </p>
@@ -146,7 +146,7 @@ export async function sendFeedbackEmail(params: {
   await sendEmail({
     to: ownerAddress(),
     reply_to: params.fromEmail,
-    subject: `CreatorOS feedback from ${params.fromName}`,
+    subject: `Cognition AI feedback from ${params.fromName}`,
     html: buildFeedbackEmailHtml(params),
   });
 }
@@ -165,7 +165,7 @@ export async function sendEmailVerification(params: {
 }): Promise<void> {
   await sendEmail({
     to: params.to,
-    subject: "Verify your CreatorOS email address",
+    subject: "Verify your Cognition AI email address",
     html: buildEmailVerificationHtml({ name: params.name, url: params.url }),
   });
 }
@@ -178,7 +178,7 @@ export async function sendLimitWarningEmail(params: {
   const service = escapeHtml(params.service);
   await sendEmail({
     to: ownerAddress(),
-    subject: `CreatorOS: ${params.service} is at ${params.percent}% of its free limit`,
+    subject: `Cognition AI: ${params.service} is at ${params.percent}% of its free limit`,
     html: `<p>${service} has used ${params.percent}% of what the free plan allows this ${params.period}. What to do: docs/OPERATIONS.md, "Free limits".</p>`,
   });
 }

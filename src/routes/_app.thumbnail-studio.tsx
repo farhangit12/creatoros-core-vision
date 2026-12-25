@@ -79,13 +79,13 @@ export const Route = createFileRoute("/_app/thumbnail-studio")({
   }),
   head: () => ({
     meta: [
-      { title: "Thumbnail Studio — CreatorOS AI" },
+      { title: "Thumbnail Studio — Cognition AI" },
       {
         name: "description",
         content:
           "Compose click-worthy frames from layout presets, typography and generated imagery.",
       },
-      { property: "og:title", content: "Thumbnail Studio — CreatorOS AI" },
+      { property: "og:title", content: "Thumbnail Studio — Cognition AI" },
       {
         property: "og:description",
         content:

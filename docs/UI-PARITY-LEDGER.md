@@ -85,8 +85,8 @@ Total items: 546.
 
 - **Buttons** (10): [x] New chat; [x] (Close chat list); [x] (More options for …); [x] (Open chat list); [x] (Chat options); [x] (Attach files); [x] Stop; [x] Send; [x] Cancel; [x] Save
 - **aria-labels** (6): [x] Close chat list; [x] More options for …; [x] Open chat list; [x] Chat options; [x] Remove …; [x] Attach files
-- **Inputs** (3): [x] (Search chats); [x] (Ask CreatorOS anything…); [x] (Input)
-- **Placeholders** (2): [x] Search chats; [x] Ask CreatorOS anything…
+- **Inputs** (3): [x] (Search chats); [x] (Ask Cognition AI anything…); [x] (Input)
+- **Placeholders** (2): [x] Search chats; [x] Ask Cognition AI anything…
 - **Menu items** (6): [x] Rename; [x] Unpin Pin; [x] Delete; [x] Export conversation; [x] Clear messages; [x] Delete chat
 - **Empty states** (1): [x] Start a new conversation
 - **Links** (1): [x] (a)
@@ -316,8 +316,8 @@ Total items: 546.
 
 ## `src/components/app/app-sidebar.tsx`
 
-- **Links** (3): [x] (CreatorOS AI — Dashboard); [x] (Link); [x] Sign out
-- **aria-labels** (4): [x] CreatorOS AI — Dashboard; [x] Primary; [x] Expand sidebar; [x] Collapse sidebar
+- **Links** (3): [x] (Cognition AI — Dashboard); [x] (Link); [x] Sign out
+- **aria-labels** (4): [x] Cognition AI — Dashboard; [x] Primary; [x] Expand sidebar; [x] Collapse sidebar
 
 ## `src/components/app/command-palette.tsx`
 
@@ -335,8 +335,8 @@ Total items: 546.
 
 ## `src/components/app/home-command-bar.tsx`
 
-- **aria-labels** (2): [ ] Tell CreatorOS what you want to do; [ ] Suggestions
-- **Placeholders** (1): [ ] Tell CreatorOS what to do…
+- **aria-labels** (2): [ ] Tell Cognition AI what you want to do; [ ] Suggestions
+- **Placeholders** (1): [ ] Tell Cognition AI what to do…
 
 ## `src/components/app/image-lightbox.tsx`
 
@@ -378,3 +378,10 @@ Total items: 546.
 - **Not shown until the app can send email:** the email sign-up form, the password reset form, changing the email address. The code is kept behind `EMAIL_DELIVERY_ENABLED`.
 - **Not shown to people who only use Google:** two-factor setup (it needs a password).
 - **Added:** "New script" in Script Studio, "Draft / Full size" and "Make full size" in Thumbnail Studio, the "You've been signed out" window.
+
+## Changed in the audit (2026-12-25)
+
+- **Name:** every "CreatorOS" on screen became "Cognition AI". The mark is the same.
+- **Agents:** steps show plain sentences instead of raw data; the answer is shown once.
+- **Studios:** "You're in line" appears only when the AI is really busy.
+- No button or feature was removed.

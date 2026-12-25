@@ -96,12 +96,12 @@ export const Route = createFileRoute("/_app/image-studio")({
   }),
   head: () => ({
     meta: [
-      { title: "Image Studio — CreatorOS AI" },
+      { title: "Image Studio — Cognition AI" },
       {
         name: "description",
         content: "Generate and iterate on brand-consistent imagery, covers and social assets.",
       },
-      { property: "og:title", content: "Image Studio — CreatorOS AI" },
+      { property: "og:title", content: "Image Studio — Cognition AI" },
       {
         property: "og:description",
         content: "Generate and iterate on brand-consistent imagery, covers and social assets.",

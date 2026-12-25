@@ -68,12 +68,12 @@ import {
 export const Route = createFileRoute("/_app/projects/")({
   head: () => ({
     meta: [
-      { title: "Projects — CreatorOS AI" },
+      { title: "Projects — Cognition AI" },
       {
         name: "description",
         content: "Everything you are working on, in one place.",
       },
-      { property: "og:title", content: "Projects — CreatorOS AI" },
+      { property: "og:title", content: "Projects — Cognition AI" },
       {
         property: "og:description",
         content: "Everything you are working on, in one place.",

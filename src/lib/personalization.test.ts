@@ -23,7 +23,7 @@ describe("personalNote", () => {
       metadata: { personal },
       messages: [],
     });
-    expect(system!.content.indexOf("AI assistant inside CreatorOS")).toBeLessThan(
+    expect(system!.content.indexOf("AI assistant inside Cognition AI")).toBeLessThan(
       system!.content.indexOf("Call them: Sam"),
     );
     expect(
