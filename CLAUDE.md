@@ -20,7 +20,7 @@ Phase-by-phase history lives in `docs/BUILD-HISTORY.md`. Design rules live in `d
 
 - **`farhangit12/creatoros-core-vision`** — the real product. `main` = production (Vercel auto-deploys), `https://creatoros-core-vision.vercel.app`. Work happens on `claude/*` or `feature/*` branches; PRs only when asked; merge only on an explicit "merge".
 - `farhangit12/creatoros-ai` (Next.js rebuild) — **abandoned**, do not work there.
-- Keep `claude/session-tuih7n`, `feature/v1-functional` (frozen — do not push), `platform/vercel`. Other old `claude/*` and `dependabot/*` branches are awaiting owner deletion; I cannot delete branches.
+- Keep `feature/v1-functional` (frozen, do not push). Delete a working branch once it is merged, with the owner's yes.
 
 ## Stack (all free tiers — see RULES §2)
 
@@ -55,6 +55,6 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 
 ## Open items
 
-1. Owner to confirm `POLAR_SERVER` is not `production` in Vercel; re-decide hosting before taking real payments.
-2. Owner chores I cannot do: delete old remote branches; enable branch protection, secret scanning, Dependabot alerts; archive `creatoros-ai`; Resend sending domain (free plan needs a verified domain for real delivery).
+1. Re-decide hosting before taking real payments (Polar stays in the sandbox).
+2. Owner chores: branch protection, secret scanning, Dependabot alerts; archive `creatoros-ai`; a sending domain for Resend.
 3. Legal items only the owner can settle, and the known gaps: `docs/LEGAL.md`.

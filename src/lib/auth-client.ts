@@ -6,4 +6,4 @@ export const authClient = createAuthClient({
   plugins: [polarClient(), twoFactorClient()],
 });
 
-export const { signIn, signUp, signOut, useSession } = authClient;
+export const { useSession } = authClient;

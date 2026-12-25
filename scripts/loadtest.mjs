@@ -1,13 +1,5 @@
-// Local-only load-test baseline -- see the readiness audit / docs/OPERATIONS.md.
-//
-// Deliberately never points at the live deployed Worker, Neon, or Cloudflare
-// Workers AI: those share real, metered free-tier quota with real users
-// (see SAFE_DAILY_IMAGE_CAP in src/lib/server/credits.ts) and hammering them
-// here would burn exactly the budget that safety valve exists to protect.
-// This gives real, measured throughput/latency numbers for a local dev
-// server -- an honest baseline, not a substitute for real production-
-// infrastructure load testing (which needs a live target and is explicitly
-// left for later, same as any paid load-testing service would be).
+// Measures speed on your own computer. Never point it at the live site: it would use up the free allowance that
+// real people share.
 //
 // Usage: npm run dev (in one terminal), then in another:
 //   node scripts/loadtest.mjs

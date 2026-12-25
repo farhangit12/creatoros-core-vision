@@ -18,7 +18,7 @@ import { isOwnCloudinaryUrl, uploadImageToCloudinary } from "@/lib/server/files-
  * Workers AI API, per the server-only boundary documented in providers/types.ts.
  *
  * Model: @cf/black-forest-labs/flux-2-klein-4b. Chosen over
- * stable-diffusion-xl-base-1.0 and flux-1-schnell (Phase 3H-B eval) because
+ * stable-diffusion-xl-base-1.0 and flux-1-schnell because
  * it's the only free-plan-compatible model that was live-verified to support
  * ALL THREE image operations in one model: text-to-image, arbitrary
  * width/height (aspect ratio), and real image-to-image editing via a

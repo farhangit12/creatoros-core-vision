@@ -49,7 +49,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): 
   });
 }
 
-export async function generateWithTimeout(
+async function generateWithTimeout(
   provider: TextProvider,
   request: TextProviderRequest,
   ms: number,
@@ -121,7 +121,7 @@ function recordCircuitOutcome(target: Target, operation: string, succeeded: bool
 /**
  * Only availability-shaped failures trigger a fallback: rate limits (429),
  * a 404 (the provider removed or no longer serves the configured model -- Groq
- * retired groq/compound-mini on 2026-09-21; failing over beats taking all text
+ * retires free models now and then; failing over beats taking all text
  * AI down, and the caller logs it so the dead config is still noticed),
  * upstream 5xx, and transport-level failures (timeout/connection reset,
  * which surface as plain Error instances from fetch, not ProviderHttpError).

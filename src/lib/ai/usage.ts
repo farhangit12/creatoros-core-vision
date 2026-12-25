@@ -1,7 +1,7 @@
 import type { AiFeature, AiOperation } from "./operations";
 import type { GenerationRecord, TokenUsage } from "./types";
 
-export interface StartGenerationParams {
+interface StartGenerationParams {
   userId: string;
   feature: AiFeature;
   operation: AiOperation;
@@ -11,7 +11,7 @@ export interface StartGenerationParams {
   input?: unknown;
 }
 
-export interface CompleteGenerationParams {
+interface CompleteGenerationParams {
   output?: unknown;
   usage?: TokenUsage | null;
   costCents?: number | null;

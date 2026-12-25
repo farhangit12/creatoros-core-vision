@@ -8,7 +8,6 @@ import {
   toDbGeneration,
   toSerializableGeneration,
 } from "@/lib/server/ai/generation-records";
-import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
 import { assertStorageSpace } from "@/lib/server/free-limits";
 import { z } from "zod";

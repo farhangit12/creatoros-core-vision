@@ -1,5 +1,5 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "creatoros",
   "description": "CreatorOS — an AI content workspace for creators: script, image and thumbnail studios, AI chat, a content planner, and file storage.",
   "author": "Md Farhan Akhter",
   "private": true,
@@ -8,7 +8,6 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
@@ -39,7 +38,6 @@
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
-    "@tanstack/router-plugin": "1.170.1",
     "better-auth": "^1.7.31",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

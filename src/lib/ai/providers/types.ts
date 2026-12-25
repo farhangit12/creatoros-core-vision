@@ -1,8 +1,8 @@
 /**
  * Server-only boundary: provider adapters (providers/text/*, providers/image/*)
- * are the sole place that will ever hold real API keys / SDK clients (Phase 3G).
+ * are the only place that reads API keys.
  * Everything above this layer — registry.ts, text-service.ts, image-service.ts,
- * and the server functions that will call them in Phase 3E — must go through
+ * and the server functions that call them — must go through
  * the TextProvider / ImageProvider interfaces below rather than importing a
  * provider module's internals directly.
  */

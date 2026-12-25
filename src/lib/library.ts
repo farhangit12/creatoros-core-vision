@@ -22,7 +22,7 @@ export const STUDIO_OF = {
   image: { feature: "image-studio", operations: ["image.generate", "image.variation"] },
   thumbnail: { feature: "thumbnail-studio", operations: ["thumbnail.generate"] },
 } as const;
-export type StudioKind = keyof typeof STUDIO_OF;
+type StudioKind = keyof typeof STUDIO_OF;
 
 async function creations(kind: StudioKind): Promise<LibraryItem[]> {
   const { feature, operations } = STUDIO_OF[kind];

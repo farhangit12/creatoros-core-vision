@@ -13,13 +13,10 @@ export interface TokenUsage {
   totalTokens: number;
 }
 
-export type GenerationStatus = "pending" | "processing" | "completed" | "failed";
+type GenerationStatus = "pending" | "processing" | "completed" | "failed";
 
 /**
- * Normalized shape of one AI call, provider-agnostic. Mirrors the `ai_generations`
- * table added in Phase 3B (src/db/schema.ts) so a future persistence-backed
- * UsageLogger (Phase 3E) can satisfy the same UsageLogger interface without
- * changing any caller in text-service.ts / image-service.ts.
+ * One AI call, the same shape for every provider. Mirrors the `ai_generations` table (src/db/schema.ts).
  */
 export interface GenerationRecord {
   id: string;
@@ -41,7 +38,7 @@ export interface GenerationRecord {
   completedAt: string | null;
 }
 
-export interface ScriptSection {
+interface ScriptSection {
   id: string;
   label: string;
   text: string;

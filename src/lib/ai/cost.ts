@@ -2,66 +2,30 @@ import { imageCostMicros } from "./image-size";
 import type { TokenUsage } from "./types";
 
 /**
- * Estimated real-money cost per AI generation, in micro-dollars (1,000,000 =
- * $1.00 -- see drizzle/0010_generation_cost_micros.sql for why this needs
- * more precision than the existing costCents column, which can't represent
- * typical sub-cent per-request costs without rounding to 0).
+ * What a generation would cost at list prices, in millionths of a dollar. The app runs on free plans, so nobody
+ * is charged this; the AI usage page shows it as "Est. cost".
  *
- * Pricing sourced 2026-08-23, not guessed from training data:
- * - Groq: (2026-12-14: the primary is now "openai/gpt-oss-120b" since compound-mini was
- *   retired; the estimate below was written for compound-mini and is still a
- *   conservative over-estimate for it.) This app's former production model was "groq/compound-mini"
- *   (registry.ts), which bundles server-side tool-use and does NOT publish a
- *   single flat per-token rate -- Groq's own docs describe it as passing
- *   through the cost of whichever underlying model it routes to (GPT-OSS
- *   120B / Llama 4 Scout / Llama 3.3 70B) plus any tool calls made. This app
- *   doesn't invoke compound's tool-use features (plain chat completions
- *   only) and has no visibility into which underlying model a given request
- *   actually used, so an exact bill can't be computed from here. Estimated
- *   instead using Llama 3.3 70B-class pricing ($0.59/$0.79 per million
- *   input/output tokens), corroborated across multiple independent pricing
- *   trackers -- a reasonable approximation, not Groq's literal itemized
- *   charge. Labeled "Estimated cost" in the UI for this reason.
- * - OpenRouter fallback: the app's fallback model
- *   ("openrouter/free") is a real $0 free-tier model
- *   by definition -- no estimation needed, cost is genuinely zero.
- * - Cloudflare Workers AI (flux-2-klein-4b): real published per-tile price
- *   from Cloudflare's own model docs (developers.cloudflare.com/workers-ai/
- *   models/flux-2-klein-4b) -- $0.000059 per input 512x512 tile, $0.000287
- *   per output 512x512 tile. Not an approximation.
+ * - Groq: gpt-oss-120b, $0.15 in and $0.60 out per million tokens (third-party price lists, checked 2026-12-26).
+ *   Backup models use the same figures.
+ * - OpenRouter: free models only, so nothing.
+ * - Cloudflare: its published price per picture tile, see image-size.ts.
  */
 
-const GROQ_ESTIMATED_INPUT_PER_MILLION_MICROS = 590_000; // $0.59/M tokens
-const GROQ_ESTIMATED_OUTPUT_PER_MILLION_MICROS = 790_000; // $0.79/M tokens
+const GROQ_INPUT_MICROS_PER_MILLION = 150_000;
+const GROQ_OUTPUT_MICROS_PER_MILLION = 600_000;
 
-/** Real cost for a Groq compound-mini text generation, estimated from
- * underlying-model-class per-token pricing (see module comment). Returns
- * null when there's no usage to price (e.g. a failed generation). */
-export function estimateGroqCostMicros(usage: TokenUsage | null | undefined): number | null {
-  if (!usage) return null;
-  const inputMicros = (usage.promptTokens / 1_000_000) * GROQ_ESTIMATED_INPUT_PER_MILLION_MICROS;
-  const outputMicros =
-    (usage.completionTokens / 1_000_000) * GROQ_ESTIMATED_OUTPUT_PER_MILLION_MICROS;
-  return Math.round(inputMicros + outputMicros);
-}
-
-/** OpenRouter's configured fallback is a genuine free-tier ":free" model --
- * real $0, not an estimate. */
-export function openrouterFreeCostMicros(): number {
-  return 0;
-}
-
-/** Provider-aware dispatcher for text generations -- text-service.ts calls
- * this with whichever provider actually served the request (router.ts can
- * fall back from Groq to OpenRouter mid-request), so the recorded cost
- * always matches who really generated the output. */
+/** `null` when there is nothing to price. `provider` is the one that really answered (router.ts may switch). */
 export function estimateTextCostMicros(
   provider: string,
   usage: TokenUsage | null | undefined,
 ): number | null {
-  if (provider === "openrouter") return openrouterFreeCostMicros();
-  if (provider === "groq") return estimateGroqCostMicros(usage);
-  return null;
+  if (provider === "openrouter") return 0;
+  if (provider !== "groq" || !usage) return null;
+  return Math.round(
+    (usage.promptTokens * GROQ_INPUT_MICROS_PER_MILLION +
+      usage.completionTokens * GROQ_OUTPUT_MICROS_PER_MILLION) /
+      1_000_000,
+  );
 }
 
 /** Sums per-asset image costs for a batch (Image/Thumbnail Studio can

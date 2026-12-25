@@ -1,5 +1,5 @@
 /** Saves text the AI wrote as a file, with a last line that says so to people and to programs (EU AI Act, Article 50). */
-export const AI_TEXT_NOTE =
+const AI_TEXT_NOTE =
   "Written with AI (CreatorOS AI)\nSource type: http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia";
 
 export function downloadAiText(text: string, name: string, extension: "txt" | "md") {
