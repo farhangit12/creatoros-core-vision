@@ -38,7 +38,8 @@ One liquid-glass mountain. Light is dawn sky, dark is the night sky; switching t
 | primary (main button)        | #1A2036    | #EDF1FA   |
 
 - About 90% neutral, 8% accent, 2% warm. One accent focus per screen.
-- **One sharp world on every page.** The same mountain picture (`public/hero/peak-*`, about 125 KB, one theme at a time) sits fixed behind every page: never blurred, never dimmed as a whole, never cut off while scrolling. Add the `horizon` class to a page wrapper. No video, WebGL, canvas or parallax in the background.
+- **One sharp world on every page.** A sky and a glass mountain on separate layers (`public/hero/`, one theme and one size at a time): 70 to 165 KB for the two on phones and normal screens, up to about 340 KB on sharp laptop screens. Never blurred, never cut off while scrolling. Add the `horizon` class to a page wrapper.
+- **Only the landing page moves its background.** Scrolling moves sky, mountain and clouds at different speeds, and the clouds roll in once, 0.3 s after opening. It is CSS `transform`/`translate` only: no video, WebGL or canvas. Off with reduced motion; weak devices keep the scroll movement and skip the endless cloud drift. Inside the app the background stays still, because people work there.
 - **Words never sit on the picture unprotected.** Only short white text may (headline, greeting, icon labels), over the shade at the top. Everything else sits on a solid `sheet` (work) or a `glass` pane (panel, dock, dashboard cards, footer). `paper` turns normal theme colours back on inside them.
 - **Home is the open sky; every other page is one solid work surface.** Cards on it use `bg-surface`, things inside a card `bg-surface-2`. No glass inside glass. Panes turn solid when the person prefers reduced transparency.
 - Colours are named tokens (`src/styles.css`). No raw hex in components.

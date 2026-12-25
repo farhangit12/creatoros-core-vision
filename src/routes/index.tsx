@@ -85,11 +85,7 @@ export const Route = createFileRoute("/")({
       },
       ...ogUrlMeta("/"),
     ],
-    links: [
-      ...canonicalLinks("/"),
-      // The clouds count as the page's largest picture on phones, and CSS alone asks for them late.
-      { rel: "preload", href: "/hero/cloud.webp", as: "image", fetchPriority: "high" },
-    ],
+    links: canonicalLinks("/"),
   }),
   component: Landing,
 });
@@ -127,16 +123,28 @@ const steps = [
   { label: "Organise", body: "Keep files and projects together." },
 ];
 
+/** Moves the hero layers in browsers without CSS scroll timelines. */
+function followScroll(scene: HTMLElement | null) {
+  if (!scene || CSS.supports("animation-timeline: scroll()")) return;
+  const update = () => {
+    const room = document.documentElement.scrollHeight - innerHeight;
+    scene.style.setProperty("--scrolled", String(room > 0 ? scrollY / room : 0));
+  };
+  addEventListener("scroll", update, { passive: true });
+  update();
+  return () => removeEventListener("scroll", update);
+}
+
 function Landing() {
   return (
     <div className="peak overflow-x-clip">
-      <div className="peak-sky" aria-hidden="true">
-        <i className="peak-night" />
-        <i className="peak-day" />
+      <div className="scene" aria-hidden="true" ref={followScroll}>
+        <i className="scene-sky" />
+        <i className="scene-ground" />
+        <i className="scene-shade" />
+        <i className="scene-cloud" />
+        <i className="scene-cloud scene-cloud-b" />
       </div>
-      <div className="peak-shade" aria-hidden="true" />
-      <div className="peak-cloud peak-cloud-a" aria-hidden="true" />
-      <div className="peak-cloud peak-cloud-b" aria-hidden="true" />
       <div className="flex min-h-[max(100svh,640px)] flex-col">
         <PublicNav />
         <section className="peak-copy mx-auto flex max-w-[900px] flex-col items-center px-5 pt-[clamp(1.75rem,8svh,6rem)] text-center">

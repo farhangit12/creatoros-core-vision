@@ -321,7 +321,7 @@
     transform: none;
   }
   html[data-lite] .float,
-  html[data-lite] .peak-cloud {
+  html[data-lite] .scene-cloud::before {
     animation: none;
   }
 }
@@ -403,6 +403,43 @@
 .night.peak {
   background: radial-gradient(90% 80% at 50% 55%, #1b2750, #0a1022 75%);
 }
+/*
+ * The world behind every page: a sky and, cut out on its own layer, the glass
+ * mountain. Only the files for the current theme and screen are fetched.
+ * "-l" is for sharp laptop screens, "-p" for phones.
+ */
+:root {
+  --sky: url("/hero/sky-night.avif");
+  --ground: url("/hero/ground-night.avif");
+  --cloud-a: url("/hero/cloud-a-night.avif");
+  --cloud-b: url("/hero/cloud-b-night.avif");
+}
+.light {
+  --sky: url("/hero/sky-day.avif");
+  --ground: url("/hero/ground-day.avif");
+  --cloud-a: url("/hero/cloud-a-day.avif");
+  --cloud-b: url("/hero/cloud-b-day.avif");
+}
+@media (min-width: 768px) and (min-resolution: 1.4dppx) {
+  :root {
+    --sky: url("/hero/sky-night-l.avif");
+    --ground: url("/hero/ground-night-l.avif");
+  }
+  .light {
+    --sky: url("/hero/sky-day-l.avif");
+    --ground: url("/hero/ground-day-l.avif");
+  }
+}
+@media (max-width: 767px) {
+  :root {
+    --sky: url("/hero/sky-night-p.avif");
+    --ground: url("/hero/ground-night-p.avif");
+  }
+  .light {
+    --sky: url("/hero/sky-day-p.avif");
+    --ground: url("/hero/ground-day-p.avif");
+  }
+}
 .horizon::before {
   content: "";
   position: fixed;
@@ -410,44 +447,16 @@
   z-index: -1;
   background:
     linear-gradient(rgb(6 10 20 / 0.5), transparent 60%),
-    image-set(
-        url("/hero/peak-night.avif") type("image/avif"),
-        url("/hero/peak-night.webp") type("image/webp")
-      )
-      center bottom / cover,
+    var(--ground) center bottom / cover,
+    var(--sky) center bottom / cover,
     #0a111d;
 }
 .light .horizon::before {
   background:
     linear-gradient(rgb(40 53 110 / 0.7), rgb(44 58 118 / 0.62) 45%, transparent 85%),
-    image-set(
-        url("/hero/peak-day.avif") type("image/avif"),
-        url("/hero/peak-day.webp") type("image/webp")
-      )
-      center bottom / cover,
+    var(--ground) center bottom / cover,
+    var(--sky) center bottom / cover,
     #5164a0;
-}
-@media (max-width: 767px) {
-  .horizon::before {
-    background:
-      linear-gradient(rgb(6 10 20 / 0.5), transparent 60%),
-      image-set(
-          url("/hero/peak-night-phone.avif") type("image/avif"),
-          url("/hero/peak-night-phone.webp") type("image/webp")
-        )
-        center bottom / cover,
-      #0a111d;
-  }
-  .light .horizon::before {
-    background:
-      linear-gradient(rgb(40 53 110 / 0.7), rgb(44 58 118 / 0.62) 45%, transparent 85%),
-      image-set(
-          url("/hero/peak-day-phone.avif") type("image/avif"),
-          url("/hero/peak-day-phone.webp") type("image/webp")
-        )
-        center bottom / cover,
-      #5164a0;
-  }
 }
 /* The one solid surface work happens on. */
 @utility sheet {
@@ -502,117 +511,75 @@ p button.text-accent-brand {
 }
 
 /*
- * Landing hero, "the glass peak": one mountain, two times of day. Day sits on
- * top of night, so switching theme only fades the sky and light. A picture is
- * fetched only when its theme is on (or about to be: data-peak-both).
+ * Landing hero, "the glass peak". Sky, mountain and clouds are separate layers
+ * behind the page. Scrolling moves them at different speeds, far ones least, so
+ * the page has depth. The mountain reaches below the screen, so it never ends.
  */
-/* Fixed, so the mountain is never cut off: the page scrolls over it. */
-.peak-sky {
+.scene {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: -1;
   overflow: hidden;
-  background: oklch(0.16 0.03 262);
+  background: #0a111d;
 }
-.light .peak-sky {
-  background: oklch(0.53 0.09 272);
+.light .scene {
+  background: #5164a0;
 }
-.peak-sky i {
+.scene i {
   position: absolute;
+}
+.scene-sky,
+.scene-ground {
   top: 0;
   left: 50%;
   width: max(126vw, 224svh, 1434px);
   aspect-ratio: 16 / 9;
-  transform: translateX(-50.4%);
-  background-size: 100% 100%;
-  transition: opacity 0.9s var(--ease-os);
+  margin-left: calc(max(126vw, 224svh, 1434px) * -0.504);
+  background: var(--sky) center / 100% 100%;
 }
-.peak-sky .peak-day {
-  opacity: 0;
+.scene-ground {
+  background-image: var(--ground);
 }
-.light .peak-sky .peak-day {
-  opacity: 1;
-}
-:root:not(.light) .peak-night,
-[data-peak-both] .peak-night {
-  background-image: url("/hero/peak-night.webp");
-  background-image: image-set(
-    url("/hero/peak-night.avif") type("image/avif"),
-    url("/hero/peak-night.webp") type("image/webp")
-  );
-}
-.light .peak-day,
-[data-peak-both] .peak-day {
-  background-image: url("/hero/peak-day.webp");
-  background-image: image-set(
-    url("/hero/peak-day.avif") type("image/avif"),
-    url("/hero/peak-day.webp") type("image/webp")
-  );
-}
-.peak-shade {
-  position: fixed;
+.scene-shade {
   inset: 0;
-  z-index: -1;
   background: radial-gradient(60% 46% at 50% 24%, rgb(6 10 20 / 0.55), transparent);
 }
-.light .peak-shade {
+.light .scene-shade {
   background:
     radial-gradient(46% 40% at 50% 34%, rgb(44 58 120 / 0.42), transparent),
     linear-gradient(rgb(44 58 118 / 0.45), rgb(48 63 126 / 0.55) 24rem, transparent 37rem);
 }
-/* Drifting clouds: one small texture, tinted by each theme. */
-.peak-cloud {
-  position: fixed;
-  z-index: -1;
-  bottom: -9%;
-  width: max(66vw, 560px);
-  aspect-ratio: 900 / 320;
-  background: url("/hero/cloud.webp") center / 100% 100%;
-  opacity: 0.1;
-  pointer-events: none;
+.scene-cloud {
+  bottom: -14svh;
+  left: -20vw;
+  width: max(82vw, 860px);
+  aspect-ratio: 13 / 4;
 }
-.light .peak-cloud {
-  opacity: 0.7;
+.scene-cloud::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--cloud-a) center / 100% 100%;
 }
-.peak-cloud-a {
-  left: -22vw;
+.scene-cloud-b {
+  left: auto;
+  right: -24vw;
+  width: max(92vw, 980px);
+  aspect-ratio: 29 / 6;
 }
-.peak-cloud-b {
-  right: -26vw;
-  bottom: -5%;
-  scale: -1 1;
+.scene-cloud-b::before {
+  background-image: var(--cloud-b);
 }
 @media (max-width: 767px) {
-  .peak-sky i {
-    top: 18svh;
+  .scene-sky,
+  .scene-ground {
     width: auto;
-    height: max(82svh, 525px);
+    height: max(118svh, 730px);
     aspect-ratio: 4 / 5;
-    transform: translateX(-50%);
-    -webkit-mask-image: linear-gradient(transparent, #000 22%);
-    mask-image: linear-gradient(transparent, #000 22%);
+    margin-left: calc(max(118svh, 730px) * -0.4);
   }
-  .peak-sky {
-    background: linear-gradient(#02060d, #0c1522 30%);
-  }
-  .light .peak-sky {
-    background: linear-gradient(90deg, #7079ab, #5164a0);
-  }
-  :root:not(.light) .peak-night,
-  [data-peak-both] .peak-night {
-    background-image: url("/hero/peak-night-phone.webp");
-    background-image: image-set(
-      url("/hero/peak-night-phone.avif") type("image/avif"),
-      url("/hero/peak-night-phone.webp") type("image/webp")
-    );
-  }
-  .light .peak-day,
-  [data-peak-both] .peak-day {
-    background-image: url("/hero/peak-day-phone.webp");
-    background-image: image-set(
-      url("/hero/peak-day-phone.avif") type("image/avif"),
-      url("/hero/peak-day-phone.webp") type("image/webp")
-    );
+  .scene-cloud {
+    width: 720px;
   }
 }
 
@@ -680,21 +647,79 @@ p button.text-accent-brand {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes cloud {
-    to {
-      translate: 14vw 0;
+  /* The clouds roll in from both sides just after the page opens, once, then drift. */
+  @keyframes roll-in {
+    from {
+      transform: translate(-38%, 14%) scale(1.25);
+      opacity: 0;
     }
   }
-  .peak-cloud {
-    animation: cloud 60s ease-in-out infinite alternate;
+  @keyframes roll-in-b {
+    from {
+      transform: translate(38%, 18%) scale(1.25);
+      opacity: 0;
+    }
   }
-  .peak-cloud-b {
-    animation-name: cloud-back;
-    animation-duration: 75s;
-  }
-  @keyframes cloud-back {
+  @keyframes drift {
     to {
-      translate: -12vw 0;
+      transform: translateX(7%);
+    }
+  }
+  .scene-cloud {
+    animation: roll-in 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
+  }
+  .scene-cloud-b {
+    animation-name: roll-in-b;
+    animation-duration: 2.8s;
+  }
+  .scene-cloud::before {
+    animation: drift 50s ease-in-out infinite alternate;
+  }
+  .scene-cloud-b::before {
+    animation-direction: alternate-reverse;
+  }
+  .scene {
+    --rise: -7svh;
+  }
+  .scene-ground {
+    --rise: -24svh;
+  }
+  .scene-cloud {
+    --rise: -46svh;
+  }
+  .scene-cloud-b {
+    --rise: -38svh;
+  }
+  @media (max-width: 767px) {
+    .scene-ground {
+      --rise: -16svh;
+    }
+  }
+  @supports (animation-timeline: scroll()) {
+    @keyframes rise {
+      to {
+        translate: 0 var(--rise);
+      }
+    }
+    .scene-sky,
+    .scene-ground {
+      animation: rise linear both;
+      animation-timeline: scroll(root);
+    }
+    .scene-cloud {
+      animation:
+        roll-in 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards,
+        rise linear both;
+      animation-timeline: auto, scroll(root);
+    }
+    .scene-cloud-b {
+      animation-name: roll-in-b, rise;
+    }
+  }
+  /* Firefox has no scroll timelines yet: the page sets --scrolled (0 to 1). */
+  @supports not (animation-timeline: scroll()) {
+    .scene i:not(.scene-shade) {
+      translate: 0 calc(var(--rise) * var(--scrolled, 0));
     }
   }
   @keyframes settle {

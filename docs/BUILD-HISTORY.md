@@ -830,3 +830,10 @@ Read every file in `src/lib/server`, the AI services, the agent loop, auth and t
 - **Speed:** a page's data is asked for when its link is pointed at (`src/lib/warm-page.ts`), and kept for 30 minutes.
 - **Home and Analytics:** see `docs/DESIGN-RULES.md`, section 5. Library is one list (`src/lib/library.ts`).
 - **AI Memory** is a web in space instead of a flat disc. No new package.
+
+## Home page background (branch `claude/hero-quality`)
+
+- The old pictures were made from 1344 px originals and stretched. Both were upscaled four times (Real-ESRGAN) and cut into a sky and a mountain; the clouds are new (FLUX.2 klein 4B, Apache 2.0). All of it ran locally, at no cost.
+- Layers move at different speeds on scroll, and clouds roll in at 0.3 s. Firefox gets the same movement from a small scroll listener.
+- Phones and normal screens load the smaller files; only screens with 1.4 or more pixels per point load the large ones.
+- Waiting: the owner's choice of a new light-mode sky.
