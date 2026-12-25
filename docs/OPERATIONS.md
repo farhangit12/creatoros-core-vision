@@ -207,7 +207,7 @@ Paid plans are off (`CHECKOUT_ENABLED` in `src/lib/credits.ts`). Before turning 
 ## Checks on every change
 
 - `npm run check:size`: JavaScript and CSS budgets. Run after a build.
-- `npm run check:a11y`: opens 27 pages, dark on desktop and light on a phone, and checks WCAG 2.2 AA with
+- `npm run check:a11y`: opens 26 pages, dark on desktop and light on a phone, and checks WCAG 2.2 AA with
   axe-core. Needs a local Postgres. Open dialogs, keyboard use and screen readers are not covered.
 - `src/lib/ai/prompts.eval.test.ts`: fails when a prompt changes. Read the difference, try it on the real
   model, then accept it with `npx vitest run -u`.

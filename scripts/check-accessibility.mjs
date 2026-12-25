@@ -41,7 +41,6 @@ const APP_PAGES = [
   "/agents",
   "/ai-usage",
   "/billing",
-  "/notifications",
   "/profile",
   "/settings",
 ];

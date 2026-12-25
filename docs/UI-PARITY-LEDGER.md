@@ -384,4 +384,4 @@ Total items: 546.
 - **Name:** every "CreatorOS" on screen became "Cognition AI". The mark is the same.
 - **Agents:** steps show plain sentences instead of raw data; the answer is shown once.
 - **Studios:** "You're in line" appears only when the AI is really busy.
-- No button or feature was removed.
+- **Removed with the owner's yes:** the empty Notifications and Upcoming pages. Nothing linked to them.

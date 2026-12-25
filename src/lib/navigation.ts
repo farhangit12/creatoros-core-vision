@@ -60,10 +60,7 @@ export const panelFooter: readonly NavItem[] = [
 const labels = new Map<string, string>(
   [...launcherItems, ...panelGroups.flat(), ...panelFooter]
     .map((item): [string, string] => [item.to, item.label])
-    .concat([
-      ["/profile", "Profile"],
-      ["/notifications", "Notifications"],
-    ]),
+    .concat([["/profile", "Profile"]]),
 );
 
 /** Page name for the phone top bar. Pages inside a section use the section's name. */

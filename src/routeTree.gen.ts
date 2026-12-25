@@ -33,7 +33,6 @@ import { Route as AppFilesRouteImport } from './routes/_app.files'
 import { Route as AppImageStudioRouteImport } from './routes/_app.image-studio'
 import { Route as AppKnowledgeBaseRouteImport } from './routes/_app.knowledge-base'
 import { Route as AppLibraryRouteImport } from './routes/_app.library'
-import { Route as AppNotificationsRouteImport } from './routes/_app.notifications'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppProjectsRouteImport } from './routes/_app.projects'
 import { Route as AppRepurposeRouteImport } from './routes/_app.repurpose'
@@ -41,7 +40,6 @@ import { Route as AppScriptStudioRouteImport } from './routes/_app.script-studio
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
 import { Route as AppThumbnailStudioRouteImport } from './routes/_app.thumbnail-studio'
-import { Route as AppUpcomingRouteImport } from './routes/_app.upcoming'
 import { Route as AppVideoStudioRouteImport } from './routes/_app.video-studio'
 import { Route as AppProjectsIndexRouteImport } from './routes/_app.projects.index'
 import { Route as AppProjectsProjectIdRouteImport } from './routes/_app.projects.$projectId'
@@ -165,11 +163,6 @@ const AppLibraryRoute = AppLibraryRouteImport.update({
   path: '/library',
   getParentRoute: () => AppRoute,
 } as any)
-const AppNotificationsRoute = AppNotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppProfileRoute = AppProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -203,11 +196,6 @@ const AppTemplatesRoute = AppTemplatesRouteImport.update({
 const AppThumbnailStudioRoute = AppThumbnailStudioRouteImport.update({
   id: '/thumbnail-studio',
   path: '/thumbnail-studio',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppUpcomingRoute = AppUpcomingRouteImport.update({
-  id: '/upcoming',
-  path: '/upcoming',
   getParentRoute: () => AppRoute,
 } as any)
 const AppVideoStudioRoute = AppVideoStudioRouteImport.update({
@@ -250,7 +238,6 @@ export interface FileRoutesByFullPath {
   '/image-studio': typeof AppImageStudioRoute
   '/knowledge-base': typeof AppKnowledgeBaseRoute
   '/library': typeof AppLibraryRoute
-  '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
   '/projects': typeof AppProjectsRouteWithChildren
   '/repurpose': typeof AppRepurposeRoute
@@ -258,7 +245,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
   '/thumbnail-studio': typeof AppThumbnailStudioRoute
-  '/upcoming': typeof AppUpcomingRoute
   '/video-studio': typeof AppVideoStudioRoute
   '/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/projects/': typeof AppProjectsIndexRoute
@@ -287,14 +273,12 @@ export interface FileRoutesByTo {
   '/image-studio': typeof AppImageStudioRoute
   '/knowledge-base': typeof AppKnowledgeBaseRoute
   '/library': typeof AppLibraryRoute
-  '/notifications': typeof AppNotificationsRoute
   '/profile': typeof AppProfileRoute
   '/repurpose': typeof AppRepurposeRoute
   '/script-studio': typeof AppScriptStudioRoute
   '/settings': typeof AppSettingsRoute
   '/templates': typeof AppTemplatesRoute
   '/thumbnail-studio': typeof AppThumbnailStudioRoute
-  '/upcoming': typeof AppUpcomingRoute
   '/video-studio': typeof AppVideoStudioRoute
   '/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/projects': typeof AppProjectsIndexRoute
@@ -325,7 +309,6 @@ export interface FileRoutesById {
   '/_app/image-studio': typeof AppImageStudioRoute
   '/_app/knowledge-base': typeof AppKnowledgeBaseRoute
   '/_app/library': typeof AppLibraryRoute
-  '/_app/notifications': typeof AppNotificationsRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/projects': typeof AppProjectsRouteWithChildren
   '/_app/repurpose': typeof AppRepurposeRoute
@@ -333,7 +316,6 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/thumbnail-studio': typeof AppThumbnailStudioRoute
-  '/_app/upcoming': typeof AppUpcomingRoute
   '/_app/video-studio': typeof AppVideoStudioRoute
   '/_app/projects/$projectId': typeof AppProjectsProjectIdRoute
   '/_app/projects/': typeof AppProjectsIndexRoute
@@ -364,7 +346,6 @@ export interface FileRouteTypes {
     | '/image-studio'
     | '/knowledge-base'
     | '/library'
-    | '/notifications'
     | '/profile'
     | '/projects'
     | '/repurpose'
@@ -372,7 +353,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/templates'
     | '/thumbnail-studio'
-    | '/upcoming'
     | '/video-studio'
     | '/projects/$projectId'
     | '/projects/'
@@ -401,14 +381,12 @@ export interface FileRouteTypes {
     | '/image-studio'
     | '/knowledge-base'
     | '/library'
-    | '/notifications'
     | '/profile'
     | '/repurpose'
     | '/script-studio'
     | '/settings'
     | '/templates'
     | '/thumbnail-studio'
-    | '/upcoming'
     | '/video-studio'
     | '/projects/$projectId'
     | '/projects'
@@ -438,7 +416,6 @@ export interface FileRouteTypes {
     | '/_app/image-studio'
     | '/_app/knowledge-base'
     | '/_app/library'
-    | '/_app/notifications'
     | '/_app/profile'
     | '/_app/projects'
     | '/_app/repurpose'
@@ -446,7 +423,6 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/templates'
     | '/_app/thumbnail-studio'
-    | '/_app/upcoming'
     | '/_app/video-studio'
     | '/_app/projects/$projectId'
     | '/_app/projects/'
@@ -635,13 +611,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLibraryRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/notifications': {
-      id: '/_app/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof AppNotificationsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/profile': {
       id: '/_app/profile'
       path: '/profile'
@@ -689,13 +658,6 @@ declare module '@tanstack/react-router' {
       path: '/thumbnail-studio'
       fullPath: '/thumbnail-studio'
       preLoaderRoute: typeof AppThumbnailStudioRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/upcoming': {
-      id: '/_app/upcoming'
-      path: '/upcoming'
-      fullPath: '/upcoming'
-      preLoaderRoute: typeof AppUpcomingRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/video-studio': {
@@ -751,7 +713,6 @@ interface AppRouteChildren {
   AppImageStudioRoute: typeof AppImageStudioRoute
   AppKnowledgeBaseRoute: typeof AppKnowledgeBaseRoute
   AppLibraryRoute: typeof AppLibraryRoute
-  AppNotificationsRoute: typeof AppNotificationsRoute
   AppProfileRoute: typeof AppProfileRoute
   AppProjectsRoute: typeof AppProjectsRouteWithChildren
   AppRepurposeRoute: typeof AppRepurposeRoute
@@ -759,7 +720,6 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppThumbnailStudioRoute: typeof AppThumbnailStudioRoute
-  AppUpcomingRoute: typeof AppUpcomingRoute
   AppVideoStudioRoute: typeof AppVideoStudioRoute
 }
 
@@ -778,7 +738,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppImageStudioRoute: AppImageStudioRoute,
   AppKnowledgeBaseRoute: AppKnowledgeBaseRoute,
   AppLibraryRoute: AppLibraryRoute,
-  AppNotificationsRoute: AppNotificationsRoute,
   AppProfileRoute: AppProfileRoute,
   AppProjectsRoute: AppProjectsRouteWithChildren,
   AppRepurposeRoute: AppRepurposeRoute,
@@ -786,7 +745,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppTemplatesRoute: AppTemplatesRoute,
   AppThumbnailStudioRoute: AppThumbnailStudioRoute,
-  AppUpcomingRoute: AppUpcomingRoute,
   AppVideoStudioRoute: AppVideoStudioRoute,
 }
 

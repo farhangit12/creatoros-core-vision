@@ -30,7 +30,7 @@ TanStack Start (React) + Vite · Nitro preset `vercel` (Node runtime) · better-
 
 ## Locked scope (carried over from the previous CLAUDE.md)
 
-The nav (`src/lib/navigation.ts`) intentionally excludes Video Studio, Repurpose, Templates, Brand Kit, Automation, a standalone Notifications page and a standalone Upcoming page; their routes show "Not available yet". README/AGENTS-style module lists are stale — do not re-add these from them. AI Memory, Knowledge Base and Agents are in scope (owner-approved 2026-12-13). Billing is an Account-group destination (Free/Pro/Scale). Notifications live as a topbar dropdown. Home (`/dashboard`) is only a greeting, the command bar and shortcuts; numbers and recent work are in Analytics (owner, 2026-12-24). The redesign may _surface_ unbuilt modules as muted "Soon" items but must not fake them.
+The nav (`src/lib/navigation.ts`) intentionally excludes Video Studio, Repurpose, Templates, Brand Kit, and Automation; their routes show "Not available yet". README/AGENTS-style module lists are stale — do not re-add these from them. AI Memory, Knowledge Base and Agents are in scope (owner-approved 2026-12-13). Billing is an Account-group destination (Free/Pro/Scale). Notifications live as a topbar dropdown. Home (`/dashboard`) is only a greeting, the command bar and shortcuts; numbers and recent work are in Analytics (owner, 2026-12-24). The redesign may _surface_ unbuilt modules as muted "Soon" items but must not fake them.
 
 ## Commands
 
@@ -47,7 +47,7 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 ## Current state (as of 2026-12-25; from `docs/BUILD-HISTORY.md`, not re-verified end to end)
 
 - **Working:** landing, auth (Google; email/password for existing accounts only until there is a sending domain, see `src/lib/email-delivery.ts`; TOTP 2FA), Home, Analytics, Chat (streaming, real Stop), Script / Image / Thumbnail Studio, Library, Files, Content Planner, Projects, AI Memory, Knowledge Base, Agents, AI Usage, Billing (credit ledger, Polar), Settings (incl. data export), Profile, feedback + `/help`, CSP/security headers, audit log, structured logger + Sentry, DB-backed rate limits, `/api/health`.
-- **"Not available yet" placeholders:** Video Studio, Templates, Repurpose, Brand Kit, Automation, Upcoming, Notifications page.
+- **"Not available yet" placeholders:** Video Studio, Templates, Repurpose, Brand Kit, Automation.
 - **Tests:** unit tests (`npm test`), database tests (`npm run test:db`), page-size and accessibility checks. All run in CI.
 - **Not confirmed live:** real embeddings, streaming on Vercel, data export, shared rate limit, agent runs, Google login on better-auth 1.7.30.
 - **Name:** Cognition AI since 2026-12-25 (before: CreatorOS). Browser storage keys, storage folders, the repository and the live address keep the old name on purpose.
@@ -57,4 +57,3 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 
 1. Owner to confirm `POLAR_SERVER` is not `production` in Vercel; re-decide hosting before taking real payments.
 2. Owner chores I cannot do: delete old remote branches; enable branch protection, secret scanning, Dependabot alerts; confirm a Neon backup; archive `creatoros-ai`; Resend sending domain (free plan needs a verified domain for real delivery).
-3. Needs the owner's yes to delete: the unlinked `/notifications` and `/upcoming` routes, and the handover notes in `docs/HANDOVER.md`.

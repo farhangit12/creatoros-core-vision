@@ -884,3 +884,5 @@ The product is now called **Cognition AI**. The mark, the live address, the repo
 - The landing and Help pages promised publishing, research and brand-consistent pictures, which the app doesn't do.
 
 **Not merged from Dependabot:** pull request 50 fails to install (TypeScript 7 against typescript-eslint 8) and mixes in several major versions.
+
+**Removed with the owner's yes:** the empty Notifications and Upcoming pages, and the old buyer handover notes (`docs/HANDOVER.md`).

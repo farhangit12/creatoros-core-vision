@@ -9,7 +9,7 @@ rules the project owner enforced on **every** task.
 This doc captures those rules — the why behind each, and concrete things
 each one caught or prevented — so whoever maintains the codebase next keeps
 the same guardrails. It's a companion to `docs/OPERATIONS.md` (day-to-day
-running) and `docs/HANDOVER.md` (account transfer), and to the build log
+running) and to the build log
 (the ordered list of what was shipped).
 
 ---
