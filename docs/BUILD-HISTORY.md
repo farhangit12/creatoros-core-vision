@@ -911,3 +911,10 @@ The full table is in `docs/LEGAL.md`.
 - **Picture requests** are read by a second AI, in any language, before the picture is made. The word list stays as the backup.
 - **Downloaded scripts and chats** end with a line that says AI wrote them.
 - **Lighter:** the browser error reporter loads only the parts we use (`@sentry/browser` instead of `@sentry/react`), which took about 7 KB off every page. The total stays under its limit with all of the above.
+
+## Clean-up (branch `claude/tidy-up`, 2026-12-26)
+
+- **Removed docs:** `FRONTEND-HANDOFF.md` (the plan for the redesign, long built) and `HOW-THIS-WAS-BUILT.md` (a story for a handover that did not happen; its rules are in `RULES.md`).
+- **Removed code:** parts of the interface kit and exports nothing used, unused imports, the `build:dev` script, and the direct `@tanstack/router-plugin` dependency (React Start brings the right version itself; the double entry once broke a deploy). The type check now refuses unused code.
+- **Corrected:** "Est. cost" on AI usage used the prices of a retired model and showed too much; older rows keep the old figure. `robots.txt` let Google, Bing and others past the list of private pages.
+- **Dependabot** no longer mixes in major versions, which kept its monthly pull request red.

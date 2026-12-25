@@ -1,23 +1,9 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
 Allow: /
 
 # Session-gated app pages -- require auth, have no indexable content for a
 # crawler that isn't signed in, and would otherwise waste crawl budget or
-# show up as thin/duplicate results. Keep this list in sync with
-# src/lib/navigation.ts's live routes plus the routes it intentionally
-# leaves unlinked (see CLAUDE.md's Locked V1 Scope).
+# show up as thin/duplicate results. Keep in step with the pages in src/routes/_app.*.
 Disallow: /dashboard
 Disallow: /chat
 Disallow: /script-studio
@@ -38,6 +24,7 @@ Disallow: /repurpose
 Disallow: /knowledge-base
 Disallow: /analytics
 Disallow: /ai-memory
+Disallow: /agents
 Disallow: /video-studio
 Disallow: /api/
 

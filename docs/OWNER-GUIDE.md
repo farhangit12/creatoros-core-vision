@@ -152,8 +152,9 @@ A red cross means it would break something. Close the pull request and get help.
 ## Still to set up
 
 - [x] Backups: running every day since 2026-12-25 in `creatoros-backups`. Keep the backup password safe: without it no backup opens.
-- [ ] Neon: maximum compute 0.25.
-- [ ] Vercel: `POLAR_SERVER` is not `production`, and `SUPPORT_EMAIL` is your inbox, where the limit warnings go.
+- [x] Neon: compute from 0.25 to 1 (set 2026-12-25). Go to 0.25 only if the month's hours pass 80 of 100.
+- [x] Vercel: `POLAR_SERVER` set to `sandbox` (2026-12-25).
+- [ ] Vercel: `SUPPORT_EMAIL` is your inbox, where the limit warnings go. The value is hidden; if unsure, set it again and redeploy.
 - [ ] Accept the services' data processing terms (`docs/LEGAL.md`).
 - [ ] Later: Turnstile keys against bots, and an own domain for emails.
 

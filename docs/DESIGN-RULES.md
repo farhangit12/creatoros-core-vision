@@ -114,6 +114,7 @@ Used only where it helps the person; every motion respects reduced motion and lo
 - It only opens places. It never changes or deletes anything. Undo returns to the previous page.
 - Its soft light shows only while it has focus.
 - **A sentence sets up the studio.** "Write a 10 min YouTube script about night trains in a friendly tone" opens Script Studio with topic, platform, length and tone filled in (`src/lib/brief.ts`: on the device, free). Nothing is generated until the person presses the button.
+- **What goes where:** the left panel holds what changes how you view or set up the page (navigation, filters, settings, actions). The workspace holds what you make or read.
 - **The page reorganises, it doesn't reload.** The chosen icon grows into the workspace and shrinks back into its icon; the left panel's content swaps in the same moment. Frame and content change together (`useShownPath`), clicks pass through, 320 ms at most, and pages are fetched ahead so there is nothing to wait for.
 
 ## 7. Mascot

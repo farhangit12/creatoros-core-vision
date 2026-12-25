@@ -1,17 +1,11 @@
 # Operations Runbook
 
-Practical, repeatable steps for deploying, verifying, and recovering this
-app — written down so they don't only live in one person's head or in
-CLAUDE.md's session-by-session narrative. This doc is the answer to the
-readiness audit's "deployment process documented", "production smoke test
-defined", "migration/rollback procedures documented", "RPO/RTO defined",
-and "backup restore procedure documented" items.
+Steps for deploying, checking and recovering this app. For the owner, in plain words: `OWNER-GUIDE.md`.
 
 ## Deployment
 
 1. `npx tsc --noEmit` — must be 0 errors.
-2. `npm run build` — must complete cleanly; produces `.output/server` and
-   `.output/public`.
+2. `npm run build` — must complete cleanly; writes to `.vercel/output`.
 3. Review `git status`/`git diff` — confirm the change is scoped to what was
    intended, no secret values in the diff.
 4. Merge to `main` via PR -- Vercel builds and deploys `main` automatically
@@ -35,9 +29,8 @@ Run `node scripts/smoke-test.mjs` with `BASE_URL` set to the target:
 BASE_URL=https://creatoros-core-vision.vercel.app node scripts/smoke-test.mjs
 ```
 
-Checks `/`, `/login`, `/privacy`, `/api/health`, and
-`/api/auth/get-session` each return their expected status code. Exits
-non-zero on any failure, so it's CI/script-friendly.
+Checks the public pages, the health address, sign-in and the security headers (14 checks). It exits with an
+error if any fails.
 
 ## Uptime monitoring
 
