@@ -10,6 +10,17 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Must match what @polar-sh/better-auth asks for, or the install fails. Raise it by hand with that package.
+      - dependency-name: "@polar-sh/sdk"
+        update-types: ["version-update:semver-minor"]
+      # React 19.3 adds about 9 KB to every page and breaks the size limit (tried 2026-12-25).
+      - dependency-name: "react"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-minor"]
+      # 0.5 warns about 75 places that work fine.
+      - dependency-name: "eslint-plugin-react-refresh"
+        update-types: ["version-update:semver-minor"]
     groups:
       npm-dependencies:
         patterns:
