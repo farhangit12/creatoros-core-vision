@@ -14,10 +14,15 @@ const inUse = [
 export function ModelsButton() {
   return (
     <Popover>
-      <PopoverTrigger className="pointer-events-auto flex h-11 cursor-pointer items-center gap-1.5 self-start rounded-full bg-black/45 px-5 text-[14px] font-medium text-white transition-colors hover:bg-black/60 data-[state=open]:bg-black/60 [@media(max-height:559px)]:hidden">
+      <PopoverTrigger className="pointer-events-auto flex h-11 cursor-pointer items-center gap-1.5 self-start rounded-full bg-black/45 px-5 text-[14px] font-medium text-white transition-colors hover:bg-black/60 data-[state=open]:bg-black/60">
         Free models <ChevronDown className="size-4" aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label="AI models" className="w-[320px] p-5">
+      <PopoverContent
+        align="start"
+        collisionPadding={8}
+        aria-label="AI models"
+        className="max-h-[var(--radix-popover-content-available-height)] w-[320px] overflow-y-auto p-5"
+      >
         <h2 className="text-[14px] font-medium text-foreground">In use now</h2>
         <ul className="mt-3 space-y-3">
           {inUse.map((m) => (
