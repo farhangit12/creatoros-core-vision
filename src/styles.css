@@ -328,8 +328,7 @@ body:has(.soft) :is([role="dialog"], [role="alertdialog"], [role="listbox"]) {
     opacity: 1;
     transform: none;
   }
-  html[data-lite] .float,
-  html[data-lite] .scene-cloud::before {
+  html[data-lite] .float {
     animation: none;
   }
 }
@@ -452,14 +451,10 @@ body:has(.soft) :is([role="dialog"], [role="alertdialog"], [role="listbox"]) {
 :root {
   --sky: url("/hero/sky-night.avif");
   --ground: url("/hero/ground-night.avif");
-  --cloud-a: url("/hero/cloud-a-night.avif");
-  --cloud-b: url("/hero/cloud-b-night.avif");
 }
 .light {
   --sky: url("/hero/sky-day.avif");
   --ground: url("/hero/ground-day.avif");
-  --cloud-a: url("/hero/cloud-a-day.avif");
-  --cloud-b: url("/hero/cloud-b-day.avif");
 }
 @media (min-width: 768px) and (min-resolution: 1.4dppx) {
   :root {
@@ -559,11 +554,14 @@ p button.text-accent-brand {
 }
 
 /*
- * Landing hero, "the glass peak". Sky, mountain and clouds are separate layers
- * behind the page. Scrolling moves them at different speeds, far ones least, so
- * the page has depth. The mountain reaches below the screen, so it never ends.
+ * Landing hero, "the glass peak". Sky and mountain are separate layers behind
+ * the page. Scrolling lifts the mountain faster than the sky, so the page has
+ * depth. The mountain reaches below the screen, so it never ends.
  */
 .scene {
+  --w: max(126vw, 224svh, 1434px);
+  /* The peak is 26% of the picture's width down: never lower than this on wide screens. */
+  --lift: min(0px, 62svh - var(--w) * 0.2565);
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -580,12 +578,13 @@ p button.text-accent-brand {
 .scene-ground {
   top: 0;
   left: 50%;
-  width: max(126vw, 224svh, 1434px);
+  width: var(--w);
   aspect-ratio: 16 / 9;
-  margin-left: calc(max(126vw, 224svh, 1434px) * -0.504);
+  margin-left: calc(var(--w) * -0.504);
   background: var(--sky) center / 100% 100%;
 }
 .scene-ground {
+  top: var(--lift);
   background-image: var(--ground);
 }
 .scene-shade {
@@ -597,27 +596,6 @@ p button.text-accent-brand {
     radial-gradient(46% 40% at 50% 34%, rgb(44 58 120 / 0.5), transparent),
     linear-gradient(rgb(44 58 118 / 0.45), rgb(48 63 126 / 0.6) 24rem, transparent 37rem);
 }
-.scene-cloud {
-  bottom: -14svh;
-  left: -20vw;
-  width: max(82vw, 860px);
-  aspect-ratio: 13 / 4;
-}
-.scene-cloud::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--cloud-a) center / 100% 100%;
-}
-.scene-cloud-b {
-  left: auto;
-  right: -24vw;
-  width: max(92vw, 980px);
-  aspect-ratio: 29 / 6;
-}
-.scene-cloud-b::before {
-  background-image: var(--cloud-b);
-}
 @media (max-width: 767px) {
   .scene-sky,
   .scene-ground {
@@ -625,9 +603,6 @@ p button.text-accent-brand {
     height: max(118svh, 730px);
     aspect-ratio: 4 / 5;
     margin-left: calc(max(118svh, 730px) * -0.4);
-  }
-  .scene-cloud {
-    width: 720px;
   }
 }
 
@@ -695,48 +670,12 @@ p button.text-accent-brand {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* The clouds roll in from both sides just after the page opens, once, then drift. */
-  @keyframes roll-in {
-    from {
-      transform: translate(-38%, 14%) scale(1.25);
-      opacity: 0;
-    }
-  }
-  @keyframes roll-in-b {
-    from {
-      transform: translate(38%, 18%) scale(1.25);
-      opacity: 0;
-    }
-  }
-  @keyframes drift {
-    to {
-      transform: translateX(7%);
-    }
-  }
-  .scene-cloud {
-    animation: roll-in 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards;
-  }
-  .scene-cloud-b {
-    animation-name: roll-in-b;
-    animation-duration: 2.8s;
-  }
-  .scene-cloud::before {
-    animation: drift 50s ease-in-out infinite alternate;
-  }
-  .scene-cloud-b::before {
-    animation-direction: alternate-reverse;
-  }
   .scene {
     --rise: -7svh;
   }
+  /* Up to the bottom edge of the picture, so the slopes fill both sides of the page. */
   .scene-ground {
-    --rise: -24svh;
-  }
-  .scene-cloud {
-    --rise: -46svh;
-  }
-  .scene-cloud-b {
-    --rise: -38svh;
+    --rise: calc(101svh - var(--w) * 0.5625 - var(--lift));
   }
   @media (max-width: 767px) {
     .scene-ground {
@@ -753,15 +692,6 @@ p button.text-accent-brand {
     .scene-ground {
       animation: rise linear both;
       animation-timeline: scroll(root);
-    }
-    .scene-cloud {
-      animation:
-        roll-in 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.3s backwards,
-        rise linear both;
-      animation-timeline: auto, scroll(root);
-    }
-    .scene-cloud-b {
-      animation-name: roll-in-b, rise;
     }
   }
   /* Firefox has no scroll timelines yet: the page sets --scrolled (0 to 1). */
