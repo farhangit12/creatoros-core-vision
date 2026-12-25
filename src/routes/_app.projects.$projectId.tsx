@@ -89,6 +89,7 @@ import {
   formatFileSize,
 } from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import type { ScriptOption } from "@/lib/ai/types";
 
 export const Route = createFileRoute("/_app/projects/$projectId")({
@@ -554,7 +555,8 @@ function ProjectDetailPage() {
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  async function uploadProjectFile(file: File) {
+  async function uploadProjectFile(picked: File) {
+    const file = await shrinkPhoto(picked);
     const classification = classifyMimeType(file.type);
     if (!classification) {
       toast.error(`"${file.name}" isn't a supported file type.`);

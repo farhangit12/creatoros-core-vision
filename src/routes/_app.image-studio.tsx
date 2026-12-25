@@ -77,7 +77,8 @@ import {
 } from "@/lib/credits";
 import type { ImageQuality } from "@/lib/ai/image-size";
 import { hasFeature } from "@/lib/plan-features";
-import { useBrief } from "@/components/app/use-brief";
+import { useBrief, useOpensWithOther } from "@/components/app/use-brief";
+import { useDraft } from "@/components/app/use-draft";
 import { PaidFeature } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
@@ -127,7 +128,7 @@ function ImageStudioPage() {
   // downgrade.
   const [count, setCount] = useState<(typeof counts)[number]>(1);
 
-  const [quality, setQuality] = useState<ImageQuality>("full");
+  const [quality, setQuality] = useState<ImageQuality>("draft");
   // Whether the pictures on screen are drafts, whatever the option says now.
   const [showingDrafts, setShowingDrafts] = useState(false);
 
@@ -157,6 +158,7 @@ function ImageStudioPage() {
   const [editLoading, setEditLoading] = useState(false);
 
   const search = Route.useSearch();
+  const opensWithOther = useOpensWithOther();
   const getGenerationFn = useServerFn(getGeneration);
 
   const getCreditBalanceFn = useServerFn(getCreditBalance);
@@ -318,6 +320,20 @@ function ImageStudioPage() {
     if (!shapes.includes(ratio)) changeRatio(shapes[0] ?? ratio);
   }
 
+  useDraft(
+    "image",
+    prompt.trim() || overlayText.trim() ? { prompt, overlayText, id, ratio, useCase, style } : null,
+    (kept) => {
+      setPrompt(kept.prompt);
+      setOverlayText(kept.overlayText);
+      setId(kept.id);
+      changeRatio(kept.ratio);
+      setUseCase(kept.useCase);
+      setStyle(kept.style);
+    },
+    opensWithOther,
+  );
+
   useBrief("/image-studio", (brief) => {
     if (brief.platform) changePlatform(brief.platform);
     setPrompt(brief.topic);
@@ -446,7 +462,7 @@ function ImageStudioPage() {
             }
           >
             <ChipGroup
-              options={["Full size", "Draft"]}
+              options={["Draft", "Full size"]}
               value={quality === "draft" ? "Draft" : "Full size"}
               onChange={(v) => setQuality(v === "Draft" ? "draft" : "full")}
             />

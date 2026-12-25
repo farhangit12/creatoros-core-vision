@@ -2,6 +2,7 @@ import { redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { auth } from "@/lib/auth";
+import { returnPath } from "@/lib/return-path";
 
 export const getCurrentSession = createServerFn({ method: "GET" }).handler(async () => {
   return auth.api.getSession({ headers: getRequest().headers });
@@ -29,7 +30,7 @@ export async function currentUser(): Promise<SessionUser | null> {
 }
 
 /** For /login and /signup: a user who is already signed in goes straight to the app. */
-export async function redirectIfSignedIn() {
+export async function redirectIfSignedIn({ search }: { search: { next?: string | undefined } }) {
   rememberUser(null);
   let signedIn = false;
   try {
@@ -37,5 +38,5 @@ export async function redirectIfSignedIn() {
   } catch {
     // If the session lookup fails, still show the form rather than breaking sign-in.
   }
-  if (signedIn) throw redirect({ to: "/dashboard" });
+  if (signedIn) throw redirect({ href: returnPath(search.next) });
 }

@@ -1,6 +1,6 @@
 import { and, eq, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { aiConversations, aiGenerations, auditLog } from "@/db/schema";
+import { aiAssets, aiConversations, aiGenerations, auditLog } from "@/db/schema";
 import type { ImageOperation, TextOperation } from "@/lib/ai/operations";
 import { resolveOperation } from "@/lib/ai/registry";
 import type { GenerationRecord } from "@/lib/ai/types";
@@ -112,4 +112,18 @@ export async function deleteGenerations(userId: string, which: SQL | undefined):
     }
     return rows.length;
   });
+}
+
+export async function loadOwnedAsset(
+  userId: string,
+  assetId: string,
+): Promise<typeof aiAssets.$inferSelect> {
+  const [asset] = await db
+    .select()
+    .from(aiAssets)
+    .where(and(eq(aiAssets.id, assetId), eq(aiAssets.userId, userId)));
+  if (!asset) {
+    throw new UserError("Source asset not found.");
+  }
+  return asset;
 }

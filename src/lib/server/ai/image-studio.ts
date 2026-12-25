@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
   assertOwnedConversation,
+  loadOwnedAsset,
   recordFailedGeneration,
   toDbGeneration,
   toSerializableGeneration,
@@ -8,7 +9,6 @@ import {
 import { UserError } from "@/lib/errors";
 import { requireUserId } from "@/lib/server/require-user";
 import { assertStorageSpace } from "@/lib/server/free-limits";
-import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { aiAssets, aiGenerations } from "@/db/schema";
@@ -25,20 +25,6 @@ import { BatchLimitExceededError, FeatureNotAvailableError, hasFeature } from "@
 import { assertNotDuplicateSubmission } from "@/lib/server/ai/idempotency";
 import type { ImageAsset } from "@/lib/ai/types";
 import { enforceAiRateLimit } from "@/lib/server/rate-limit";
-
-async function loadOwnedAsset(
-  userId: string,
-  assetId: string,
-): Promise<typeof aiAssets.$inferSelect> {
-  const [asset] = await db
-    .select()
-    .from(aiAssets)
-    .where(and(eq(aiAssets.id, assetId), eq(aiAssets.userId, userId)));
-  if (!asset) {
-    throw new UserError("Source asset not found.");
-  }
-  return asset;
-}
 
 async function persistImageAssets(
   userId: string,

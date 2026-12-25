@@ -2,12 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AlertCircle, Loader2, MailCheck } from "lucide-react";
 import { AuthLayout } from "@/components/auth/auth-layout";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCaptcha } from "@/components/auth/use-captcha";
 import { authClient } from "@/lib/auth-client";
 import { canonicalLinks } from "@/lib/canonical";
+import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
@@ -25,8 +27,33 @@ export const Route = createFileRoute("/forgot-password")({
     ],
     links: canonicalLinks("/forgot-password"),
   }),
-  component: ForgotPasswordPage,
+  component: EMAIL_DELIVERY_ENABLED ? ForgotPasswordPage : NoResetPage,
 });
+
+/** While the app can't send reset links: what works instead. */
+function NoResetPage() {
+  return (
+    <AuthLayout
+      title="Forgot your password?"
+      subtitle="We can't send reset emails yet. Google opens the same account."
+      footer={
+        <Link to="/login" className="text-accent-brand hover:underline">
+          Back to sign in
+        </Link>
+      }
+    >
+      <GoogleAuthButton />
+      <p className="mt-5 text-[13px] leading-relaxed text-text-muted">
+        Choose the Google account with the email address you signed up with. Everything you made is
+        there. If that address isn't a Google account, write to us from the{" "}
+        <Link to="/help" className="text-accent-brand hover:underline">
+          Help page
+        </Link>
+        .
+      </p>
+    </AuthLayout>
+  );
+}
 
 function ForgotPasswordPage() {
   const [state, setState] = useState<"idle" | "loading" | "sent">("idle");

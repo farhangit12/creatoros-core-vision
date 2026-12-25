@@ -6,6 +6,7 @@ import { SidebarNav } from "@/components/app/app-sidebar";
 import { Topbar } from "@/components/app/topbar";
 import { PANEL_PAGES, PagePanelContext } from "@/components/app/page-panel";
 import { CommandBar } from "@/components/app/command-bar";
+import { SignedOutDialog } from "@/components/app/signed-out-dialog";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -13,6 +14,7 @@ import { getUserSettings } from "@/lib/server/settings";
 import { hasPreferencesConsent } from "@/lib/cookie-consent";
 import { launcherItems, panelFooter, panelGroups } from "@/lib/navigation";
 import { useShownPath } from "@/lib/shown-path";
+import { onSignedOut } from "@/lib/signed-out";
 import { cn } from "@/lib/utils";
 import { useAccountTheme } from "@/lib/use-theme";
 
@@ -28,6 +30,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isHome = pathname === "/dashboard";
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
+  useEffect(() => onSignedOut(() => setSignedOut(true)), []);
   const pagePanel = useMemo(
     () => ({ slot, collapsed, open: panelOpen, setOpen: setPanelOpen }),
     [slot, collapsed, panelOpen],
@@ -154,7 +158,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         home={isHome}
         shortcutEnabled={settings?.keyboardFirstMode ?? true}
       />
-      <Toaster position="top-right" offset={{ top: 76 }} />
+      <SignedOutDialog open={signedOut} onClose={() => setSignedOut(false)} />
+      {/* The window already says it: no error messages next to it. */}
+      {signedOut ? null : <Toaster position="top-right" offset={{ top: 76 }} />}
     </TooltipProvider>
   );
 }

@@ -10,6 +10,7 @@ import type { TextOperation } from "./operations";
 import { DAILY_AI_LIMIT_MESSAGE, UserError } from "@/lib/errors";
 import { isDailyLimitMessage } from "@/lib/server/free-limits";
 import { logger } from "@/lib/server/logger";
+import { busyPause, waitInLine } from "./busy";
 
 /**
  * Server-side provider-selection layer on top of the existing TextProvider
@@ -182,6 +183,8 @@ export async function generateText(
   primaryModelOverride?: string,
   /** Streams text chunks (chat only). Once a chunk was delivered, a failure is NOT retried on the fallback (it would duplicate text). */
   onDelta?: (text: string) => void,
+  /** Called each time it waits for a busy AI before trying again. `false` fails at once instead. */
+  onBusy: (() => void) | false = () => {},
 ): Promise<RoutedTextResult> {
   let delivered = false;
   const trackedDelta = onDelta
@@ -197,33 +200,49 @@ export async function generateText(
   };
   const targets = [primary, ...(config.fallbacks ?? [])];
   const closed = targets.filter((target) => !isCircuitOpen(target, operation));
-  const failures: { target: Target; error: unknown }[] = [];
+  const startedAt = Date.now();
+  let failures: { target: Target; error: unknown }[] = [];
 
   // Every circuit open: still try the last one rather than refusing outright.
-  for (const target of closed.length > 0 ? closed : targets.slice(-1)) {
-    try {
-      const result = await generateWithTimeout(
-        getTextProviderById(target.provider),
-        { ...request, operation, model: target.model },
-        PROVIDER_TIMEOUT_MS,
-        `${target.provider}/${operation}`,
-        trackedDelta,
-      );
-      recordCircuitOutcome(target, operation, true);
-      return { result, ...target, fellBack: target !== primary };
-    } catch (error) {
-      // A user-initiated stop is not a provider failure: no fallback, no circuit penalty.
-      if (error instanceof GenerationCancelledError) throw error;
-      recordCircuitOutcome(target, operation, false);
-      if (delivered || (target === primary && !isRetryableProviderError(error))) throw error;
-      if (error instanceof ProviderHttpError && error.status === 404) {
-        logger.warn("AI model returned 404 (removed or no access); trying the next one", {
-          ...target,
-          operation,
-        });
+  let usable = closed.length > 0 ? closed : targets.slice(-1);
+  for (let round = 1; ; round++) {
+    failures = [];
+    for (const target of usable) {
+      try {
+        const result = await generateWithTimeout(
+          getTextProviderById(target.provider),
+          { ...request, operation, model: target.model },
+          PROVIDER_TIMEOUT_MS,
+          `${target.provider}/${operation}`,
+          trackedDelta,
+        );
+        recordCircuitOutcome(target, operation, true);
+        return { result, ...target, fellBack: target !== primary };
+      } catch (error) {
+        // A user-initiated stop is not a provider failure: no fallback, no circuit penalty.
+        if (error instanceof GenerationCancelledError) throw error;
+        recordCircuitOutcome(target, operation, false);
+        if (delivered || (target === primary && !isRetryableProviderError(error))) throw error;
+        if (error instanceof ProviderHttpError && error.status === 404) {
+          logger.warn("AI model returned 404 (removed or no access); trying the next one", {
+            ...target,
+            operation,
+          });
+        }
+        failures.push({ target, error });
       }
-      failures.push({ target, error });
     }
+    const pause = onBusy
+      ? busyPause(
+          failures.map(({ error }) => error),
+          round,
+          startedAt,
+        )
+      : null;
+    if (!onBusy || pause === null) break;
+    onBusy();
+    await waitInLine(pause, request.signal);
+    usable = targets;
   }
 
   if (failures.every(({ error }) => error instanceof Error && isDailyLimitMessage(error.message))) {

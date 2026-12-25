@@ -10,6 +10,8 @@ export type Platform = {
   contentTypes: string[];
   aspectRatios: string[];
   durations: string[];
+  /** The length to start with, for content types that don't suit the first one. */
+  usualDuration?: Record<string, string>;
   tone: string;
   hook: string;
   cta: string;
@@ -26,6 +28,7 @@ export const platforms: Platform[] = [
     contentTypes: ["Long-form", "Short", "Live", "Community post"],
     aspectRatios: ["16:9", "9:16"],
     durations: ["Under 60s", "3–5 min", "8–12 min", "20 min+"],
+    usualDuration: { "Long-form": "8–12 min", Live: "20 min+" },
     tone: "Conversational authority",
     hook: "First 8 seconds must state the payoff",
     cta: "Subscribe + watch next",
@@ -90,6 +93,9 @@ export const platforms: Platform[] = [
     recommendation: "Thread the script into 6 beats with one visual.",
   },
 ];
+
+export const startingDuration = (platform: Platform, contentType: string): string =>
+  platform.usualDuration?.[contentType] ?? platform.durations[0] ?? "";
 
 export const tones = [
   "Direct & Dry",

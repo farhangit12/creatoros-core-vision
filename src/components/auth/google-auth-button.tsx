@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { returnPath } from "@/lib/return-path";
 
 function GoogleGlyph() {
   return (
@@ -26,7 +27,14 @@ function GoogleGlyph() {
   );
 }
 
-export function GoogleAuthButton({ label = "Continue with Google" }: { label?: string }) {
+export function GoogleAuthButton({
+  label = "Continue with Google",
+  next,
+}: {
+  label?: string;
+  /** The page to open afterwards. */
+  next?: string | undefined;
+}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,7 +43,7 @@ export function GoogleAuthButton({ label = "Continue with Google" }: { label?: s
     setLoading(true);
     const { error: authError } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: "/dashboard",
+      callbackURL: returnPath(next),
     });
     if (authError) {
       setLoading(false);

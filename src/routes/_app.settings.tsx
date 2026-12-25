@@ -39,19 +39,15 @@ import {
 } from "@/lib/server/settings";
 import { exportMyData } from "@/lib/server/data-export";
 import { authClient, useSession } from "@/lib/auth-client";
+import { clearDrafts } from "@/lib/drafts";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { useTheme } from "@/lib/use-theme";
 
-const sections = [
-  "Account",
-  "Personalisation",
-  "Appearance",
-  "Notifications",
-  "Security",
-  "Preferences",
-] as const;
+const sections = ["Account", "Personalisation", "Appearance", "Security", "Preferences"] as const;
 
 const searchSchema = z.object({
-  section: z.enum(sections).optional(),
+  // An unknown or old section opens the first one.
+  section: z.enum(sections).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_app/settings")({
@@ -169,6 +165,7 @@ function DataExportRow() {
  * state across that gap rather than re-fetching it.
  */
 function TwoFactorSection() {
+  const hasPassword = useHasPassword();
   const { data: session, refetch } = useSession();
   const twoFactorEnabled = Boolean(
     session?.user && "twoFactorEnabled" in session.user && session.user.twoFactorEnabled,
@@ -264,6 +261,17 @@ function TwoFactorSection() {
       return null;
     }
   })();
+
+  // Setup asks for a password, and signing in with Google never asks for our code.
+  if (hasPassword === false && !twoFactorEnabled) {
+    return (
+      <Row
+        title="Two-factor authentication"
+        description="You sign in with Google, so Google protects your sign-in. Turn on 2-Step Verification in your Google account to add a second step."
+        control={null}
+      />
+    );
+  }
 
   return (
     <Row
@@ -581,7 +589,23 @@ function ActiveSessionsSection() {
   );
 }
 
+/** False for people who only ever signed in with Google. Undefined while loading. */
+function useHasPassword(): boolean | undefined {
+  const { data } = useQuery({
+    queryKey: ["sign-in-methods"],
+    queryFn: async () => {
+      const { data: accounts, error } = await authClient.listAccounts();
+      if (error) throw new Error(error.message);
+      return accounts.some((a) => a.providerId === "credential");
+    },
+  });
+  return data;
+}
+
 function DeleteAccountDialog() {
+  const hasPassword = useHasPassword();
+  // Without a password, the server only accepts a recent sign-in as proof.
+  const [signInFirst, setSignInFirst] = useState(false);
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmText, setConfirmText] = useState("");
@@ -593,12 +617,13 @@ function DeleteAccountDialog() {
     setPassword("");
     setConfirmText("");
     setError(null);
+    setSignInFirst(false);
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!password) {
+    if (hasPassword && !password) {
       setError("Enter your current password to confirm.");
       return;
     }
@@ -607,12 +632,17 @@ function DeleteAccountDialog() {
       return;
     }
     setSubmitting(true);
-    const { error: deleteError } = await authClient.deleteUser({ password });
+    const { error: deleteError } = await authClient.deleteUser(hasPassword ? { password } : {});
     setSubmitting(false);
+    if (deleteError?.code === "SESSION_EXPIRED") {
+      setSignInFirst(true);
+      return;
+    }
     if (deleteError) {
       setError(deleteError.message ?? "Couldn't delete your account. Try again.");
       return;
     }
+    clearDrafts();
     window.location.assign("/login");
   };
 
@@ -641,62 +671,78 @@ function DeleteAccountDialog() {
             record tied to it. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-4" onSubmit={submit} noValidate>
-          {error ? (
-            <div
-              role="alert"
-              className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
-            >
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" />
-              <span>{error}</span>
+        {signInFirst ? (
+          <div className="space-y-4">
+            <p className="text-[14px] leading-relaxed text-foreground">
+              To be sure it's you, sign in with Google once more. You'll come back here to finish.
+            </p>
+            <GoogleAuthButton next="/settings?section=Account" />
+          </div>
+        ) : (
+          <form className="space-y-4" onSubmit={submit} noValidate>
+            {error ? (
+              <div
+                role="alert"
+                className="flex gap-2.5 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2.5 text-[13px] leading-relaxed text-foreground"
+              >
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-danger" />
+                <span>{error}</span>
+              </div>
+            ) : null}
+            {hasPassword ? (
+              <div className="space-y-2">
+                <Label htmlFor="delete-password">Current password</Label>
+                <Input
+                  id="delete-password"
+                  type="password"
+                  autoComplete="current-password"
+                  className="h-10"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <Label htmlFor="delete-confirm">
+                Type <span className="font-mono">DELETE</span> to confirm
+              </Label>
+              <Input
+                id="delete-confirm"
+                className="h-10"
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+              />
             </div>
-          ) : null}
-          <div className="space-y-2">
-            <Label htmlFor="delete-password">Current password</Label>
-            <Input
-              id="delete-password"
-              type="password"
-              autoComplete="current-password"
-              className="h-10"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="delete-confirm">
-              Type <span className="font-mono">DELETE</span> to confirm
-            </Label>
-            <Input
-              id="delete-confirm"
-              className="h-10"
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setOpen(false)}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              disabled={submitting || !password || !confirmed}
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" /> Deleting…
-                </>
-              ) : (
-                "Delete my account"
-              )}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setOpen(false)}
+                disabled={submitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="destructive"
+                disabled={
+                  submitting ||
+                  !confirmed ||
+                  hasPassword === undefined ||
+                  (hasPassword && !password)
+                }
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" /> Deleting…
+                  </>
+                ) : (
+                  "Delete my account"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -723,10 +769,6 @@ function SettingsPage() {
   const isLoading = profileLoading || settingsLoading;
 
   const [displayName, setDisplayName] = useState("");
-  const [notifyProductUpdates, setNotifyProductUpdates] = useState(true);
-  const [notifyAiUpdates, setNotifyAiUpdates] = useState(true);
-  const [notifyCreditWarnings, setNotifyCreditWarnings] = useState(true);
-  const [notifyPlannerReminders, setNotifyPlannerReminders] = useState(true);
   const [defaultAiTone, setDefaultAiTone] = useState<string>(tones[0]!);
   const [keyboardFirstMode, setKeyboardFirstMode] = useState(true);
   const { theme, change: changeTheme } = useTheme();
@@ -734,10 +776,6 @@ function SettingsPage() {
   function syncFromServer() {
     if (profile) setDisplayName(profile.name);
     if (settings) {
-      setNotifyProductUpdates(settings.notifyProductUpdates);
-      setNotifyAiUpdates(settings.notifyAiUpdates);
-      setNotifyCreditWarnings(settings.notifyCreditWarnings);
-      setNotifyPlannerReminders(settings.notifyPlannerReminders);
       setDefaultAiTone(tones.includes(settings.defaultAiTone) ? settings.defaultAiTone : tones[0]!);
       setKeyboardFirstMode(settings.keyboardFirstMode);
     }
@@ -753,10 +791,6 @@ function SettingsPage() {
         updateUserProfileFn({ data: { name: displayName.trim() || undefined } }),
         updateUserSettingsFn({
           data: {
-            notifyProductUpdates,
-            notifyAiUpdates,
-            notifyCreditWarnings,
-            notifyPlannerReminders,
             defaultAiTone,
             keyboardFirstMode,
           },
@@ -893,62 +927,6 @@ function SettingsPage() {
                     })}
                   </div>
                 </div>
-              ) : null}
-
-              {section === "Notifications" ? (
-                <>
-                  <Row
-                    title="Product updates"
-                    description="New features, improvements and meaningful releases."
-                    control={
-                      <Switch
-                        aria-label="Product updates"
-                        checked={notifyProductUpdates}
-                        onCheckedChange={setNotifyProductUpdates}
-                      />
-                    }
-                  />
-                  <Row
-                    title="AI generation updates"
-                    description="Alerts when background scripts, frames and batch generations complete."
-                    control={
-                      <Switch
-                        aria-label="AI generation updates"
-                        checked={notifyAiUpdates}
-                        onCheckedChange={setNotifyAiUpdates}
-                      />
-                    }
-                  />
-                  <Row
-                    title="Credit warnings"
-                    description="Alert me when CreatorOS credit balance drops below threshold."
-                    control={
-                      <Switch
-                        aria-label="Credit warnings"
-                        checked={notifyCreditWarnings}
-                        onCheckedChange={setNotifyCreditWarnings}
-                      />
-                    }
-                  />
-                  <Row
-                    title="Planner/scheduling reminders"
-                    description="Upcoming publishing dates and content deadlines."
-                    control={
-                      <Switch
-                        aria-label="Planner/scheduling reminders"
-                        checked={notifyPlannerReminders}
-                        onCheckedChange={setNotifyPlannerReminders}
-                      />
-                    }
-                  />
-                  <Row
-                    title="Security/account alerts"
-                    description="Not available yet — no security alert emails are sent by CreatorOS today."
-                    control={
-                      <Switch aria-label="Security/account alerts" checked={false} disabled />
-                    }
-                  />
-                </>
               ) : null}
 
               {section === "Security" ? (

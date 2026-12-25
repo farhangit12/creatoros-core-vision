@@ -63,9 +63,10 @@ import {
 import { noteBackupModel } from "@/lib/backup-model";
 import { hasFeature } from "@/lib/plan-features";
 import { nearestDuration } from "@/lib/brief";
-import { useBrief } from "@/components/app/use-brief";
+import { useBrief, useOpensWithOther } from "@/components/app/use-brief";
 import { PaidFeature } from "@/components/app/paid-feature-gate";
-import { platforms } from "@/lib/creator-data";
+import { useDraft } from "@/components/app/use-draft";
+import { platforms, startingDuration, type PlatformId } from "@/lib/creator-data";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 import type { ScriptOption } from "@/lib/ai/types";
@@ -94,6 +95,18 @@ export const Route = createFileRoute("/_app/script-studio")({
 });
 
 type Section = { id: string; label: string; text: string };
+type ScriptDraft = {
+  topic: string;
+  audience: string;
+  platformId: PlatformId;
+  contentType: string;
+  duration: string;
+  language: string;
+  title: string;
+  scriptOptions: ScriptOption[];
+  selectedOption: string | null;
+  sections: Section[];
+};
 
 const aiActions = [
   { key: "rewrite", label: "Rewrite", icon: RefreshCw },
@@ -114,7 +127,9 @@ function ScriptStudioPage() {
 
   const [topic, setTopic] = useState("");
   const [contentType, setContentType] = useState<string>(platform.contentTypes[0] ?? "");
-  const [duration, setDuration] = useState<string>(platform.durations[0] ?? "");
+  const [duration, setDuration] = useState<string>(
+    startingDuration(platform, platform.contentTypes[0] ?? ""),
+  );
   const [audience, setAudience] = useState("");
   const [tone, setTone] = useState<string>(tones[0] ?? "");
   const [language, setLanguage] = useState<string>(languages[0] ?? "");
@@ -156,6 +171,7 @@ function ScriptStudioPage() {
 
   const navigate = useNavigate();
   const search = Route.useSearch();
+  const opensWithOther = useOpensWithOther();
   const getGenerationFn = useServerFn(getGeneration);
 
   useEffect(() => {
@@ -208,8 +224,51 @@ function ScriptStudioPage() {
   const handlePlatformChange = (id: typeof platformId) => {
     setPlatformId(id);
     const next = platforms.find((p) => p.id === id) ?? platform;
-    setContentType(next.contentTypes[0] ?? "");
-    setDuration(next.durations[0] ?? "");
+    const type = next.contentTypes[0] ?? "";
+    setContentType(type);
+    setDuration(startingDuration(next, type));
+  };
+
+  // What you typed, and the script itself with your edits.
+  useDraft<ScriptDraft>(
+    "script",
+    topic.trim() || audience.trim() || sections.length > 0
+      ? {
+          topic,
+          audience,
+          platformId,
+          contentType,
+          duration,
+          language,
+          title,
+          scriptOptions,
+          selectedOption,
+          sections,
+        }
+      : null,
+    (kept) => {
+      setTopic(kept.topic);
+      setAudience(kept.audience);
+      setPlatformId(kept.platformId);
+      setContentType(kept.contentType);
+      setDuration(kept.duration);
+      setLanguage(kept.language);
+      setTitle(kept.title);
+      setScriptOptions(kept.scriptOptions);
+      setHasGenerated(kept.scriptOptions.length > 0);
+      setSelectedOption(kept.selectedOption);
+      setSections(kept.sections);
+    },
+    opensWithOther,
+  );
+
+  const startNew = () => {
+    setTopic("");
+    setTitle("");
+    setScriptOptions([]);
+    setHasGenerated(false);
+    setSelectedOption(null);
+    setSections([]);
   };
 
   useBrief("/script-studio", (brief) => {
@@ -364,13 +423,25 @@ function ScriptStudioPage() {
     );
   }
 
+  const newScript = (
+    <Button variant="ghost" onClick={startNew}>
+      New script
+    </Button>
+  );
+
   return (
     <div className="space-y-8">
       <PagePanel title="Script options">
         <div className="space-y-5">
           <PlatformPicker value={platformId} onChange={handlePlatformChange} />
           <Field label="Content type">
-            <Select value={contentType} onValueChange={setContentType}>
+            <Select
+              value={contentType}
+              onValueChange={(type) => {
+                setContentType(type);
+                setDuration(startingDuration(platform, type));
+              }}
+            >
               <SelectTrigger aria-label="Content type">
                 <SelectValue />
               </SelectTrigger>
@@ -508,7 +579,7 @@ function ScriptStudioPage() {
         <>
           {scriptOptions.length > 1 ? (
             <section>
-              <SectionLabel>Choose a version</SectionLabel>
+              <SectionLabel aside={newScript}>Choose a version</SectionLabel>
               <div className="grid gap-4 md:grid-cols-3">
                 {scriptOptions.map((option) => (
                   <OptionCard
@@ -533,6 +604,9 @@ function ScriptStudioPage() {
             </section>
           ) : null}
 
+          {scriptOptions.length === 1 ? (
+            <SectionLabel aside={newScript}>Your script</SectionLabel>
+          ) : null}
           {selected ? (
             <section aria-label="Editor" className="rounded-3xl bg-surface">
               <div className="flex items-center gap-3 px-4 pt-4 sm:px-6">

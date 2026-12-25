@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { PagePanel, PagePanelButton, PagePanelContext } from "@/components/app/page-panel";
 import { noteBackupModel } from "@/lib/backup-model";
+import { useDraft } from "@/components/app/use-draft";
 import { AiNotice, CostHint, GeneratingState } from "@/components/app/studio-kit";
 import { tones } from "@/lib/creator-data";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_FILE_SIZE_BYTES, formatFileSize } from "@/lib/files";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import {
   Select,
   SelectContent,
@@ -222,6 +224,7 @@ function ChatPageImpl() {
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [visuallyStopped, setVisuallyStopped] = useState(false);
+  const [inLine, setInLine] = useState(false);
   const stoppedRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
   const [toneValue, setToneValue] = useState<string>(tones[0]!);
@@ -267,6 +270,8 @@ function ChatPageImpl() {
     void navigate({ to: "/chat", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatDraft]);
+
+  useDraft("chat", draft.trim() ? draft : null, setDraft, Boolean(chatDraft));
 
   const [renameTarget, setRenameTarget] = useState<ConversationRecord | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -341,6 +346,7 @@ function ChatPageImpl() {
       // Streams the reply into a live assistant bubble; falls back to the
       // plain server call only if the stream endpoint doesn't exist.
       stoppedRef.current = false;
+      setInLine(false);
       const controller = new AbortController();
       abortRef.current = controller;
       return streamChatMessage(
@@ -353,6 +359,7 @@ function ChatPageImpl() {
           ]);
         },
         controller.signal,
+        () => setInLine(true),
       ).catch((error) => {
         if (error instanceof ChatStreamUnavailableError) return sendMessageFn({ data: vars });
         throw error;
@@ -371,7 +378,7 @@ function ChatPageImpl() {
       setPendingMessages([]);
       setVisuallyStopped(false);
     },
-    onError: (error) => {
+    onError: (error, vars) => {
       if (error instanceof Error && error.name === "AbortError") {
         // Stopped by the user: no error toast. The server saved your message but no reply and charged nothing.
         queryClient.invalidateQueries({ queryKey: CHAT_CONVERSATIONS_KEY });
@@ -383,6 +390,13 @@ function ChatPageImpl() {
       }
       toast.error(
         error instanceof Error ? error.message : "Couldn't send that message. Try again.",
+      );
+      // The message goes back in the box, unless a new one was started.
+      setDraft((current) => current || vars.content);
+      setPendingAttachments((current) =>
+        current.length > 0
+          ? current
+          : (vars.attachments ?? []).map((a) => ({ ...a, localId: a.url, uploading: false })),
       );
       setPendingMessages([]);
       setVisuallyStopped(false);
@@ -507,7 +521,8 @@ function ChatPageImpl() {
       return;
     }
 
-    for (const file of files) {
+    for (const picked of files) {
+      const file = await shrinkPhoto(picked);
       if (!CHAT_ATTACHMENT_MIME_TYPES.includes(file.type)) {
         toast.error(`${file.name}: unsupported file type.`);
         continue;
@@ -815,7 +830,13 @@ function ChatPageImpl() {
           )}
           {isGenerating && !messages.some((m) => m.id === STREAMING_ID) ? (
             <div className="max-w-[85%] space-y-2">
-              <GeneratingState label="CreatorOS is thinking" />
+              <GeneratingState
+                label={
+                  inLine
+                    ? "Busy right now. You're in line and it starts by itself"
+                    : "CreatorOS is thinking"
+                }
+              />
               <div className="space-y-1.5">
                 <WireLineLocal className="h-2.5 w-full" />
                 <WireLineLocal className="h-2.5 w-4/5" />

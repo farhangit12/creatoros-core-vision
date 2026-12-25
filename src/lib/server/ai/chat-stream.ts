@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { GENERIC_ERROR_MESSAGE, UserError, toClientError } from "@/lib/errors";
 import { GenerationCancelledError } from "@/lib/ai/providers/types";
 import { logger } from "@/lib/server/logger";
+import { SIGNED_OUT_MESSAGE } from "@/lib/signed-out";
 import { runChatTurn, sendMessageSchema } from "./chat";
 
 /**
@@ -9,6 +10,7 @@ import { runChatTurn, sendMessageSchema } from "./chat";
  * the reply is streamed as server-sent events (text/event-stream, which Vercel
  * does not compress or buffer), one JSON payload per `data:` line:
  *   {"type":"delta","text":"..."} ... then {"type":"done","conversationId":"...","usedBackup":false}
+ *   {"type":"waiting"} may come first: the AI is busy and the message waits its turn.
  *   or {"type":"error","message":"..."} (also if it fails before any text).
  * Deny by default: signed-in user required; the user is derived from the
  * session, never from the body.
@@ -31,7 +33,7 @@ export async function handleChatStream(request: Request, requestId: string): Pro
   if (origin && origin !== new URL(request.url).origin) return json(403, "Forbidden.");
 
   const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return json(401, "Not authenticated.");
+  if (!session) return json(401, SIGNED_OUT_MESSAGE);
   const userId = session.user.id;
 
   const raw = await request.text();
@@ -66,6 +68,7 @@ export async function handleChatStream(request: Request, requestId: string): Pro
           parsed.data,
           (text) => send({ type: "delta", text }),
           abort.signal,
+          () => send({ type: "waiting" }),
         );
         send({
           type: "done",

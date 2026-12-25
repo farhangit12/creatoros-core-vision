@@ -1,13 +1,18 @@
 import { useEffect } from "react";
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/app/app-shell";
+import { HOME_PATH } from "@/lib/return-path";
 import { currentUser, rememberUser } from "@/lib/session";
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const user = await currentUser();
     if (!user) {
-      throw redirect({ to: "/login" });
+      // Signing in comes back to the page that was asked for.
+      throw redirect({
+        to: "/login",
+        search: location.pathname === HOME_PATH ? {} : { next: location.href },
+      });
     }
     return { user };
   },

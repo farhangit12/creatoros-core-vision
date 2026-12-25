@@ -243,3 +243,14 @@ The app checks the plan before it hands out an upscaled or background-free pictu
 answers addresses written by hand. Its "Strict transformations" setting stops that, but **don't turn it on yet**:
 free edits, downloads, profile pictures and text printed on pictures use unsigned addresses and would stop
 working. They would have to be signed first, and tested with the real Cloudinary account.
+
+## Turning email sign-up back on
+
+The app sends from Resend's test address, which only reaches the Resend account's owner. Once an own domain is verified in Resend:
+
+1. Put an address on that domain in `FROM_ADDRESS` (`src/lib/server/email.ts`).
+2. Set `EMAIL_DELIVERY_ENABLED` to `true` (`src/lib/email-delivery.ts`). That brings back the sign-up form, password resets and email changes together.
+3. Change the two answers under "Getting started" on the Help page.
+4. Sign up with an address that isn't yours and check that the email arrives.
+
+Until then Google is the only way in for new people, so the Google consent screen must be published ("In production"), not in testing.

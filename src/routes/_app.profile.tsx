@@ -21,6 +21,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { authClient } from "@/lib/auth-client";
+import { clearDrafts } from "@/lib/drafts";
+import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 import {
   getAvatarUploadSignature,
   getUserProfile,
@@ -29,6 +31,7 @@ import {
   updateUserProfile,
 } from "@/lib/server/settings";
 import { uploadFileToCloudinary } from "@/lib/files-upload-client";
+import { shrinkPhoto } from "@/lib/shrink-photo";
 import { toAvatarUrl } from "@/lib/files";
 
 const ALLOWED_AVATAR_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -205,7 +208,8 @@ function ProfilePage() {
   const [removingAvatar, setRemovingAvatar] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
-  const handleAvatarFile = async (file: File) => {
+  const handleAvatarFile = async (picked: File) => {
+    const file = await shrinkPhoto(picked, 1024);
     if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
       toast.error("Avatar must be a JPEG, PNG or WebP image.");
       return;
@@ -255,6 +259,7 @@ function ProfilePage() {
       // Best-effort: still sign this session out even if revoking others fails.
     }
     await authClient.signOut();
+    clearDrafts();
     window.location.assign("/login");
   };
 
@@ -504,11 +509,13 @@ function ProfilePage() {
                 className="h-10"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={!editing}
+                disabled={!editing || !EMAIL_DELIVERY_ENABLED}
                 aria-invalid={emailInvalid}
               />
               {emailInvalid ? (
                 <p className="text-xs text-danger">Enter a valid email address.</p>
+              ) : editing && !EMAIL_DELIVERY_ENABLED ? (
+                <p className="text-xs text-text-muted">Changing your email isn't available yet.</p>
               ) : editing &&
                 profile &&
                 email.trim().toLowerCase() !== profile.email.toLowerCase() ? (

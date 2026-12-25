@@ -104,6 +104,7 @@ export interface GenerateThumbnailsParams {
   model?: string;
   /** Publicly fetchable URL of a user-uploaded reference image, for img2img. */
   referenceImageUrl?: string;
+  quality?: ImageQuality;
 }
 
 export interface GenerateThumbnailsResult {
@@ -135,6 +136,7 @@ export async function generateThumbnails(
         count: params.count,
         aspectRatio: params.aspectRatio,
         metadata: { platform: params.platform },
+        ...(params.quality !== undefined ? { quality: params.quality } : {}),
         ...(params.referenceImageUrl !== undefined
           ? { sourceAssetUrl: params.referenceImageUrl }
           : {}),

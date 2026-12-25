@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { useCaptcha } from "@/components/auth/use-captcha";
 import { authClient } from "@/lib/auth-client";
+import { EMAIL_DELIVERY_ENABLED } from "@/lib/email-delivery";
 import { redirectIfSignedIn } from "@/lib/session";
 import { canonicalLinks, ogUrlMeta } from "@/lib/canonical";
 
@@ -31,8 +32,39 @@ export const Route = createFileRoute("/signup")({
     ],
     links: canonicalLinks("/signup"),
   }),
-  component: SignupPage,
+  component: EMAIL_DELIVERY_ENABLED ? EmailSignupPage : GoogleSignupPage,
 });
+
+/** The only way in while the app can't send confirmation emails. */
+function GoogleSignupPage() {
+  return (
+    <AuthLayout
+      title="Create your workspace"
+      subtitle="Use your Google account. There's no new password to remember."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link viewTransition to="/login" className="text-accent-brand hover:underline">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <GoogleAuthButton />
+      <p className="mt-5 text-[13px] leading-relaxed text-text-muted">
+        By continuing, you agree to the{" "}
+        <Link to="/terms" className="text-accent-brand hover:underline">
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link to="/privacy" className="text-accent-brand hover:underline">
+          Privacy Policy
+        </Link>
+        .
+      </p>
+    </AuthLayout>
+  );
+}
 
 function strengthOf(pw: string) {
   let score = 0;
@@ -45,7 +77,7 @@ function strengthOf(pw: string) {
 
 const labels = ["Too weak", "Weak", "Fair", "Strong", "Excellent"];
 
-function SignupPage() {
+function EmailSignupPage() {
   const navigate = useNavigate();
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);

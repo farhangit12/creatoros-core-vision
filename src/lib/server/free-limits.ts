@@ -63,7 +63,7 @@ export function warnIfProviderNearLimit(
   if (used >= WARN_AT) runInBackground(warnOwnerNearLimit(service, used, "day"));
 }
 
-export const isDailyLimitMessage = (message: string) => /per[- ]day/i.test(message);
+export const isDailyLimitMessage = (message: string) => /per[- ]day|daily/i.test(message);
 
 type StorageUse = { database: number; files: number };
 const CACHE_MS = 10 * 60_000;

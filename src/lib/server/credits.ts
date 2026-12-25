@@ -5,6 +5,7 @@ import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { runInBackground } from "@/lib/server/execution-context";
 import { assertStorageSpace, warnOwnerNearLimit } from "@/lib/server/free-limits";
 import { db } from "@/db";
+import { untilReset } from "@/lib/daily-reset";
 import { DELETED_USE_EVENT, utcMidnightToday } from "@/lib/server/ai/generation-records";
 import { aiGenerations, auditLog, creditLedger, userCredits } from "@/db/schema";
 import { PLANS, creditsForTokens, planOf, type CreditEstimate } from "@/lib/credits";
@@ -35,7 +36,7 @@ export class InsufficientCreditsError extends UserError {
 export class SharedPoolError extends UserError {
   constructor(kind: "text" | "image") {
     super(
-      `Today's free AI ${kind === "text" ? "writing" : "image"} allowance, shared by everyone, is almost used up, so it's paused on your plan until midnight UTC. You weren't charged.`,
+      `Today's free AI ${kind === "text" ? "writing" : "image"} allowance, shared by everyone, is almost used up, so it's paused on your plan. It starts again ${untilReset()}. You weren't charged.`,
     );
     this.name = "SharedPoolError";
   }
@@ -47,7 +48,7 @@ export class DailyCreditCapExceededError extends UserError {
     public spentToday: number,
   ) {
     super(
-      `You've used ${spentToday} of your ${cap} credits for today. More unlock at midnight UTC.`,
+      `You've used ${spentToday} of your ${cap} credits for today. More unlock ${untilReset()}.`,
     );
     this.name = "DailyCreditCapExceededError";
   }

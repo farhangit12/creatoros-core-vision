@@ -78,7 +78,7 @@ export async function streamChatCompletion(params: {
       // keep the generic message
     }
     params.onResponse?.(response, message);
-    throw new ProviderHttpError(message, response.ok ? 502 : response.status);
+    throw new ProviderHttpError(message, response.ok ? 502 : response.status, response.headers);
   }
 
   params.onResponse?.(response, "");

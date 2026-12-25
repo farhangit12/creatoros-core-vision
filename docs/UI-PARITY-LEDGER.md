@@ -371,3 +371,10 @@ Total items: 546.
 - **Billing:** "Contact me about ..." became "Pre-order ...".
 - **Settings:** the theme changes and saves at once, without "Save changes".
 - **Added:** "Free models" under the command bar on Home.
+
+## Changed for new users (2026-12-25, approved as "fix them all")
+
+- **Removed:** Settings > Notifications with its switches, and the "Notification preferences" link under the bell.
+- **Not shown until the app can send email:** the email sign-up form, the password reset form, changing the email address. The code is kept behind `EMAIL_DELIVERY_ENABLED`.
+- **Not shown to people who only use Google:** two-factor setup (it needs a password).
+- **Added:** "New script" in Script Studio, "Draft / Full size" and "Make full size" in Thumbnail Studio, the "You've been signed out" window.

@@ -170,11 +170,12 @@ export async function runChatTurn(
   data: SendMessageInput,
   onDelta?: (text: string) => void,
   signal?: AbortSignal,
+  onBusy?: () => void,
 ) {
   await enforceAiRateLimit(userId);
   const account = await getOrInitCreditAccount(userId);
   return withCredits(userId, CREDIT_ESTIMATES.chat, () =>
-    answerMessage(userId, data, onDelta, signal),
+    answerMessage(userId, data, onDelta, signal, onBusy),
   );
 }
 
@@ -183,6 +184,7 @@ async function answerMessage(
   data: SendMessageInput,
   onDelta?: (text: string) => void,
   signal?: AbortSignal,
+  onBusy?: () => void,
 ) {
   const startedAt = new Date();
   const personalPromise = loadPersonalNote(userId);
@@ -249,9 +251,9 @@ async function answerMessage(
     conversation.id,
     fullThread.slice(0, fullThread.length - windowed.length),
     async (prompt) => {
-      const { result } = await generateText("chat", {
-        messages: [{ role: "user", content: prompt }],
-      });
+      // Not worth waiting for when the AI is busy: the reply itself comes first.
+      const request = { messages: [{ role: "user" as const, content: prompt }] };
+      const { result } = await generateText("chat", request, undefined, undefined, false);
       summaryUsage = result.usage;
       return result.content;
     },
@@ -294,6 +296,7 @@ async function answerMessage(
       ...(data.tone !== undefined ? { tone: data.tone } : {}),
       ...(onDelta ? { onDelta } : {}),
       ...(signal ? { signal } : {}),
+      ...(onBusy ? { onBusy } : {}),
     });
     // Stopped just as the model finished: treat as stopped -- nothing saved, nothing charged.
     if (signal?.aborted) throw new GenerationCancelledError();

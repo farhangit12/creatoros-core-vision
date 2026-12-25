@@ -11,6 +11,7 @@ import {
   ChevronDown,
   CalendarDays,
   SlidersHorizontal,
+  Maximize2,
 } from "lucide-react";
 import { SectionLabel } from "@/components/app/primitives";
 import { PagePanel, PagePanelButton } from "@/components/app/page-panel";
@@ -28,6 +29,7 @@ import {
   Field,
   ChipGroup,
   Composer,
+  CostHint,
   PlatformPicker,
   PlatformTips,
   RecentWork,
@@ -54,8 +56,10 @@ import { ImageLightbox } from "@/components/app/image-lightbox";
 import { getGeneration } from "@/lib/server/ai/history";
 import { getCreditBalance } from "@/lib/server/credits";
 import { formatEstimate, imageCost, planOf, type CreditEstimate, type PlanId } from "@/lib/credits";
+import type { ImageQuality } from "@/lib/ai/image-size";
 import { hasFeature } from "@/lib/plan-features";
-import { useBrief } from "@/components/app/use-brief";
+import { useBrief, useOpensWithOther } from "@/components/app/use-brief";
+import { useDraft } from "@/components/app/use-draft";
 import { PaidFeature } from "@/components/app/paid-feature-gate";
 import { platforms } from "@/lib/creator-data";
 
@@ -99,6 +103,7 @@ type Variation = {
   label: string;
   rationale: string;
   url: string;
+  assetId: string;
 };
 
 const posClass: Record<Position, string> = {
@@ -133,6 +138,9 @@ function ThumbnailStudioPage() {
   const [ratio, setRatio] = useState(platform.aspectRatios[0] ?? "16:9");
   const [style, setStyle] = useState(styles[0] ?? "Bold text");
   const [count, setCount] = useState<(typeof counts)[number]>(1);
+  const [quality, setQuality] = useState<ImageQuality>("draft");
+  // Whether the thumbnails on screen are drafts, whatever the option says now.
+  const [showingDrafts, setShowingDrafts] = useState(false);
   const [status, setStatus] = useState<"idle" | "generating" | "done">("idle");
   const [variations, setVariations] = useState<Variation[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
@@ -160,6 +168,7 @@ function ThumbnailStudioPage() {
   // action -- already a real, hosted Cloudinary URL, so it's used directly
   // as the reference image with no re-upload needed.
   const search = Route.useSearch();
+  const opensWithOther = useOpensWithOther();
   useEffect(() => {
     if (!search.referenceImageUrl) return;
     reference.use(search.referenceImageUrl);
@@ -200,6 +209,7 @@ function ThumbnailStudioPage() {
           aspectRatio?: string;
           style?: string;
           count?: number;
+          quality?: ImageQuality;
           referenceImageUrl?: string;
         } | null;
         if (!input) return;
@@ -208,6 +218,7 @@ function ThumbnailStudioPage() {
         if (matchedPlatform) setId(matchedPlatform.id);
         if (input.aspectRatio) setRatio(input.aspectRatio);
         if (input.style) setStyle(input.style);
+        setQuality(input.quality ?? "full");
         if (input.count && (counts as readonly number[]).includes(input.count)) {
           setCount(input.count as (typeof counts)[number]);
         }
@@ -224,24 +235,32 @@ function ThumbnailStudioPage() {
   const generateThumbnailFn = useServerFn(generateThumbnailAction);
 
   const generateMutation = useMutation({
-    mutationFn: () =>
+    // With the id of a draft, that one is made again in full size.
+    mutationFn: (draftId: string | null) =>
       generateThumbnailFn({
         data: {
           topic,
           aspectRatio: ratio,
-          count,
           ...(style ? { style } : {}),
           platform: platform.label,
-          ...(reference.url ? { referenceImageUrl: reference.url } : {}),
+          ...(draftId
+            ? { count: 1, fromAssetId: draftId }
+            : {
+                count,
+                quality,
+                ...(reference.url ? { referenceImageUrl: reference.url } : {}),
+              }),
         },
       }),
-    onSuccess: (result) => {
+    onSuccess: (result, draftId) => {
+      setShowingDrafts(!draftId && quality === "draft");
       setVariations(
         result.variations.map((v) => ({
           id: v.id,
           label: v.label,
           rationale: v.rationale,
           url: v.asset.url,
+          assetId: v.asset.id,
         })),
       );
       // The headline goes on as real text, which image models can't spell reliably.
@@ -251,11 +270,11 @@ function ThumbnailStudioPage() {
       setStatus("done");
       queryClient.invalidateQueries({ queryKey: ["credit-balance"] });
     },
-    onError: (error) => {
+    onError: (error, draftId) => {
       toast.error(
         error instanceof Error ? error.message : "Couldn't generate thumbnails. Try again.",
       );
-      setStatus("idle");
+      setStatus(draftId ? "done" : "idle");
     },
   });
 
@@ -266,6 +285,18 @@ function ThumbnailStudioPage() {
     if (!shapes.includes(ratio)) setRatio(shapes[0] ?? ratio);
   }
 
+  useDraft(
+    "thumbnail",
+    topic.trim() ? { topic, id, ratio, style } : null,
+    (kept) => {
+      setTopic(kept.topic);
+      setId(kept.id);
+      setRatio(kept.ratio);
+      setStyle(kept.style);
+    },
+    opensWithOther,
+  );
+
   useBrief("/thumbnail-studio", (brief) => {
     if (brief.platform) changePlatform(brief.platform);
     setTopic(brief.topic);
@@ -275,7 +306,13 @@ function ThumbnailStudioPage() {
     setStatus("generating");
     setVariations([]);
     setSelected(null);
-    generateMutation.mutate();
+    generateMutation.mutate(null);
+  }
+
+  function makeFullSize(draftId: string) {
+    setStatus("generating");
+    setSelected(null);
+    generateMutation.mutate(draftId);
   }
 
   function pushHistory(prevOverlay: string) {
@@ -316,8 +353,15 @@ function ThumbnailStudioPage() {
   const cost = imageCost({
     kind: "thumbnail",
     aspectRatio: ratio,
+    quality,
     hasReference: Boolean(reference.url),
     count,
+  });
+  const fullSizeCost = imageCost({
+    kind: "thumbnail",
+    aspectRatio: ratio,
+    hasReference: true,
+    count: 1,
   });
   const selectedVariation = variations.find((v) => v.id === selected);
   const effectiveUpscale = upscale && canUpscale;
@@ -377,6 +421,20 @@ function ThumbnailStudioPage() {
           <Field label="Style">
             <ChipGroup options={styles} value={style} onChange={setStyle} />
           </Field>
+          <Field
+            label="Size"
+            hint={
+              quality === "draft"
+                ? "Small, quick pictures that cost less. Make the one you like full size."
+                : undefined
+            }
+          >
+            <ChipGroup
+              options={["Draft", "Full size"]}
+              value={quality === "draft" ? "Draft" : "Full size"}
+              onChange={(v) => setQuality(v === "Draft" ? "draft" : "full")}
+            />
+          </Field>
           <Field label="How many">
             <ChipGroup
               options={counts.filter((c) => c <= thumbnailBatchLimit || c === count).map(String)}
@@ -407,7 +465,7 @@ function ThumbnailStudioPage() {
       </header>
 
       <Composer
-        summary={[platform.label, ratio, style]}
+        summary={[platform.label, ratio, style, ...(quality === "draft" ? ["Draft"] : [])]}
         cost={cost}
         available={available}
         busy={status === "generating"}
@@ -470,6 +528,22 @@ function ThumbnailStudioPage() {
                   selected={selected === v.id}
                   onSelect={() => setSelected(v.id)}
                   meta={v.rationale}
+                  footer={
+                    showingDrafts ? (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <Button
+                          variant="outline"
+                          disabled={cannotAfford(fullSizeCost)}
+                          onClick={() => makeFullSize(v.assetId)}
+                          title={formatEstimate(fullSizeCost)}
+                        >
+                          <Maximize2 />
+                          Make full size
+                        </Button>
+                        <CostHint cost={fullSizeCost} available={available} />
+                      </div>
+                    ) : null
+                  }
                 >
                   <Frame ratio={ratio} url={v.url} onExpand={() => setLightboxUrl(v.url)} />
                 </OptionCard>
