@@ -1,7 +1,7 @@
 # CreatorOS — Project Context
 
 Short, current summary for Claude Code. **The rules live in `docs/RULES.md` — read it before any work and follow it.**
-Phase-by-phase history lives in `docs/BUILD-HISTORY.md`. Design rules live in `docs/DESIGN-RULES.md`; the list of every UI control that must survive the redesign is `docs/UI-PARITY-LEDGER.md`. Operations runbook: `docs/OPERATIONS.md`. Product brief: `PRODUCT.md`.
+Phase-by-phase history lives in `docs/BUILD-HISTORY.md`. Design rules live in `docs/DESIGN-RULES.md`; the list of every UI control that must survive the redesign is `docs/UI-PARITY-LEDGER.md`. Operations runbook: `docs/OPERATIONS.md`; the owner's plain-words version: `docs/OWNER-GUIDE.md`. Product brief: `PRODUCT.md`.
 
 **Maintenance rule:** update this file only when work is completed + verified + approved. Keep it under ~150 lines; depth goes to `docs/`.
 

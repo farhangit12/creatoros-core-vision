@@ -44,4 +44,5 @@ See `docs/OPERATIONS.md` for the full runbook: rollback, the repeatable smoke te
 - `src/lib/ai/` — the provider-agnostic AI layer (routing, providers, registry)
 - `src/db/schema.ts` — the full database schema
 - `drizzle/` — versioned SQL migrations, applied in order
+- `docs/OWNER-GUIDE.md` — looking after the app without a developer
 - `docs/OPERATIONS.md` — deployment, rollback, backups, incident response
