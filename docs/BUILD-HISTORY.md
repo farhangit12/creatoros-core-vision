@@ -934,3 +934,9 @@ The full table is in `docs/LEGAL.md`.
 ## Preview picture for shared links (branch `claude/launch-fixes`, 2026-12-26)
 
 - A link shared on WhatsApp, LinkedIn or X showed only the small site icon. It now shows `public/share.jpg` (1200 x 630), made from the site's own mountain, logo and font. After changing that file, give it a new name: those apps keep the old picture for a long time.
+
+## Server moved next to the database (branch `claude/server-near-database`, 2026-12-26)
+
+- The owner reported slow pages. Measured on the live site: the landing page came from the edge in about 0.2 s, but one session check with two queries took about 0.5 s, and the first query on a new connection about 1.7 s. The server ran in Washington (`iad1`) and the database is in Singapore, so every query crossed the world and back.
+- The server now runs in Singapore (`sin1`, `vite.config.ts`). Pages wait for three queries before anything shows, so this is worth more than any change to the code.
+- Neon still sleeps when nobody uses the app, so the first visit after a break stays slower.
