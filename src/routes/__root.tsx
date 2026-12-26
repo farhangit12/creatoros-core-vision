@@ -95,9 +95,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "CreatorOS AI" },
-      { property: "og:image", content: absoluteAssetUrl("/favicon.png") },
+      { property: "og:image", content: absoluteAssetUrl("/share.jpg") },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      {
+        property: "og:image:alt",
+        content: "CreatorOS AI. Everything you create. One workspace.",
+      },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:image", content: absoluteAssetUrl("/favicon.png") },
+      { name: "twitter:image", content: absoluteAssetUrl("/share.jpg") },
       { name: "robots", content: "index, follow" },
       {
         name: "google-site-verification",

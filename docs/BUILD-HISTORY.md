@@ -930,3 +930,7 @@ The full table is in `docs/LEGAL.md`.
 ## "Transition was skipped" reports (branch `claude/transition-error`, 2026-12-26)
 
 - Opening a chat, a saved creation or a planner idea from another page changed the address a second time with a second fade, which cancelled the first. The browser reports that as an error, so it reached Sentry although the page opened normally. Those address changes no longer fade, and cancelled fades are not reported.
+
+## Preview picture for shared links (branch `claude/launch-fixes`, 2026-12-26)
+
+- A link shared on WhatsApp, LinkedIn or X showed only the small site icon. It now shows `public/share.jpg` (1200 x 630), made from the site's own mountain, logo and font. After changing that file, give it a new name: those apps keep the old picture for a long time.
