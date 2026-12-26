@@ -5,7 +5,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it("sends the error itself, and no clicks, visits, cookies or question marks in addresses", async () => {
+it("sends the error itself, and no cancelled fades, clicks, visits, cookies or question marks in addresses", async () => {
   vi.stubEnv("VITE_SENTRY_DSN", "https://key@o1.ingest.de.sentry.io/1");
   const sent: string[] = [];
   vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
@@ -19,9 +19,16 @@ it("sends the error itself, and no clicks, visits, cookies or question marks in 
   vi.stubGlobal("window", {});
   initSentryClient();
   addBreadcrumb({ message: "clicked: my private title" });
+  reportClientError(
+    new DOMException("Transition was skipped. New ViewTransition started", "AbortError"),
+  );
   reportClientError(new Error("the page broke"));
   await getClient()!.flush(2000);
-  expect(sent).toHaveLength(1);
-  expect(sent[0]).toContain("the page broke");
-  expect(sent[0]).not.toMatch(/private title|"type":"session"|cookie|ip_address/i);
+  // The other message is Sentry's own count of what was left out.
+  const reports = sent.filter((body) => body.includes('{"type":"event"}'));
+  expect(reports).toHaveLength(1);
+  expect(reports[0]).toContain("the page broke");
+  expect(sent.join()).not.toMatch(
+    /private title|Transition was|"type":"session"|cookie|ip_address/i,
+  );
 });

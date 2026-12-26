@@ -526,7 +526,7 @@ function ContentPlannerPage() {
         coverImage: search.coverImage ?? null,
       },
     });
-    void navigate({ to: "/content-planner", search: {}, replace: true });
+    void navigate({ to: "/content-planner", search: {}, replace: true, viewTransition: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.title, search.platform, search.coverImage]);
 

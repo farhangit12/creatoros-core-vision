@@ -259,7 +259,7 @@ function ChatPageImpl() {
   useEffect(() => {
     if (!routeSearch.conversationId) return;
     setActiveId(routeSearch.conversationId);
-    void navigate({ to: "/chat", search: {}, replace: true });
+    void navigate({ to: "/chat", search: {}, replace: true, viewTransition: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeSearch.conversationId]);
 
@@ -268,7 +268,7 @@ function ChatPageImpl() {
   useEffect(() => {
     if (!chatDraft) return;
     setDraft(chatDraft);
-    void navigate({ to: "/chat", search: {}, replace: true });
+    void navigate({ to: "/chat", search: {}, replace: true, viewTransition: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatDraft]);
 

@@ -926,3 +926,7 @@ The full table is in `docs/LEGAL.md`.
 - Typing slips: only when nothing matches, the words are compared with the ones the person has used (one slip from four letters, two from eight) and searched again.
 - The bar no longer loads every project and file when it opens.
 - Look at an index again if one person has far more text than that, or searches get slow.
+
+## "Transition was skipped" reports (branch `claude/transition-error`, 2026-12-26)
+
+- Opening a chat, a saved creation or a planner idea from another page changed the address a second time with a second fade, which cancelled the first. The browser reports that as an error, so it reached Sentry although the page opened normally. Those address changes no longer fade, and cancelled fades are not reported.
