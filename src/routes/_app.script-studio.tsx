@@ -220,7 +220,7 @@ function ScriptStudioPage() {
         toast.success("Reopened your original generation.");
       })
       .catch(() => toast.error("Couldn't load that creation."));
-    void navigate({ to: "/script-studio", search: {}, replace: true });
+    void navigate({ to: "/script-studio", search: {}, replace: true, viewTransition: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.reedit]);
 

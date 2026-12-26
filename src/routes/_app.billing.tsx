@@ -175,7 +175,7 @@ function BillingPage() {
           "Payment received, but we couldn't refresh your plan yet — reload in a moment.",
         );
       });
-    void navigate({ to: "/billing", search: {}, replace: true });
+    void navigate({ to: "/billing", search: {}, replace: true, viewTransition: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.checkout]);
 

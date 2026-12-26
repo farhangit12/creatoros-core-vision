@@ -180,7 +180,7 @@ function ThumbnailStudioPage() {
   useEffect(() => {
     if (!search.referenceImageUrl) return;
     reference.use(search.referenceImageUrl);
-    void navigate({ to: "/thumbnail-studio", search: {}, replace: true });
+    void navigate({ to: "/thumbnail-studio", search: {}, replace: true, viewTransition: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.referenceImageUrl]);
 
@@ -236,7 +236,7 @@ function ThumbnailStudioPage() {
         toast.success("Reopened your original generation.");
       })
       .catch(() => toast.error("Couldn't load that creation."));
-    void navigate({ to: "/thumbnail-studio", search: {}, replace: true });
+    void navigate({ to: "/thumbnail-studio", search: {}, replace: true, viewTransition: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.reedit]);
 

@@ -29,7 +29,8 @@ export function initSentryClient(): void {
     transport: makeFetchTransport,
     stackParser: defaultStackParser,
     integrations: [
-      eventFiltersIntegration(),
+      // Two quick clicks cancel the first page's fade. The browser calls that an error; nothing is wrong.
+      eventFiltersIntegration({ ignoreErrors: [/Transition was (skipped|aborted)/] }),
       globalHandlersIntegration(),
       linkedErrorsIntegration(),
       dedupeIntegration(),
