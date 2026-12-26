@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { matchCommand, matchNames, TARGETS } from "./intent";
+import { matchCommand, TARGETS } from "./intent";
 
 const best = (q: string) => matchCommand(q).targets[0]?.id;
 
 describe("matchCommand", () => {
   it("returns nothing for an empty query", () => {
     expect(matchCommand("   ")).toEqual({ targets: [], sure: true });
+  });
+  it("offers the AI for words in another script", () => {
+    expect(matchCommand("दिवाली")).toEqual({ targets: [], sure: false });
   });
   it.each([
     ["script studio", "script"],
@@ -33,16 +36,5 @@ describe("matchCommand", () => {
   it("has unique ids and only opens pages", () => {
     expect(new Set(TARGETS.map((t) => t.id)).size).toBe(TARGETS.length);
     expect(TARGETS.every((t) => /^\/[a-z-]+$/.test(t.to))).toBe(true);
-  });
-});
-
-describe("matchNames", () => {
-  const items = [{ name: "Summer Series" }, { name: "summary.pdf" }, { name: "Winter" }];
-  it("finds names without caring about case", () => {
-    expect(matchNames(items, "SUMM").map((i) => i.name)).toEqual(["Summer Series", "summary.pdf"]);
-  });
-  it("needs two letters and respects the limit", () => {
-    expect(matchNames(items, "s")).toEqual([]);
-    expect(matchNames(items, "summ", 1)).toHaveLength(1);
   });
 });

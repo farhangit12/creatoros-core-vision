@@ -1,5 +1,5 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FileText, List, Pencil, Plus, Search, Trash2, Waypoints, X } from "lucide-react";
@@ -97,6 +97,16 @@ function AiMemoryPage() {
     );
     return { branches: grown, map: buildMap(grown, parts) };
   }, [memories.data, files.data, indexed.data]);
+  // A search result opens its note's card.
+  const navigate = useNavigate();
+  const openId = useRouterState({ select: (s) => s.location.state.openId });
+  useEffect(() => {
+    const home = openId && branches.find((b) => b.leaves.some((l) => l.id === openId));
+    if (!home) return;
+    setView("map");
+    setPicked({ branch: home.name, leafId: openId });
+    void navigate({ to: "/ai-memory", replace: true, viewTransition: false });
+  }, [openId, branches, navigate]);
   const total = branches.reduce((sum, b) => sum + b.leaves.length, 0);
   const documents = branches.find((b) => b.name === "Documents")?.leaves ?? [];
   const contentById = new Map(memories.data?.map((m) => [m.id, m.content]));

@@ -371,6 +371,7 @@ Total items: 546.
 - **Billing:** "Contact me about ..." became "Pre-order ...".
 - **Settings:** the theme changes and saves at once, without "Save changes".
 - **Added:** "Free models" under the command bar on Home.
+- **Added:** the command bar also searches inside chats, scripts, files, projects, the planner and AI Memory. "Ask AI" now stays in the list when something was found.
 
 ## Changed for new users (2026-12-25, approved as "fix them all")
 

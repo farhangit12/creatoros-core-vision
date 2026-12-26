@@ -4,22 +4,27 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
+  CalendarRange,
   CornerDownLeft,
   File as FileIcon,
+  FileText,
   FolderKanban,
+  GalleryThumbnails,
+  Image as ImageIcon,
+  LoaderCircle,
   MessagesSquare,
+  Brain,
   Search,
   Undo2,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { allPages } from "@/lib/all-pages";
-import { listFiles } from "@/lib/server/files";
-import { listProjects } from "@/lib/server/projects";
+import { searchMyWork, type Found, type FoundKind } from "@/lib/server/search";
 import { ModelsButton } from "@/components/app/models-button";
 import { briefSummary, readBrief, type Brief } from "@/lib/brief";
-import { matchCommand, matchNames, OPEN_EVENT, openCommandBar, TARGETS } from "@/lib/intent";
+import { matchCommand, OPEN_EVENT, openCommandBar, TARGETS } from "@/lib/intent";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -29,6 +34,8 @@ declare module "@tanstack/react-router" {
     brief?: Brief;
     /** File name the command bar hands to the Files search box. */
     fileSearch?: string;
+    /** The planner item or the memory a search result opens. */
+    openId?: string;
   }
 }
 
@@ -37,17 +44,41 @@ type Row = {
   icon: LucideIcon;
   label: string;
   hint: string;
+  /** The words around what was searched for. */
+  snippet?: string;
   /** Shown in "Opened …" with Undo. */
   place: string;
   go: () => void;
 };
+
+const FOUND: Record<FoundKind, { icon: LucideIcon; hint: string }> = {
+  chat: { icon: MessagesSquare, hint: "Chat" },
+  script: { icon: FileText, hint: "Script" },
+  image: { icon: ImageIcon, hint: "Image" },
+  thumbnail: { icon: GalleryThumbnails, hint: "Thumbnail" },
+  project: { icon: FolderKanban, hint: "Project" },
+  file: { icon: FileIcon, hint: "File" },
+  planner: { icon: CalendarRange, hint: "Planner" },
+  memory: { icon: Brain, hint: "AI Memory" },
+};
+
+/** What was typed, once the typing pauses: a search for every letter would only be thrown away. */
+function usePaused(value: string, ms = 300) {
+  const [paused, setPaused] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setPaused(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return paused;
+}
 
 /**
  * The one command box: it floats at the bottom of every signed-in page, and is
  * a small button in AI Chat, which has its own box. Matching runs on the device
  * (lib/intent). A sentence such as "write a script
  * about night trains" opens the studio already set up for it (lib/brief). AI is
- * offered only when nothing fits, and the words are handed to AI Chat unsent.
+ * offered only when no command fits, and the words are handed to AI Chat unsent.
+ * The same words also search everything the person has made (lib/server/search).
  */
 export function CommandBar({
   compact,
@@ -75,20 +106,26 @@ export function CommandBar({
   const [active, setActive] = useState(0);
   const [moved, setMoved] = useState<{ place: string; from: string } | null>(null);
 
-  const listProjectsFn = useServerFn(listProjects);
-  const listFilesFn = useServerFn(listFiles);
-  const { data: projects = [] } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => allPages((offset) => listProjectsFn({ data: { offset } })),
-    enabled: open,
-    staleTime: 60_000,
+  const searchFn = useServerFn(searchMyWork);
+  const typed = query.trim();
+  const { command, brief } = useMemo(() => readBrief(typed), [typed]);
+  // "Write a script about night trains" looks for night trains.
+  const wanted = (brief?.topic ?? typed).toLowerCase();
+  const paused = usePaused(wanted);
+  const search = useQuery({
+    queryKey: ["search", paused],
+    queryFn: () => searchFn({ data: { query: paused } }),
+    enabled: open && paused.length >= 2 && paused === wanted,
+    staleTime: 30_000,
+    retry: false,
+    // While a word is being finished, its earlier results stay, so the list does not jump.
+    placeholderData: (previous, earlier) =>
+      paused.startsWith(String(earlier?.queryKey[1])) ? previous : undefined,
   });
-  const { data: files = [] } = useQuery({
-    queryKey: ["files"],
-    queryFn: () => allPages((offset) => listFilesFn({ data: { offset } })),
-    enabled: open,
-    staleTime: 60_000,
-  });
+  const found = wanted.startsWith(paused) && paused.length >= 2 ? search.data : undefined;
+  useEffect(() => {
+    if (search.isError) toast.error("Couldn't search your work. Try again.");
+  }, [search.isError]);
 
   useEffect(() => {
     const show = () => {
@@ -117,8 +154,6 @@ export function CommandBar({
   }, [moved]);
 
   const rows = useMemo<Row[]>(() => {
-    const typed = query.trim();
-    const { command, brief } = readBrief(typed);
     const { targets, sure } = typed
       ? matchCommand(command)
       : { targets: TARGETS.filter((t) => t.to !== pathname), sure: true };
@@ -139,27 +174,37 @@ export function CommandBar({
           }),
       };
     });
-    const named: Row[] = [
-      ...matchNames(projects, typed).map((p) => ({
-        key: `project-${p.id}`,
-        icon: FolderKanban,
-        label: p.name,
-        hint: "Project",
-        place: p.name,
-        go: () => void navigate({ to: "/projects/$projectId", params: { projectId: p.id } }),
-      })),
-      ...matchNames(files, typed).map((f) => ({
-        key: `file-${f.id}`,
-        icon: FileIcon,
-        label: f.name,
-        hint: "File",
-        place: "Files",
-        go: () => void navigate({ to: "/files", state: { fileSearch: f.name } }),
-      })),
-    ];
-    if (sure) list.push(...named);
-    else list.unshift(...named);
-    if (!sure && named.length === 0) {
+    const openFound = ({ kind, id, title }: Found) => {
+      switch (kind) {
+        case "chat":
+          return navigate({ to: "/chat", search: { conversationId: id } });
+        case "script":
+        case "image":
+        case "thumbnail":
+          return navigate({ to: `/${kind}-studio`, search: { reedit: id } });
+        case "project":
+          return navigate({ to: "/projects/$projectId", params: { projectId: id } });
+        case "file":
+          return navigate({ to: "/files", state: { fileSearch: title } });
+        case "planner":
+          return navigate({ to: "/content-planner", state: { openId: id } });
+        case "memory":
+          return navigate({ to: "/ai-memory", state: { openId: id } });
+      }
+    };
+    const mine = (found ?? []).map((f): Row => ({
+      key: `${f.kind}-${f.id}`,
+      icon: FOUND[f.kind].icon,
+      label: f.title,
+      hint: FOUND[f.kind].hint,
+      place: f.title,
+      // A note's title is already its first words.
+      ...(f.snippet && f.snippet !== f.title ? { snippet: f.snippet } : {}),
+      go: () => void openFound(f),
+    }));
+    if (sure) list.push(...mine);
+    else list.unshift(...mine);
+    if (!sure) {
       list.push({
         key: "ask",
         icon: MessagesSquare,
@@ -170,7 +215,7 @@ export function CommandBar({
       });
     }
     return list;
-  }, [query, projects, files, navigate, pathname]);
+  }, [typed, command, brief, found, navigate, pathname]);
 
   const close = () => {
     setOpen(false);
@@ -249,7 +294,14 @@ export function CommandBar({
                 className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl px-3 py-2 text-[14px] text-foreground aria-selected:bg-accent-tint"
               >
                 <row.icon className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{row.label}</span>
+                  {row.snippet ? (
+                    <span className="block truncate text-[13px] text-text-muted">
+                      {row.snippet}
+                    </span>
+                  ) : null}
+                </span>
                 <span className="shrink-0 text-[12px] text-text-muted">{row.hint}</span>
                 {i === active ? (
                   <CornerDownLeft
@@ -284,7 +336,14 @@ export function CommandBar({
                 style={{ viewTransitionName: "workspace" }}
               />
             ) : null}
-            <Search className="size-[18px] shrink-0 text-text-muted" aria-hidden="true" />
+            {search.isFetching ? (
+              <LoaderCircle
+                className="size-[18px] shrink-0 animate-spin text-text-muted"
+                aria-hidden="true"
+              />
+            ) : (
+              <Search className="size-[18px] shrink-0 text-text-muted" aria-hidden="true" />
+            )}
             <input
               ref={inputRef}
               role="combobox"

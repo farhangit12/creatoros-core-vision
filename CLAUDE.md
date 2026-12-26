@@ -46,7 +46,7 @@ UI → `src/lib/server/ai/*` (session-scoped, Zod-validated) → `src/lib/ai/{te
 
 ## Current state (as of 2026-12-25; from `docs/BUILD-HISTORY.md`, not re-verified end to end)
 
-- **Working:** landing, auth (Google; email/password for existing accounts only until there is a sending domain, see `src/lib/email-delivery.ts`; TOTP 2FA), Home, Analytics, Chat (streaming, real Stop), Script / Image / Thumbnail Studio, Library, Files, Content Planner, Projects, AI Memory, Knowledge Base, Agents, AI Usage, Billing (credit ledger, Polar), Settings (incl. data export), Profile, feedback + `/help`, CSP/security headers, audit log, structured logger + Sentry, DB-backed rate limits, `/api/health`.
+- **Working:** landing, auth (Google; email/password for existing accounts only until there is a sending domain, see `src/lib/email-delivery.ts`; TOTP 2FA), Home, Analytics, Chat (streaming, real Stop), Script / Image / Thumbnail Studio, Library, Files, Content Planner, Projects, AI Memory, Knowledge Base, Agents, search inside everything from the command bar, AI Usage, Billing (credit ledger, Polar), Settings (incl. data export), Profile, feedback + `/help`, CSP/security headers, audit log, structured logger + Sentry, DB-backed rate limits, `/api/health`.
 - **"Not available yet" placeholders:** Video Studio, Templates, Repurpose, Brand Kit, Automation.
 - **Tests:** unit tests (`npm test`), database tests (`npm run test:db`), page-size and accessibility checks. All run in CI.
 - **Not confirmed live:** real embeddings, streaming on Vercel, data export, shared rate limit, agent runs, Google login on better-auth 1.7.30.

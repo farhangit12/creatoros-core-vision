@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { allPages } from "@/lib/all-pages";
 import { ConfirmDelete, type DeleteRequest } from "@/components/app/confirm-delete";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -529,6 +529,16 @@ function ContentPlannerPage() {
     void navigate({ to: "/content-planner", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.title, search.platform, search.coverImage]);
+
+  // A search result opens its item, on the item's own date.
+  const openId = useRouterState({ select: (s) => s.location.state.openId });
+  useEffect(() => {
+    const card = openId && cards.find((c) => c.id === openId);
+    if (!card) return;
+    setViewDate(new Date(card.scheduledAt));
+    setDialogState({ mode: "edit", card });
+    void navigate({ to: "/content-planner", search: {}, replace: true, viewTransition: false });
+  }, [openId, cards, navigate]);
 
   function goToPrevious() {
     setViewDate((d) =>
