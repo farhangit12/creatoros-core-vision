@@ -65,7 +65,11 @@ export default defineConfig(({ command }) => ({
         },
       },
     }),
-    ...(command === "build" ? [nitro({ preset: "vercel" })] : []),
+    // The server runs in Singapore, next to the database (Neon aws-ap-southeast-1). From Vercel's default,
+    // Washington, every query took about 0.22 s. If the database moves, change this too.
+    ...(command === "build"
+      ? [nitro({ preset: "vercel", vercel: { functions: { regions: ["sin1"] } } })]
+      : []),
     react(),
     ...sentrySourceMaps(), // must stay last
   ],
