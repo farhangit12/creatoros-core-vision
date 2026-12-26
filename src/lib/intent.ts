@@ -162,7 +162,7 @@ export const TARGETS: readonly Target[] = [
   },
 ];
 
-const FILLER = new Set(
+export const FILLER = new Set(
   "a an and the to of in on for my me i is are it with about please can you do how what many show take".split(
     " ",
   ),
@@ -188,7 +188,7 @@ const index = TARGETS.map((target) => ({
  */
 export function matchCommand(query: string, limit = 5): { targets: Target[]; sure: boolean } {
   const typed = words(query);
-  if (typed.length === 0) return { targets: [], sure: true };
+  if (typed.length === 0) return { targets: [], sure: !query.trim() };
   const scored = index
     .map(({ target, label, extra }) => {
       let score = 0;
@@ -212,13 +212,6 @@ export function matchCommand(query: string, limit = 5): { targets: Target[]; sur
     targets: scored.slice(0, limit).map((s) => s.target),
     sure: (scored[0]?.hits ?? 0) / typed.length >= 0.5,
   };
-}
-
-/** Up to `limit` items whose name contains the whole query. */
-export function matchNames<T extends { name: string }>(items: T[], query: string, limit = 3): T[] {
-  const q = query.trim().toLowerCase();
-  if (q.length < 2) return [];
-  return items.filter((item) => item.name.toLowerCase().includes(q)).slice(0, limit);
 }
 
 /** Opens the bar from anywhere (top bar search, its own small button, the shortcut). */

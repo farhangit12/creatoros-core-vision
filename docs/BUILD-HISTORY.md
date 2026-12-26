@@ -918,3 +918,11 @@ The full table is in `docs/LEGAL.md`.
 - **Removed code:** parts of the interface kit and exports nothing used, unused imports, the `build:dev` script, and the direct `@tanstack/router-plugin` dependency (React Start brings the right version itself; the double entry once broke a deploy). The type check now refuses unused code.
 - **Corrected:** "Est. cost" on AI usage used the prices of a retired model and showed too much; older rows keep the old figure. `robots.txt` let Google, Bing and others past the list of private pages.
 - **Dependabot** no longer mixes in major versions, which kept its monthly pull request red.
+
+## Search in the command bar (branch `claude/neon-search`, 2026-12-26)
+
+- The command bar now also searches what the person has made: chats, scripts, image and thumbnail prompts, projects, files (names and indexed text), planner items and AI Memory. Code: `src/lib/server/search.ts`, `src/lib/search-words.ts`.
+- The owner asked for Elasticsearch. It has no lasting free plan, so this is plain Postgres. **No migration and no index:** with 5,000 long messages, 500 scripts and 2,000 file pieces a search took about 0.3 s, and a trigram index needed 35 MB for 45 MB of text while its typo matching took 2 s and missed "scirpt".
+- Typing slips: only when nothing matches, the words are compared with the ones the person has used (one slip from four letters, two from eight) and searched again.
+- The bar no longer loads every project and file when it opens.
+- Look at an index again if one person has far more text than that, or searches get slow.
