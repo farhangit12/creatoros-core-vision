@@ -27,7 +27,7 @@ export function ogUrlMeta(pathname: string): Array<{ property: "og:url"; content
 
 /**
  * Absolute URL for social-preview images (og:image/twitter:image). Both
- * protocols require an absolute URL -- a relative path like "/favicon.png"
+ * protocols require an absolute URL -- a relative path like "/share.jpg"
  * silently fails to resolve for crawlers that don't share the page's
  * browsing context (Facebook/Twitter/etc.), unlike a normal <img> tag.
  * Falls back to the bare relative path only when SITE_URL isn't set (better
