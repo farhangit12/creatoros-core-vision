@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -126,11 +127,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+/** The account's theme on app pages, for the head script. Set by the check in _app.tsx. */
+const savedTheme = (matches: { context: unknown }[]) =>
+  matches.map((m) => (m.context as { user?: { theme?: string } }).user?.theme).find(Boolean);
+
 function RootShell({ children }: { children: ReactNode }) {
+  const theme = useRouterState({ select: (s) => savedTheme(s.matches) });
   // Browsers hide a nonce after loading, so React would report a difference that is not one.
   const script = { nonce: useRouter().options.ssr?.nonce, suppressHydrationWarning: true };
   return (
-    <html lang="en">
+    <html lang="en" data-saved-theme={theme}>
       <head>
         <script {...script} dangerouslySetInnerHTML={{ __html: BUFFER_POLYFILL_SCRIPT }} />
         <script {...script} dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />

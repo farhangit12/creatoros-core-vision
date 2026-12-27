@@ -945,3 +945,8 @@ The full table is in `docs/LEGAL.md`.
 
 - Below 390 px "Get Started" stuck out of the menu's bar on every public page, and Help, Privacy, Terms and Accessibility scrolled sideways (the landing page only cut it off). The spacing is now tighter there, and below 350 px the logo shows without its name.
 - Moving the server to Singapore (PR 68) took the wait for the database from about 0.43 s to almost nothing on a session check, and from about 1.65 s to 0.2 s on a new connection.
+
+## The theme no longer flips on entering the app (branch `claude/steady-theme`, 2026-12-27)
+
+- The owner saw a dark landing page turn light a moment after Home opened. Public pages showed their default, and the app then loaded the account's saved theme over it. Now whatever the first page of a tab shows is kept for that tab.
+- Opening an app page directly uses the account's theme from the first paint: the server reads it with the session and puts it on `<html data-saved-theme>` for the head script. The late switch in the app frame is gone.

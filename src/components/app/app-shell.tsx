@@ -16,7 +16,6 @@ import { launcherItems, panelFooter, panelGroups } from "@/lib/navigation";
 import { useShownPath } from "@/lib/shown-path";
 import { onSignedOut } from "@/lib/signed-out";
 import { cn } from "@/lib/utils";
-import { useAccountTheme } from "@/lib/use-theme";
 
 const SETTINGS_QUERY_KEY = ["user-settings"] as const;
 
@@ -101,8 +100,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryKey: SETTINGS_QUERY_KEY,
     queryFn: () => getUserSettingsFn(),
   });
-
-  useAccountTheme(settings?.theme);
 
   return (
     <TooltipProvider delayDuration={200}>

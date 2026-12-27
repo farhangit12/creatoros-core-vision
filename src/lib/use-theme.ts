@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -26,11 +26,4 @@ export function useTheme() {
     }
   };
   return { theme, change };
-}
-
-/** On a device that has no theme yet, starts with the account's. */
-export function useAccountTheme(saved: string | undefined) {
-  useEffect(() => {
-    if (saved && !themeNow()) applyTheme(saved as ThemeSetting);
-  }, [saved]);
 }
