@@ -45,10 +45,11 @@ function ThemeToggle() {
 
 export function PublicNav() {
   return (
-    <header className="mx-auto w-full max-w-[1120px] px-3 pt-3 sm:px-8 sm:pt-5">
-      <div className="flex h-[60px] items-center justify-between rounded-full bg-surface pl-3 pr-2 sm:pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
-        <Link to="/" className="flex items-center">
-          <BrandLockup />
+    <header className="mx-auto w-full max-w-[1120px] px-3 pt-3 max-[389px]:px-2 sm:px-8 sm:pt-5">
+      <div className="flex h-[60px] items-center justify-between rounded-full bg-surface pl-3 pr-2 max-[389px]:pl-2 sm:pl-4 shadow-[inset_0_0_0_1px_var(--border)]">
+        <Link to="/" className="flex h-11 min-w-11 items-center">
+          {/* The narrowest phones have room for the sign only; screen readers still say the name. */}
+          <BrandLockup className="max-[389px]:gap-1.5 max-[349px]:[&>span]:sr-only" />
         </Link>
         <nav className="flex items-center sm:gap-1">
           <a
@@ -62,11 +63,15 @@ export function PublicNav() {
             asChild
             variant="ghost"
             size="sm"
-            className="h-11 text-foreground hover:bg-surface-2 hover:text-foreground rounded-full px-3 text-[14px] sm:px-5"
+            className="h-11 text-foreground hover:bg-surface-2 hover:text-foreground rounded-full px-3 text-[14px] max-[389px]:px-2 sm:px-5"
           >
             <Link to="/login">Sign in</Link>
           </Button>
-          <Button asChild size="sm" className="h-11 rounded-full px-3 text-[14px] sm:px-5">
+          <Button
+            asChild
+            size="sm"
+            className="h-11 rounded-full px-3 text-[14px] max-[389px]:px-2 sm:px-5"
+          >
             <Link to="/signup">Get Started</Link>
           </Button>
         </nav>

@@ -940,3 +940,8 @@ The full table is in `docs/LEGAL.md`.
 - The owner reported slow pages. Measured on the live site: the landing page came from the edge in about 0.2 s, but one session check with two queries took about 0.5 s, and the first query on a new connection about 1.7 s. The server ran in Washington (`iad1`) and the database is in Singapore, so every query crossed the world and back.
 - The server now runs in Singapore (`sin1`, `vite.config.ts`). Pages wait for three queries before anything shows, so this is worth more than any change to the code.
 - Neon still sleeps when nobody uses the app, so the first visit after a break stays slower.
+
+## Top menu on small phones (branch `claude/small-phone-header`, 2026-12-27)
+
+- Below 390 px "Get Started" stuck out of the menu's bar on every public page, and Help, Privacy, Terms and Accessibility scrolled sideways (the landing page only cut it off). The spacing is now tighter there, and below 350 px the logo shows without its name.
+- Moving the server to Singapore (PR 68) took the wait for the database from about 0.43 s to almost nothing on a session check, and from about 1.65 s to 0.2 s on a new connection.
