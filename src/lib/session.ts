@@ -3,13 +3,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { auth } from "@/lib/auth";
 import { readAgeAnswer } from "@/lib/server/age-answer";
+import { readSavedTheme } from "@/lib/server/saved-theme";
 import { returnPath } from "@/lib/return-path";
 
 const getCurrentSession = createServerFn({ method: "GET" }).handler(async () => {
   const session = await auth.api.getSession({ headers: getRequest().headers });
   if (!session) return null;
   // Without an answer, the app shows the age question instead of its pages (_app.tsx).
-  return { ...session, user: { ...session.user, age: await readAgeAnswer(session.user.id) } };
+  const [age, theme] = await Promise.all([
+    readAgeAnswer(session.user.id),
+    readSavedTheme(session.user.id),
+  ]);
+  return { ...session, user: { ...session.user, age, theme } };
 });
 
 export type SessionUser = NonNullable<Awaited<ReturnType<typeof getCurrentSession>>>["user"];

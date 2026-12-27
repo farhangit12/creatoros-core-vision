@@ -32,6 +32,27 @@ describe("theme", () => {
     expect(theme.themeNow()).toBeNull();
   });
 
+  it.each([
+    ["/", null, "system"],
+    ["/dashboard", "light", "light"],
+    ["/dashboard", null, "dark"],
+  ])("starts %s with the account's theme (%s) as %s, and keeps it for the tab", async (...args) => {
+    const [pathname, saved, shown] = args;
+    const html = { getAttribute: () => saved, setAttribute() {}, classList: { add() {} } };
+    const link = { setAttribute() {} };
+    const { THEME_INIT_SCRIPT, themeNow } = await import("./theme");
+    vi.stubGlobal("sessionStorage", window.sessionStorage);
+    vi.stubGlobal("location", { pathname });
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("document", {
+      documentElement: html,
+      createElement: () => link,
+      head: { appendChild() {} },
+    });
+    new Function(THEME_INIT_SCRIPT)();
+    expect(themeNow()).toBe(shown);
+  });
+
   it("keeps the choice for the tab without consent, and comes back after a rebuild", async () => {
     const theme = await import("./theme");
     theme.applyTheme("light");
