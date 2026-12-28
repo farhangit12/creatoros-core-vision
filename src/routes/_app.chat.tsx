@@ -27,6 +27,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { PagePanel, PagePanelButton, PagePanelContext } from "@/components/app/page-panel";
+import { ReplyText } from "@/components/app/reply-text";
 import { noteBackupModel } from "@/lib/backup-model";
 import { useDraft } from "@/components/app/use-draft";
 import { AiNotice, CostHint, GeneratingState } from "@/components/app/studio-kit";
@@ -777,7 +778,7 @@ function ChatPageImpl() {
                   ) : (
                     <div className="max-w-[85%]">
                       <p className="whitespace-pre-line text-[15px] leading-relaxed text-foreground">
-                        {m.content}
+                        <ReplyText text={m.content} />
                       </p>
                       <div className="mt-1.5 flex items-center gap-3 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
                         <button

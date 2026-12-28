@@ -6,6 +6,7 @@ import { Bot } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, EmptyState } from "@/components/app/primitives";
 import { CREDIT_ESTIMATES, formatEstimate } from "@/lib/credits";
+import { ReplyText } from "@/components/app/reply-text";
 import { AiNotice } from "@/components/app/studio-kit";
 import { Button } from "@/components/ui/button";
 import { useDraft } from "@/components/app/use-draft";
@@ -189,7 +190,7 @@ function AgentsPage() {
 
               {activeRun.result ? (
                 <p className="whitespace-pre-wrap border-t border-border-subtle pt-4 text-sm text-foreground">
-                  {activeRun.result}
+                  <ReplyText text={activeRun.result} />
                 </p>
               ) : null}
             </section>
